@@ -1,0 +1,187 @@
+// 캠퍼스 지도, 장소 이동, 장소별 행동. 실제 위치는 /sync로 함께 공유합니다.
+const campusPlaces = {
+  main: { name: "Main Quad", scene: "main", x: 320, y: 276, description: "익숙한 Main Quad에서 공부하고 쉬어요. 루나와 쿠니에게 따로 밥을 줄 수도 있어요." },
+  gym: { name: "Gym", scene: "main", x: 560, y: 220, description: "ACSR 운동관이에요. 상체 운동, 스쿼트, 턱걸이 중에서 골라 함께 운동해요." },
+  oval: { name: "Oval", scene: "oval", x: 320, y: 272, description: "나무로 둘러싸인 잔디 광장이에요. 친구들과 기념사진을 찍고 사진을 저장해 보세요." },
+  coupa: { name: "Coupa", scene: "coupa", x: 320, y: 272, description: "음료와 간식을 주문하고 테이블에 앉아 미팅해요. 진지하게 얘기해도, 편하게 수다 떨어도 좋아요." },
+};
+let selectedPlace = "main", campusSyncReady = false, campusMapJSON = "", currentPlaceLabel = "";
+function sceneOf(p) { return ["oval", "coupa"].includes(p.location) ? p.location : "main"; }
+function sameScene(p) { return sceneOf(p) === sceneOf(me); }
+function locationOf(p) {
+  const scene = sceneOf(p);
+  if (scene !== "main") return scene;
+  const x = p === me ? p.x : p.tx ?? p.x, y = p === me ? p.y : p.ty ?? p.y;
+  return p.seat >= 15 || (x >= gymArea.left && x <= gymArea.right && y >= gymArea.top && y <= gymArea.bottom) ? "gym" : "main";
+}
+function campusBlocked(x, y) {
+  if (x < 18 || x > 622 || y < 128 || y > 333) return true;
+  if (sceneOf(me) !== "coupa") return false;
+  return [[180, 128, 460, 183], [83, 128, 169, 180], [472, 128, 558, 180],
+    [95, 233, 133, 256], [507, 233, 545, 256], [146, 298, 184, 321], [456, 298, 494, 321]]
+    .some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom);
+}
+function campusHit(x, y) {
+  return sceneOf(me) === "oval" ? dist(x, y, 320, 244) < 44 :
+    sceneOf(me) === "coupa" && x >= 240 && x <= 400 && y >= 100 && y <= 236;
+}
+function actionAtPlace(mode) {
+  if (["todo", "reels", "nag", "shout"].includes(mode)) return true;
+  if (mode === "photo") return sceneOf(me) === "oval";
+  if (mode === "coffee" || mode === "cafeSit") return sceneOf(me) === "coupa";
+  return sceneOf(me) === "main";
+}
+function updatePlaceLabel() {
+  const place = locationOf(me);
+  if (place === currentPlaceLabel) return;
+  currentPlaceLabel = place;
+  locationLabel.textContent = campusPlaces[place].name;
+  placeAction.hidden = place === "main";
+  placeAction.textContent = { gym: "운동하기", oval: "사진 찍기", coupa: "메뉴 · 앉기" }[place] || "";
+  if (campusMap.open) renderCampusMap();
+}
+function selectPlace(place) {
+  if (!campusPlaces[place]) return;
+  selectedPlace = place;
+  campusMapJSON = "";
+  renderCampusMap();
+}
+function showCampusMap() {
+  if (!joined) return;
+  keys = {};
+  message.blur();
+  log.hidden = true;
+  selectedPlace = locationOf(me);
+  campusMapJSON = "";
+  renderCampusMap();
+  campusMap.showModal();
+}
+function activityLabel(p) {
+  if (p.activity === "coffee") return (cafeProducts[p.cafeItem]?.name || "커피") + (cafeProducts[p.cafeItem]?.food ? " 먹는 중" : " 마시는 중");
+  if (p.activity === "meetingSerious") return "ㅈㄴ 진지한 미팅 중";
+  if (p.activity === "meetingCasual") return "안진지한 미팅 중";
+  if (isCafeSeat(p) && p.activity === "sit") return "테이블에 앉아 쉬는 중";
+  return { photo: "사진 찍는 중", coffee: "커피 마시는 중", pullup: "턱걸이 중", upper: "상체 운동 중", lower: "스쿼트 중", study: "공부 중", feedLuna: "루나 밥 주는 중", feedKuni: "쿠니 밥 주는 중", play: "루나와 노는 중", sleep: "쉬는 중", work: "일하는 중", reels: "릴스 보는 중" }[p.activity] || "산책 중";
+}
+function renderCampusMap() {
+  const players = joined ? [me, ...others] : [];
+  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.name, p.kind, locationOf(p), p.activity, p.cafeItem])]);
+  if (signature === campusMapJSON) return;
+  campusMapJSON = signature;
+  for (const button of document.querySelectorAll(".map-place")) {
+    const place = button.dataset.place, guests = players.filter(p => locationOf(p) === place);
+    button.setAttribute("aria-pressed", String(place === selectedPlace));
+    if (locationOf(me) === place) button.setAttribute("aria-current", "location");
+    else button.removeAttribute("aria-current");
+    button.querySelector(".map-count").textContent = guests.length + "명";
+    button.setAttribute("aria-label", campusPlaces[place].name + " · " + guests.length + "명" + (guests.length ? " · " + guests.map(p => p === me ? "나" : p.name).join(", ") : ""));
+    let faces = button.querySelector(".map-avatars");
+    if (!faces) { faces = document.createElement("span"); faces.className = "map-avatars"; button.append(faces); }
+    faces.replaceChildren();
+    for (const p of guests.slice(0, 3)) {
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 36;
+      cv.title = p === me ? p.name + " (나)" : p.name;
+      cv.setAttribute("aria-label", cv.title);
+      icon(cv, p.kind);
+      faces.append(cv);
+    }
+  }
+  const destination = campusPlaces[selectedPlace], present = players.filter(p => locationOf(p) === selectedPlace);
+  mapPlaceTitle.textContent = destination.name;
+  mapPlaceInfo.textContent = destination.description;
+  travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { gym: "운동 고르기", oval: "사진 찍으러 가기", coupa: "메뉴 · 앉기" }[selectedPlace] : destination.name + "로 이동";
+  mapFriends.replaceChildren();
+  if (!present.length) {
+    const empty = document.createElement("p"); empty.textContent = "아직 아무도 없어요. 먼저 가 볼까요?"; mapFriends.append(empty);
+  }
+  for (const p of present) {
+    const row = document.createElement(p === me ? "div" : "button"), cv = document.createElement("canvas"), text = document.createElement("span"), state = document.createElement("small");
+    cv.width = cv.height = 36; icon(cv, p.kind);
+    text.textContent = p.name + (p === me ? " (나)" : "");
+    state.textContent = activityLabel(p); text.append(document.createElement("br"), state);
+    row.append(cv, text);
+    if (p !== me) { row.type = "button"; row.onclick = () => { campusMap.close(); showFriends("", friendKey(p)); }; }
+    mapFriends.append(row);
+  }
+  mapStatus.textContent = failures ? "재연결 중 · 친구 위치는 마지막 연결 기준이에요." : campusSyncReady ? "로컬 방의 친구 위치를 실시간으로 보여줘요. ●는 내가 있는 곳이에요." : "친구 위치를 연결하고 있어요. ●는 내가 있는 곳이에요.";
+}
+function travelTo(place, openAction = true) {
+  const destination = campusPlaces[place];
+  if (!joined || !destination) return;
+  campusMap.close(); placeMenu.close(); gymMenu.close(); act.close(); petMenu.close(); photoAlbum.close();
+  cafeOrderMenu.close(); cafeMeetingMenu.close();
+  keys = {}; route = []; goal = -1; requested = ""; selectedBed = -1;
+  selectedCafeSeat = -1;
+  if (sceneOf(me) !== destination.scene) me.cafeItem = "";
+  leaveSeat();
+  me.location = destination.scene;
+  me.x = destination.x; me.y = destination.y; me.walk = false;
+  me.said = ""; me.until = 0;
+  updatePlaceLabel();
+  toast(destination.name + "에 도착했어요.");
+  sync();
+  if (openAction && place !== "main") showPlaceMenu();
+}
+function showPlaceMenu() {
+  const place = locationOf(me);
+  keys = {}; message.blur(); log.hidden = true;
+  if (place === "gym") { doAction("gym"); return; }
+  if (place !== "oval" && place !== "coupa") return;
+  placeTitle.textContent = place === "oval" ? "Oval에서 추억 남기기" : "Coupa에서 잠깐 쉬기";
+  placeDescription.textContent = place === "oval" ? "잔디 광장에서 캐릭터와 친구들의 기념사진을 찍어요. 찍은 사진은 PNG로 저장할 수 있어요." : "아메리카노, 라떼, 모카, 아레빠, 타코를 골라요. 테이블의 빈자리에 앉아 미팅도 할 수 있어요.";
+  photoBtn.hidden = place !== "oval"; coffeeBtn.hidden = sitCafeBtn.hidden = place !== "coupa";
+  placeMenu.showModal();
+}
+function startCampusAction(mode) {
+  if (mode === "coffee") { showCafeOrder(); return; }
+  const place = mode === "photo" ? "oval" : "coupa";
+  if (sceneOf(me) !== place) { toast(campusPlaces[place].name + "로 먼저 이동해 주세요."); return; }
+  placeMenu.close();
+  go(320, mode === "photo" ? 244 : 216, -1, mode);
+}
+function onCampusArrival(mode) {
+  if (mode === "coffee" && pendingCafeItem) {
+    me.cafeItem = pendingCafeItem; pendingCafeItem = "";
+    toast(cafeProducts[me.cafeItem].name + " 주문 완료! 테이블에 앉아 쉬어 가요.");
+  }
+  if (isCafeSeat(me)) toast(activityLabel(me) + " · 움직이면 일어나요.");
+  if (mode !== "photo") return;
+  const startedAt = me.startedAt;
+  toast("찰칵! Oval에서 추억을 남겼어요.");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (sceneOf(me) !== "oval" || me.activity !== "photo" || me.startedAt !== startedAt) return;
+    const photo = document.createElement("canvas"), zoom = 2;
+    photo.width = world.width * zoom; photo.height = world.height * zoom + 54;
+    const ctx = photo.getContext("2d"); ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#fff7dd"; ctx.fillRect(0, 0, photo.width, photo.height);
+    ctx.drawImage(world, 0, 0, world.width * zoom, world.height * zoom);
+    ctx.fillStyle = "#522f34"; ctx.textAlign = "center"; ctx.font = "bold 18px system-ui";
+    ctx.fillText("THE OVAL · " + new Date().toLocaleDateString("ko-KR"), photo.width / 2, photo.height - 20);
+    const png = photo.toDataURL("image/png");
+    photoPreview.src = downloadPhoto.href = png;
+    downloadPhoto.download = "palm-quad-oval-" + Date.now() + ".png";
+    if (!document.querySelector("dialog[open]")) photoAlbum.showModal();
+  }));
+}
+mapBtn.onclick = showCampusMap;
+closeMap.onclick = () => campusMap.close();
+travelBtn.onclick = () => travelTo(selectedPlace);
+for (const button of document.querySelectorAll(".map-place")) button.onclick = () => selectPlace(button.dataset.place);
+placeAction.onclick = showPlaceMenu;
+closePlace.onclick = () => placeMenu.close();
+photoBtn.onclick = () => doAction("photo");
+coffeeBtn.onclick = () => doAction("coffee");
+closePhoto.onclick = () => photoAlbum.close();
+for (const [mode, title] of [["photo", "사진 찍기"], ["coffee", "커피 사기"], ["cafeSit", "앉아서 미팅하기"]]) {
+  const button = document.createElement("button"); button.className = "option"; button.dataset.mode = mode;
+  button.textContent = (mode === "photo" ? "📷 " : mode === "cafeSit" ? "🪑 " : "☕ ") + title;
+  button.onclick = () => doAction(mode); actOptions.append(button);
+}
+updatePlaceLabel();
+
+if (localHost) document.querySelector(".brand small").textContent = "LOCAL · STANFORD";
+
+// 모든 장소 모듈을 준비한 뒤 입장 화면과 애니메이션을 시작합니다.
+profile.click();
+requestAnimationFrame(frame);

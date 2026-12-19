@@ -1,0 +1,52 @@
+export default {async fetch(req,{DB}){
+ if(new URL(req.url).pathname!='/sync')return new Response('Not found',{status:404})
+ const headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
+ const bad=()=>new Response('Bad request',{status:400,headers})
+ if(req.method!=='POST'||Number(req.headers.get('content-length'))>4096)return bad()
+ let data
+ try{
+  const body=await req.text()
+  if(new TextEncoder().encode(body).byteLength>4096)return bad()
+  data=JSON.parse(body)
+ }catch{return bad()}
+ if(!data||typeof data!=='object')return bad()
+ const {id:token,name,kind,x,y,seat,msg,leave}=data
+ if(typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)||typeof name!=='string'||(msg!=null&&typeof msg!=='string')||![kind,x,y,seat].every(Number.isInteger)||kind<0||kind>2||x<0||x>640||y<100||y>355)return bad()
+ const location=data.location===undefined?'main':data.location
+ const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:['','coffee','reels','sit','meetingSerious','meetingCasual']}
+ const requestedActivity=data.activity===undefined?'':data.activity
+ if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
+ const requestedCafeItem=data.cafeItem===undefined?'':data.cafeItem
+ if(typeof requestedCafeItem!=='string'||!['','americano','latte','mocha','arepa','taco'].includes(requestedCafeItem))return bad()
+ const cafeItem=location==='coupa'?requestedCafeItem:''
+ const assignedSeat=location==='main'&&seat>=0&&seat<=16||location==='coupa'&&seat>=20&&seat<=27?seat:null
+ const seatedCafeActivities=['sit','meetingSerious','meetingCasual']
+ const activity=location==='coupa'?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
+  assignedSeat>=15?(['upper','lower','pullup'].includes(requestedActivity)?requestedActivity:'gym'):
+  assignedSeat!==null&&assignedSeat<10&&requestedActivity==='study'?'study':
+  assignedSeat===14?'play':requestedActivity==='reels'?'reels':
+  assignedSeat>=10?(requestedActivity==='work'?'work':'sleep'):
+  ['feedLuna','feedKuni'].includes(requestedActivity)?requestedActivity:''
+ const id='pub:'+token,uid='p:'+token.slice(0,10)
+ let t=Date.now(),n=name.trim().slice(0,16)||'손님',q=(sql,...args)=>DB.prepare(sql).bind(...args)
+ if(leave){await DB.batch([q('delete from guests where id=?',id)]);return Response.json({},{headers})}
+ let batch=[q('delete from guests where t<?',t-18000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem) values(?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?)',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem),
+  // A requested seat may belong to someone else. Never broadcast a seated
+  // activity until this same transaction has successfully reserved its seat.
+  q("update guests set activity='' where id=? and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','meetingSerious','meetingCasual')",id)]
+ if(msg)batch.push(q('insert into chat(uid,name,kind,msg,t) select ?,?,?,?,? where not exists(select 1 from chat where uid=? and t>?)',uid,n,kind,msg.slice(0,100),t,uid,t-650))
+ const guestIndex=batch.length+1
+ batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where uid like 'p:%' order by id desc limit 40"))
+ const owner=typeof data.owner==='string'&&/^[a-f0-9-]{36}$/.test(data.owner)?data.owner:token
+ const job=data.job
+ batch.push(q('delete from tasks where t<?',t-86400000))
+ if(job&&typeof job.id==='string'&&/^[a-f0-9-]{36}$/.test(job.id)){
+ if(job.op==='add'&&typeof job.body==='string'&&job.body.trim())batch.push(q('insert or ignore into tasks(id,owner,name,body,t) select ?,?,?,?,? where (select count(*) from tasks where owner=?)<10',job.id,owner,n,job.body.trim().slice(0,90),t,owner))
+ if(job.op==='remove')batch.push(q('delete from tasks where owner=? and id=?',owner,job.id))
+ if(['done','undo'].includes(job.op))batch.push(q('update tasks set done=? where owner=? and id=?',job.op==='done'?1:0,owner,job.id))
+ }
+ batch.push(q('select id,name,body,done,owner=? as mine from tasks order by mine desc,t desc limit 100',owner))
+ const results=await DB.batch(batch),[g,c]=results.slice(guestIndex),tasks=results.at(-1).results
+ return Response.json({tasks,g:g.results,c:c.results.reverse(),t},{headers})
+}}

@@ -3,9 +3,13 @@
   "private": true,
   "version": "0.0.1",
   "scripts": {
-    "dev": "serve -l 5500"
+    "dev": "node server/server.mjs",
+    "test": "node --test server/server.test.mjs"
   },
   "devDependencies": {
     "serve": "^14.2.5"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

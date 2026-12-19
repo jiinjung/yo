@@ -1,0 +1,348 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtemp, writeFile, mkdir, rm, copyFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { request } from 'node:http';
+import worker from './sync-worker.mjs';
+import { migrate, databaseBinding } from './migrate.mjs';
+import { startServer } from './server.mjs';
+
+function fixture(t) {
+  const db = new DatabaseSync(':memory:');
+  migrate(db);
+  t.after(() => db.close());
+  const DB = databaseBinding(db);
+  async function visit(id, fields = {}) {
+    const response = await worker.fetch(new Request('https://offline.invalid/sync', {
+      method: 'POST',
+      body: JSON.stringify({ id, name: '친구', kind: 0, x: 320, y: 276, seat: -1, ...fields }),
+    }), { DB });
+    const state = response.ok ? await response.json() : null;
+    return { response, state, self: state?.g?.find((p) => p.self) };
+  }
+  return { db, DB, visit };
+}
+
+test('friends exchange Main, Gym, Oval, and Coupa locations and activities', async (t) => {
+  const { visit } = fixture(t);
+  const users = [
+    { id: crypto.randomUUID(), name: 'main', location: 'main', x: 320, activity: 'feedLuna', seat: -1 },
+    { id: crypto.randomUUID(), name: 'gym', location: 'main', x: 560, activity: 'pullup', seat: 15 },
+    { id: crypto.randomUUID(), name: 'oval', location: 'oval', x: 320, activity: 'photo', seat: -1 },
+    { id: crypto.randomUUID(), name: 'coupa', location: 'coupa', x: 320, activity: 'coffee', seat: -1 },
+  ];
+  for (const user of users) assert.equal((await visit(user.id, user)).response.status, 200);
+  for (const user of users) {
+    const { state } = await visit(user.id, user);
+    assert.equal(state.g.length, 4);
+    for (const expected of users) {
+      const peer = state.g.find((p) => p.uid === expected.id.slice(0, 10));
+      assert.equal(peer.location, expected.location);
+      assert.equal(peer.activity, expected.activity);
+      assert.equal(peer.x, expected.x);
+      assert.equal(Boolean(peer.self), expected.id === user.id);
+    }
+  }
+});
+
+test('travel clears a Main seat and releases it for another friend', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  assert.equal((await visit(a, { seat: 15, activity: 'pullup' })).self.seat, 15);
+  assert.equal((await visit(b, { seat: 15, activity: 'upper' })).self.seat, null);
+  const travelled = await visit(a, { location: 'oval', seat: 15, activity: 'photo' });
+  assert.equal(travelled.self.seat, null);
+  assert.equal(travelled.self.location, 'oval');
+  assert.equal((await visit(b, { seat: 15, activity: 'upper' })).self.seat, 15);
+  assert.equal((await visit(a, { location: 'coupa', seat: 4, activity: 'coffee' })).self.seat, null);
+});
+
+test('legacy clients default to Main and keep seat occupancy and leaving behavior', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  assert.equal((await visit(a, { seat: 4 })).self.location, 'main');
+  assert.equal((await visit(b, { seat: 4 })).self.seat, null);
+  await visit(a, { leave: true });
+  const remaining = await visit(b, { seat: 4 });
+  assert.equal(remaining.self.seat, 4);
+  assert.equal(remaining.state.g.length, 1);
+});
+
+test('both cat feeds and all three gym exercises reach another client', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  for (const [activity, seat] of [['feedLuna', -1], ['feedKuni', -1], ['upper', 15], ['lower', 15], ['pullup', 15]]) {
+    await visit(a, { activity, seat });
+    const peer = (await visit(b)).state.g.find((p) => !p.self);
+    assert.equal(peer.activity, activity);
+    assert.equal(peer.location, 'main');
+    assert.equal(peer.seat, seat === -1 ? null : seat);
+  }
+});
+
+test('friends can see reels activity in every campus scene', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  for (const location of ['main', 'oval', 'coupa']) {
+    const updated = await visit(a, { location, activity: 'reels' });
+    assert.equal(updated.response.status, 200);
+    const peer = (await visit(b)).state.g.find((p) => !p.self);
+    assert.equal(peer.location, location);
+    assert.equal(peer.activity, 'reels');
+    assert.equal(peer.seat, null);
+  }
+});
+
+test('both peers see every Coupa menu choice and old clients default to no item', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  for (const cafeItem of ['americano', 'latte', 'mocha', 'arepa', 'taco']) {
+    const ordered = await visit(a, { location: 'coupa', activity: 'coffee', cafeItem });
+    assert.equal(ordered.response.status, 200);
+    assert.equal(ordered.self.cafeItem, cafeItem);
+    const observer = await visit(b, { location: 'coupa', activity: 'coffee', cafeItem: 'americano' });
+    assert.equal(observer.state.g.find((p) => !p.self).cafeItem, cafeItem);
+    assert.equal(observer.self.cafeItem, 'americano');
+    const refreshed = await visit(a, { location: 'coupa', activity: 'coffee', cafeItem });
+    assert.equal(refreshed.state.g.find((p) => !p.self).cafeItem, 'americano');
+  }
+  const legacy = await visit(a, { location: 'coupa', activity: 'coffee' });
+  assert.equal(legacy.self.cafeItem, '');
+});
+
+test('all Coupa chairs support sitting and both meeting modes while sharing a table', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  for (const seat of [20, 22, 24, 26]) {
+    for (const activity of ['sit', 'meetingSerious', 'meetingCasual']) {
+      const first = await visit(a, { location: 'coupa', seat, activity, cafeItem: 'latte' });
+      assert.equal(first.self.seat, seat);
+      assert.equal(first.self.activity, activity);
+      const second = await visit(b, { location: 'coupa', seat: seat + 1, activity, cafeItem: 'taco' });
+      assert.equal(second.self.seat, seat + 1);
+      assert.equal(second.self.activity, activity);
+      assert.equal(second.state.g.find((p) => !p.self).seat, seat);
+      assert.equal(second.state.g.find((p) => !p.self).activity, activity);
+    }
+  }
+  const seatedOrder = await visit(a, { location: 'coupa', seat: 20, activity: 'coffee', cafeItem: 'mocha' });
+  assert.equal(seatedOrder.self.seat, 20);
+  assert.equal(seatedOrder.self.activity, 'coffee');
+});
+
+test('a contested Coupa chair has one owner and the other peer stops the seated activity', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  await visit(a, { location: 'coupa', seat: 20, activity: 'meetingSerious' });
+  for (const activity of ['sit', 'meetingSerious', 'meetingCasual']) {
+    const contender = await visit(b, { location: 'coupa', seat: 20, activity, cafeItem: 'arepa' });
+    assert.equal(contender.self.seat, null);
+    assert.equal(contender.self.activity, '');
+    assert.equal(contender.self.cafeItem, 'arepa');
+    const owner = contender.state.g.find((p) => !p.self);
+    assert.equal(owner.seat, 20);
+    assert.equal(owner.activity, 'meetingSerious');
+  }
+});
+
+test('Coupa chairs are released on standing, leaving, and travel with incompatible state cleared', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  for (const departure of [
+    { location: 'coupa', seat: -1, activity: '' },
+    { location: 'oval', seat: 20, activity: 'photo', cafeItem: 'mocha' },
+    { location: 'main', seat: 20, activity: '', cafeItem: 'taco' },
+    { leave: true },
+  ]) {
+    await visit(b, { leave: true });
+    await visit(a, { location: 'coupa', seat: 20, activity: 'meetingCasual', cafeItem: 'latte' });
+    const departed = await visit(a, departure);
+    if (!departure.leave) {
+      assert.equal(departed.self.seat, null);
+      if (departure.location !== 'coupa') assert.equal(departed.self.cafeItem, '');
+    }
+    const next = await visit(b, { location: 'coupa', seat: 20, activity: 'sit' });
+    assert.equal(next.self.seat, 20);
+    assert.equal(next.self.activity, 'sit');
+  }
+});
+
+test('scene seat ranges stay separate and an unseated client cannot advertise a meeting', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  await visit(a, { location: 'main', seat: 4, activity: 'study' });
+  const cafe = await visit(b, { location: 'coupa', seat: 24, activity: 'meetingCasual' });
+  assert.equal(cafe.self.seat, 24);
+  assert.equal(cafe.state.g.find((p) => !p.self).seat, 4);
+  for (const seat of [-1, 4, 15, 19, 28]) {
+    const misplaced = await visit(b, { location: 'coupa', seat, activity: 'meetingSerious' });
+    assert.equal(misplaced.self.seat, null);
+    assert.equal(misplaced.self.activity, '');
+  }
+  assert.equal((await visit(b, { location: 'main', seat: 20 })).self.seat, null);
+  assert.equal((await visit(b, { location: 'oval', seat: 20, activity: 'photo' })).self.seat, null);
+  const mainConflict = await visit(b, { location: 'main', seat: 4, activity: 'study' });
+  assert.equal(mainConflict.self.seat, null);
+  assert.equal(mainConflict.self.activity, '');
+});
+
+test('invalid cafe choices and meeting locations are rejected without changing the order', async (t) => {
+  const { visit, db } = fixture(t);
+  const a = crypto.randomUUID();
+  await visit(a, { location: 'coupa', seat: 20, activity: 'meetingCasual', cafeItem: 'latte' });
+  for (const fields of [
+    { location: 'coupa', cafeItem: 'espresso' }, { location: 'coupa', cafeItem: null },
+    { location: 'coupa', cafeItem: 1 }, { location: 'coupa', cafeItem: '__proto__' },
+    { location: 'main', activity: 'meetingSerious' }, { location: 'oval', activity: 'meetingCasual' },
+    { location: 'main', activity: 'sit' }, { location: 'coupa', activity: 'study', seat: 20 },
+  ]) assert.equal((await visit(a, fields)).response.status, 400, JSON.stringify(fields));
+  const stored = db.prepare('SELECT location, activity, cafeItem, seat FROM guests').get();
+  assert.deepEqual({ ...stored }, { location: 'coupa', activity: 'meetingCasual', cafeItem: 'latte', seat: 20 });
+});
+
+test('invalid locations and activities are rejected before modifying state', async (t) => {
+  const { visit, db } = fixture(t);
+  const a = crypto.randomUUID();
+  await visit(a, { location: 'oval', activity: 'photo' });
+  for (const fields of [
+    { location: 'gym' }, { location: '__proto__' }, { location: null }, { location: 42 },
+    { location: '' }, { activity: 'unknown' }, { activity: null },
+    { location: 'main', activity: 'photo' }, { location: 'main', activity: 'coffee' },
+    { location: 'oval', activity: 'coffee' }, { location: 'coupa', activity: 'photo' },
+    { location: 'oval', activity: 'pullup', seat: 15 },
+  ]) assert.equal((await visit(a, fields)).response.status, 400, JSON.stringify(fields));
+  const stored = db.prepare('SELECT location, activity FROM guests').get();
+  assert.equal(stored.location, 'oval');
+  assert.equal(stored.activity, 'photo');
+});
+
+test('coordinates and actual request size remain bounded', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID();
+  for (const fields of [{ x: -1 }, { x: 641 }, { y: 99 }, { y: 356 }, { x: 3.5 }]) {
+    assert.equal((await visit(a, fields)).response.status, 400);
+  }
+  assert.equal((await visit(a, { msg: '가'.repeat(1600) })).response.status, 400);
+});
+
+test('stale guests expire after 18 seconds across all locations', async (t) => {
+  const { visit, db } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  await visit(a, { location: 'coupa', activity: 'coffee' });
+  db.prepare('UPDATE guests SET t = ?').run(Date.now() - 18001);
+  const { state } = await visit(b, { location: 'oval' });
+  assert.equal(state.g.length, 1);
+  assert.equal(state.g[0].uid, b.slice(0, 10));
+});
+
+test('schema upgrade preserves old rows and local migrations can run repeatedly', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  const oldMigrations = await mkdtemp(join(tmpdir(), 'palm-migrations-'));
+  t.after(async () => { db.close(); await rm(oldMigrations, { recursive: true, force: true }); });
+  for (const file of ['0000_room.sql', '0001_activity.sql', '0002_tasks.sql']) {
+    await copyFile(new URL('./drizzle/' + file, import.meta.url), join(oldMigrations, file));
+  }
+  migrate(db, oldMigrations);
+  db.prepare('INSERT INTO guests (id,name,kind,x,y,seat,t,activity) VALUES (?,?,?,?,?,?,?,?)')
+    .run('old-guest', '이전 친구', 0, 320, 276, null, Date.now(), '');
+  migrate(db);
+  migrate(db);
+  assert.equal(db.prepare('SELECT location FROM guests WHERE id = ?').get('old-guest').location, 'main');
+  assert.equal(db.prepare('SELECT count(*) AS n FROM guests').get().n, 1);
+  assert.equal(db.prepare('SELECT cafeItem FROM guests WHERE id = ?').get('old-guest').cafeItem, '');
+  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 5);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'location'").get().n, 1);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'cafeItem'").get().n, 1);
+});
+
+test('upgrading the current campus database preserves location and adds a default cafe item', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  const previousMigrations = await mkdtemp(join(tmpdir(), 'palm-campus-migrations-'));
+  t.after(async () => { db.close(); await rm(previousMigrations, { recursive: true, force: true }); });
+  for (const file of ['0000_room.sql', '0001_activity.sql', '0002_tasks.sql', '0003_location.sql']) {
+    await copyFile(new URL('./drizzle/' + file, import.meta.url), join(previousMigrations, file));
+  }
+  migrate(db, previousMigrations);
+  db.prepare('INSERT INTO guests (id,name,kind,x,y,seat,t,activity,location) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run('campus-guest', '카페 친구', 0, 320, 276, null, Date.now(), 'coffee', 'coupa');
+  migrate(db);
+  migrate(db);
+  const guest = db.prepare('SELECT location,activity,cafeItem FROM guests WHERE id = ?').get('campus-guest');
+  assert.deepEqual({ ...guest }, { location: 'coupa', activity: 'coffee', cafeItem: '' });
+});
+
+async function httpPost(url, fields) {
+  return fetch(url + '/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5500' },
+    body: JSON.stringify(fields),
+  });
+}
+
+// These checks only start ephemeral loopback servers and temporary databases.
+test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
+  const databasePath = join(root, '.local/palm-quad.sqlite');
+  const assets = ['index.html', 'style.css', 'app.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.png'];
+  for (const file of assets) await writeFile(join(root, file), 'fixture:' + file);
+  await mkdir(join(root, '.git'));
+  await writeFile(join(root, '.git/config'), 'private git config');
+  await writeFile(join(root, '.env'), 'private setting');
+  let running = await startServer({ projectRoot: root, databasePath, port: 0 });
+  t.after(async () => { if (running) await running.close(); await rm(root, { recursive: true, force: true }); });
+  assert.equal(running.server.address().address, '127.0.0.1');
+  for (const file of assets) {
+    const response = await fetch(running.url + '/' + file);
+    assert.equal(response.status, 200);
+    if (file === 'campus-map.png') assert.equal(response.headers.get('content-type'), 'image/png');
+    assert.equal(await response.text(), 'fixture:' + file);
+  }
+  assert.equal(await (await fetch(running.url + '/')).text(), 'fixture:index.html');
+  assert.equal((await fetch(running.url + '/app.js', { method: 'HEAD' })).status, 200);
+  for (const path of ['/.env', '/.git/config', '/.local/palm-quad.sqlite', '/server/server.mjs', '/%2eenv']) {
+    assert.equal((await fetch(running.url + path)).status, 404, path);
+  }
+  assert.equal((await fetch(running.url + '/index.html', { method: 'POST' })).status, 405);
+  const preflight = await fetch(running.url + '/sync', { method: 'OPTIONS', headers: { Origin: 'http://localhost:5500' } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  const base = { id: a, name: '로컬 친구', kind: 0, x: 320, y: 276, seat: -1 };
+  const added = await httpPost(running.url, { ...base, location: 'coupa', activity: 'coffee', cafeItem: 'latte', seat: 20, msg: '커피 마시는 중', owner: a, job: { op: 'add', id: crypto.randomUUID(), body: '할 일 유지' } });
+  assert.equal(added.status, 200);
+  assert.equal(added.headers.get('access-control-allow-origin'), '*');
+  const before = await added.json();
+  assert.equal(before.tasks[0].body, '할 일 유지');
+  assert.equal(before.c[0].msg, '커피 마시는 중');
+  assert.equal((await httpPost(running.url, { ...base, msg: '가'.repeat(1600) })).status, 413);
+  const malformed = await fetch(running.url + '/sync', { method: 'POST', body: '{bad json' });
+  assert.equal(malformed.status, 400);
+  await running.close();
+  running = null;
+  running = await startServer({ projectRoot: root, databasePath, port: 0 });
+  const after = await (await httpPost(running.url, { ...base, id: b, owner: a, location: 'oval', activity: 'photo' })).json();
+  assert.equal(after.tasks[0].body, '할 일 유지');
+  assert.equal(after.c[0].msg, '커피 마시는 중');
+  assert.equal(after.g.find((p) => p.self).location, 'oval');
+  assert.equal(after.g.find((p) => !p.self).location, 'coupa');
+  assert.equal(after.g.find((p) => !p.self).cafeItem, 'latte');
+  assert.equal(after.g.find((p) => !p.self).seat, 20);
+});
+
+test('local HTTP server rejects oversized chunked requests without trusting Content-Length', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'palm-chunked-'));
+  const running = await startServer({ projectRoot: root, port: 0 });
+  t.after(async () => { await running.close(); await rm(root, { recursive: true, force: true }); });
+  const status = await new Promise((resolveStatus, reject) => {
+    const req = request(running.url + '/sync', { method: 'POST', headers: { 'Transfer-Encoding': 'chunked' } }, (res) => {
+      res.resume();
+      res.on('end', () => resolveStatus(res.statusCode));
+    });
+    req.on('error', reject);
+    req.write('a'.repeat(3000));
+    req.end('b'.repeat(2000));
+  });
+  assert.equal(status, 413);
+});

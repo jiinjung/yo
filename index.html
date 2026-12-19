@@ -22,6 +22,10 @@
           <small>STANFORD</small>
         </div>
       </div>
+      <div class="location-controls" aria-label="현재 장소">
+        <span class="panel" id="locationLabel">Main Quad</span>
+        <button class="panel" id="placeAction" hidden></button>
+      </div>
       <button class="panel" id="taskBtn">할 일</button>
       <button id="count" class="panel">
         <i></i>
@@ -64,6 +68,12 @@
           </button>
         </form>
       </div>
+      <button class="panel" id="mapBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16" />
+        </svg>
+        지도 보기
+      </button>
       <button class="panel" id="actions">행동</button>
       <button class="panel square" id="help">?</button>
     </footer>
@@ -78,6 +88,85 @@
       연결 지연 · 공개 방으로 직접 입장
     </a>
     <div id="hint" hidden></div>
+
+    <dialog id="campusMap" aria-labelledby="campusMapTitle">
+      <div class="map-heading">
+        <div>
+          <small>STANFORD CAMPUS</small>
+          <h2 id="campusMapTitle">캠퍼스 지도</h2>
+        </div>
+        <button class="panel square" id="closeMap" aria-label="지도 닫기">×</button>
+      </div>
+      <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
+      <div class="map-layout">
+        <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
+          <img src="campus-map.png" alt="Main Quad, Gym, Oval, Coupa가 보이는 스탠퍼드 캠퍼스 항공 사진" />
+          <button class="map-place" data-place="main" style="--map-x:35.1%;--map-y:46.1%" aria-pressed="true">
+            <span class="map-place-name">Main Quad</span>
+            <span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="gym" style="--map-x:78.6%;--map-y:23.3%" aria-pressed="false">
+            <span class="map-place-name">Gym</span>
+            <span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="oval" style="--map-x:39.5%;--map-y:29.7%" aria-pressed="false">
+            <span class="map-place-name">Oval</span>
+            <span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="coupa" style="--map-x:50.5%;--map-y:50.4%" aria-pressed="false">
+            <span class="map-place-name">Coupa</span>
+            <span class="map-count">0명</span>
+          </button>
+          <span class="map-caption">가고 싶은 장소를 눌러요</span>
+        </div>
+        <div class="map-details">
+          <small class="map-eyebrow">선택한 장소</small>
+          <h3 id="mapPlaceTitle">Main Quad</h3>
+          <p id="mapPlaceInfo">친구들과 공부하고 고양이들에게 밥을 주는 익숙한 공간이에요.</p>
+          <button class="panel red" id="travelBtn">Main Quad로 이동</button>
+          <div class="map-friends-heading"><h3>여기 있는 친구들</h3><span>LIVE</span></div>
+          <section id="mapFriends" aria-label="선택한 장소에 있는 친구들"></section>
+          <p id="mapStatus" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="placeMenu" aria-labelledby="placeTitle">
+      <h2 id="placeTitle">이곳에서 뭐 할까?</h2>
+      <p id="placeDescription"></p>
+      <button class="panel" id="photoBtn">사진 찍기</button>
+      <button class="panel" id="coffeeBtn">커피 사기 · 메뉴 고르기</button>
+      <button class="panel" id="sitCafeBtn">앉아서 미팅하기</button>
+      <button class="panel red" id="closePlace">닫기</button>
+    </dialog>
+
+    <dialog id="cafeOrderMenu" aria-labelledby="cafeOrderTitle">
+      <small class="cafe-eyebrow">COUPA CAFE</small>
+      <h2 id="cafeOrderTitle">뭐 먹을까?</h2>
+      <p>메뉴를 고르면 카운터에서 받아요.</p>
+      <div id="cafeOrderList"></div>
+      <button class="panel red" id="closeCafeOrder">닫기</button>
+    </dialog>
+
+    <dialog id="cafeMeetingMenu" aria-labelledby="cafeMeetingTitle">
+      <small class="cafe-eyebrow">TAKE A SEAT</small>
+      <h2 id="cafeMeetingTitle">앉아서 얘기할까?</h2>
+      <p>같은 테이블의 빈자리에 앉아 함께 미팅해요.</p>
+      <div id="cafeSeatList" aria-label="테이블과 자리 선택"></div>
+      <p id="cafeSeatStatus" role="status"></p>
+      <button class="panel" id="cafeSitBtn">그냥 앉기</button>
+      <button class="panel" id="seriousMeetingBtn">ㅈㄴ 진지한 미팅하기</button>
+      <button class="panel" id="casualMeetingBtn">안진지한 미팅하기</button>
+      <button class="panel" id="cafeStandBtn" hidden>자리에서 일어나기</button>
+      <button class="panel red" id="closeCafeMeeting">닫기</button>
+    </dialog>
+
+    <dialog id="photoAlbum" aria-labelledby="photoTitle">
+      <h2 id="photoTitle">Oval에서 남긴 한 장</h2>
+      <img id="photoPreview" alt="Oval에서 찍은 내 캐릭터의 기념사진" />
+      <a class="panel" id="downloadPhoto" download="palm-quad-oval.png">사진 저장하기</a>
+      <button class="panel red" id="closePhoto">닫기</button>
+    </dialog>
 
     <dialog id="board">
       <h2>할 일 게시판</h2>
@@ -129,7 +218,6 @@
       <section id="friendList" aria-label="함께 있는 친구들"></section>
       <p id="friendStatus" role="status"></p>
       <button class="panel" id="nagFriend" disabled>일 안 한다고 잔소리하기</button>
-      <button class="panel" id="shoutFriend" disabled>샤갈이라고 외치기</button>
       <button class="panel red" id="closeFriend">닫기</button>
     </dialog>
 
@@ -154,8 +242,10 @@
         가고 싶은 곳을 누르거나 방향키 또는 WASD로 이동해요. 의자에서 공부하고 침대에서는 쉬거나 일할
         수 있어요. 행동 버튼이나 고양이 이름표를 눌러 루나와 쿠니에게 밥을 주거나 루나와 놀아요.
         밥은 고양이별로 따로 줄 수 있어요. 다른 친구의 캐릭터나 접속 목록을 누르면
-        잔소리를 하거나 샤갈을 외칠 수 있어요.
-        Gym 가기에서 상체, 하체, 턱걸이를 고르면 점선을 따라 운동하러 가요.
+        일 안 한다고 잔소리할 수 있어요. 행동 메뉴의 샤갈은 혼자 외치는 기능이에요.
+        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa로 이동하고 친구들이 어디 있는지 확인해요.
+        Gym에서는 상체, 하체, 턱걸이 운동을 하고, Oval에서는 사진을 찍고, Coupa에서는 커피를 사요.
+        Gym 가기에서 운동을 고르면 점선을 따라 운동하러 가요.
         운동관을 다시 누르면 종목을 바꿀 수 있어요. 할 일은 게시판에 올릴 수
         있어요. 이동하면 행동이 끝나요.
       </p>
@@ -172,6 +262,9 @@
       <button class="panel red" id="closeRoster">닫기</button>
     </dialog>
 
-    <script src="app.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="campus-scenes.js"></script>
+    <script defer src="cafe.js"></script>
+    <script defer src="campus.js"></script>
   </body>
 </html>

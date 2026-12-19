@@ -1,0 +1,1 @@
+ALTER TABLE guests ADD COLUMN location TEXT NOT NULL DEFAULT 'main';

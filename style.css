@@ -595,3 +595,477 @@ body.waiting header > button {
 #restGym[hidden] {
   display: none;
 }
+
+/* Campus navigation and place activities. */
+.location-controls {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+#locationLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 7px 11px;
+}
+#locationLabel::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #598a58;
+  box-shadow: 0 0 0 2px #d5e0af;
+}
+#placeAction {
+  font-size: 13px;
+  padding: 7px 11px;
+  background: #ffe6b7;
+}
+#placeAction[hidden],
+#placeMenu button[hidden],
+body.waiting .location-controls {
+  display: none;
+}
+footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+#chatbox {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  justify-self: center;
+  width: min(100%, 480px);
+}
+#log {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+}
+#actions,
+#help {
+  margin-left: 0;
+}
+#mapBtn {
+  height: 49px;
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+#mapBtn svg {
+  width: 20px;
+  height: 20px;
+}
+#campusMap {
+  width: min(1010px, 96vw);
+  max-height: 93dvh;
+  padding: 22px;
+  text-align: left;
+}
+.map-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.map-heading small,
+.map-eyebrow {
+  color: #996346;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+.map-heading h2 {
+  margin: 3px 0 0;
+  font-size: 27px;
+}
+#closeMap {
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+  font-size: 28px;
+}
+.map-intro {
+  margin: 12px 0 17px;
+  color: #805747;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(245px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+#campusMapStage {
+  position: relative;
+  aspect-ratio: 1588 / 1254;
+  border: 3px solid #76553e;
+  border-radius: 9px;
+  background: #82936d;
+  overflow: hidden;
+  isolation: isolate;
+}
+#campusMapStage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+}
+.map-place {
+  position: absolute;
+  left: var(--map-x);
+  top: var(--map-y);
+  transform: translate(-50%, -100%);
+  min-width: 72px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 11px;
+  border: 2px solid #4b3031;
+  border-radius: 9px;
+  box-shadow: 0 3px 0 #432a30, 0 5px 9px #0005;
+  background: #fff7dd;
+  color: #432a30;
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: nowrap;
+  z-index: 1;
+}
+.map-place::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #fff7dd;
+  border-radius: 50%;
+  background: #824934;
+  box-shadow: 0 1px 3px #432a30;
+  transform: translateX(-50%);
+}
+.map-place:hover,
+.map-place:active {
+  transform: translate(-50%, -100%);
+  filter: brightness(1.08);
+}
+.map-place[aria-pressed="true"] {
+  background: #a93636;
+  color: #fff8e5;
+  border-color: #fff7dd;
+  z-index: 2;
+}
+.map-place[aria-pressed="true"]::after {
+  background: #a93636;
+}
+.map-count {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.map-place[aria-current="location"] .map-place-name::before,
+.map-place[aria-current="true"] .map-place-name::before {
+  content: "● ";
+  color: #8eca82;
+  font-size: 10px;
+}
+.map-caption {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 5px 8px;
+  background: #fff7dded;
+  border: 1px solid #77513c;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.map-details {
+  min-width: 0;
+  padding-top: 5px;
+}
+#mapPlaceTitle {
+  font-size: 25px;
+  margin: 5px 0 10px;
+}
+#mapPlaceInfo {
+  min-height: 4.7em;
+  margin: 0 0 17px;
+  color: #805747;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+#travelBtn {
+  min-height: 46px;
+  font-size: 14px;
+}
+#travelBtn:disabled {
+  background: #8c735d;
+  box-shadow: inset 0 -4px #6d584b, 0 3px #482935;
+  cursor: default;
+  transform: none;
+}
+.map-friends-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #d8b588;
+  margin-top: 24px;
+  padding-top: 18px;
+}
+.map-friends-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.map-friends-heading > span {
+  color: #49754a;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.map-friends-heading > span::before {
+  content: "● ";
+}
+#mapFriends {
+  display: grid;
+  gap: 7px;
+  max-height: 190px;
+  overflow-y: auto;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#mapFriends > button,
+#mapFriends > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid #d8b588;
+  border-radius: 7px;
+  background: #ffedc9;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#mapFriends canvas {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+}
+#mapFriends p {
+  margin: 0;
+  color: #876d58;
+  line-height: 1.6;
+}
+#mapFriends small {
+  font-size: 11px;
+  color: #876d58;
+}
+#mapStatus {
+  margin: 12px 0 0;
+  color: #876d58;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+#placeMenu,
+#photoAlbum {
+  max-height: 93dvh;
+}
+#placeDescription {
+  margin: 0 0 17px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+#placeMenu > button,
+#photoAlbum > button,
+#downloadPhoto {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 44px;
+}
+#photoAlbum {
+  width: min(700px, 94vw);
+}
+#photoPreview {
+  display: block;
+  width: 100%;
+  border: 5px solid #fffdfa;
+  border-radius: 3px;
+  box-shadow: 0 2px 8px #432a3033;
+  image-rendering: pixelated;
+}
+#downloadPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+}
+button:focus-visible,
+#downloadPhoto:focus-visible {
+  outline: 3px solid #35658c;
+  outline-offset: 4px;
+}
+@media (max-width: 760px) {
+  footer {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-rows: 40px 48px;
+    gap: 10px 7px;
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  #profile {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  #chatbox {
+    grid-row: 2;
+    grid-column: 2;
+    width: 100%;
+    left: auto;
+  }
+  #actions {
+    grid-row: 2;
+    grid-column: 3;
+    height: 48px;
+  }
+  #mapBtn {
+    grid-row: 1;
+    grid-column: 1 / 3;
+    justify-self: start;
+    height: 40px;
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+  #help {
+    position: static;
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+  }
+  #log {
+    margin-left: -55px;
+    margin-right: -57px;
+    margin-bottom: 58px;
+  }
+  .location-controls {
+    top: calc(100% + 12px);
+    max-width: calc(100% - 78px);
+    gap: 6px;
+  }
+  #locationLabel,
+  #placeAction {
+    font-size: 11px;
+    padding: 7px 8px;
+    min-height: 37px;
+  }
+  #locationLabel {
+    gap: 6px;
+  }
+  #campusMap {
+    padding: 15px;
+    max-height: 94dvh;
+  }
+  .map-heading h2 {
+    font-size: 23px;
+  }
+  .map-intro {
+    font-size: 12px;
+    margin: 11px 0 13px;
+  }
+  .map-layout {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  #campusMapStage {
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  .map-place {
+    min-width: 57px;
+    padding: 5px 8px;
+    font-size: 12px;
+    gap: 2px;
+  }
+  .map-count {
+    font-size: 10px;
+  }
+  .map-caption {
+    font-size: 10px;
+    bottom: 7px;
+    left: 7px;
+    padding: 4px 6px;
+  }
+  .map-details {
+    padding-top: 0;
+  }
+  #mapPlaceTitle {
+    font-size: 22px;
+    margin-bottom: 7px;
+  }
+  #mapPlaceInfo {
+    min-height: 0;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .map-friends-heading {
+    margin-top: 18px;
+    padding-top: 12px;
+  }
+  #mapFriends {
+    max-height: 115px;
+    margin-top: 9px;
+  }
+}
+
+.map-avatars { display: flex; justify-content: center; height: 23px; }
+.map-avatars:empty { display: none; }
+.map-avatars canvas { width: 24px; height: 24px; margin: -1px -2px 0; }
+/* Keep occupied map pins clear of one another on small screens. */
+@media (max-width: 760px) {
+  .map-place { display: grid; grid-template-columns: auto auto; column-gap: 3px; }
+  .map-place-name { grid-column: 1 / -1; }
+  .map-avatars { height: 16px; }
+  .map-avatars canvas { width: 16px; height: 16px; margin: 0 -2px; }
+}
+
+/* Coupa's counter menu and shared tables. */
+#cafeOrderMenu, #cafeMeetingMenu { width: min(480px, 94vw); max-height: 92dvh; overflow-y: auto; }
+.cafe-eyebrow { color: #a54a35; letter-spacing: 2px; font-size: 12px; }
+#cafeOrderMenu h2, #cafeMeetingMenu h2 { margin: 6px 0 10px; }
+#cafeOrderMenu p, #cafeMeetingMenu p { font-size: 14px; line-height: 1.6; font-weight: 500; }
+#cafeOrderList { display: grid; gap: 9px; margin: 18px 0; }
+.cafe-product { padding: 5px 15px; background: #ffe8bd; border: 2px solid #b4875b; border-radius: 9px; justify-content: flex-start; text-align: left; min-height: 66px; }
+.cafe-product canvas { width: 64px; height: 55px; flex-shrink: 0; }
+.cafe-product span { font-size: 17px; }
+.cafe-product small { display: block; color: #8d674e; font-size: 13px; font-weight: 500; margin-top: 3px; }
+#cafeSeatList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+#cafeSeatList section { background: #f2ddb6; border: 1px solid #ca9d6c; border-radius: 9px; padding: 8px; }
+#cafeSeatList h3 { font-size: 13px; margin: 0 0 7px; color: #87533e; }
+#cafeSeatList button { width: 100%; padding: 8px 5px; margin: 5px 0; border: 2px solid #bf996b; background: #fff6dc; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
+#cafeSeatList [aria-pressed="true"] { background: #b34237; color: #fff8df; border-color: #733835; }
+#cafeMeetingMenu > button { width: 100%; margin-top: 10px; min-height: 43px; font-size: 15px; }
+#cafeMeetingMenu button:disabled { opacity: .5; cursor: default; transform: none; }
+#cafeSeatStatus { color: #92553a; min-height: 1.6em; }
+#cafeStandBtn[hidden], #sitCafeBtn[hidden] { display: none; }
+@media (max-width: 420px) {
+  #cafeOrderMenu, #cafeMeetingMenu { padding: 16px; }
+  #cafeSeatList { gap: 7px; }
+  #cafeSeatList section { padding: 5px; }
+  .cafe-product { padding: 4px 9px; min-height: 59px; }
+  .cafe-product canvas { width: 54px; height: 46px; }
+}

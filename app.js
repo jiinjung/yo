@@ -537,7 +537,7 @@ function pet(i, t) {
     d = Math.sign(x1 - x0) || (x0 > 320 ? -1 : 1),
     x = Math.round(x0 + (x1 - x0) * f),
     y = Math.round(y0 + (y1 - y0) * f);
-  const feeder = [me, ...others].find((p) => p.activity === (luna ? "feedLuna" : "feedKuni")),
+  const feeder = [me, ...others].find((p) => sameScene(p) && p.activity === (luna ? "feedLuna" : "feedKuni")),
     feeding = !!feeder;
   const jump = feeding
     ? 0
@@ -665,6 +665,8 @@ let id =
     x: 320,
     y: 276,
     seat: -1,
+    location: "main",
+    cafeItem: "",
     kind: 0,
     name: "푸린" + (10 + Math.floor(Math.random() * 90)),
   },
@@ -796,6 +798,7 @@ sound.onclick = () => {
 };
 // 걸을 수 없는 자리인지 확인합니다.
 function blocked(x, y) {
+  if (sceneOf(me) !== "main") return campusBlocked(x, y);
   return (
     x < 18 ||
     x > 622 ||
@@ -909,14 +912,14 @@ const actionsList = [
   "일 안 한다고 잔소리하기",
   "샤갈이라고 외치기",
 ];
-const busyBed = (i) => others.some((p) => p.seat === i);
+const busyBed = (i) => others.some((p) => sameScene(p) && p.seat === i);
 function showActions(bed = -1) {
   keys = {};
   log.hidden = true;
   selectedBed = bed;
   actTitle.textContent = bed >= 10 ? "침대에서 뭐 할까?" : "뭐 할까?";
   for (let b of actOptions.children)
-    b.hidden = bed >= 10 && !["sleep", "work", "reels"].includes(b.dataset.mode);
+    b.hidden = bed >= 10 ? !["sleep", "work", "reels"].includes(b.dataset.mode) : !actionAtPlace(b.dataset.mode);
   act.showModal();
 }
 function workout(kind, mode, t) {
@@ -1008,7 +1011,20 @@ restGym.onclick = () => {
 function doAction(mode) {
   act.close();
   petMenu.close();
-  if (mode === "nag" || mode === "shout") {
+  if (mode === "cafeSit") { showCafeMeetings(); return; }
+  if (mode === "photo" || mode === "coffee") {
+    startCampusAction(mode);
+    return;
+  }
+  if (sceneOf(me) !== "main" && ["gym", "upper", "lower", "pullup", "study", "sleep", "work", "play", "feedLuna", "feedKuni"].includes(mode)) {
+    travelTo(mode in workoutDuration || mode === "gym" ? "gym" : "main", false);
+  }
+  if (mode === "shout") {
+    friendMenu.close();
+    sendPublicChat("샤갈!!! 📣");
+    return;
+  }
+  if (mode === "nag") {
     showFriends(mode);
     return;
   }
@@ -1052,7 +1068,7 @@ function doAction(mode) {
     return;
   }
   if (mode === "play") {
-    if (others.some((p) => p.activity === "feedLuna")) {
+    if (others.some((p) => sameScene(p) && p.activity === "feedLuna")) {
       toast("루나가 밥을 먹고 있어요. 다 먹으면 놀아 주세요.");
       return;
     }
@@ -1065,7 +1081,7 @@ function doAction(mode) {
   }
   if (isFeeding(mode)) {
     const meal = catMeals[mode];
-    if (others.some((p) => p.activity === mode || (mode === "feedLuna" && p.seat === 14))) {
+    if (others.some((p) => sameScene(p) && (p.activity === mode || (mode === "feedLuna" && p.seat === 14)))) {
       toast(meal.name + "가 다른 친구와 함께 있어요. 잠시 후에 밥을 주세요.");
       return;
     }
@@ -1199,7 +1215,7 @@ function renderFriends() {
   }
   const target = others.find((p) => friendKey(p) === selectedFriend);
   friendStatus.textContent = target ? "선택한 친구: " + target.name : "친구를 선택해 주세요.";
-  nagFriend.disabled = shoutFriend.disabled = !target;
+  nagFriend.disabled = !target;
 }
 function showFriends(mode = "", uid = "") {
   if (!joined) return;
@@ -1208,22 +1224,21 @@ function showFriends(mode = "", uid = "") {
   message.blur();
   selectedFriend = uid;
   friendJSON = "";
-  friendTitle.textContent = mode === "nag" ? "누구에게 잔소리할까?" : mode === "shout" ? "누구에게 샤갈을 외칠까?" : "친구와 뭐 할까?";
+  friendTitle.textContent = mode === "nag" ? "누구에게 잔소리할까?" : "친구와 뭐 할까?";
   renderFriends();
   friendMenu.showModal();
 }
-function actOnFriend(mode) {
+function actOnFriend() {
   const target = others.find((p) => friendKey(p) === selectedFriend);
   if (!target) {
     renderFriends();
     toast("그 친구가 방을 나갔어요. 다른 친구를 골라 주세요.");
     return;
   }
-  const words = mode === "nag" ? "일 안 하고 뭐 해요! 얼른 일해요! 📣" : "샤갈!!! 📣";
+  const words = "일 안 하고 뭐 해요! 얼른 일해요! 📣";
   if (sendPublicChat("@" + target.name + " " + words)) friendMenu.close();
 }
-nagFriend.onclick = () => actOnFriend("nag");
-shoutFriend.onclick = () => actOnFriend("shout");
+nagFriend.onclick = () => actOnFriend();
 for (let [i, mode] of ["study", "todo", "gym", "sleep", "work", "reels", "play", "feedLuna", "feedKuni", "nag", "shout"].entries()) {
   let btn = document.createElement("button");
   btn.className = "option";
@@ -1242,25 +1257,32 @@ for (let [i, mode] of ["study", "todo", "gym", "sleep", "work", "reels", "play",
 edit.oncancel = (e) => {
   if (!joined) e.preventDefault();
 };
-profile.click();
 
 // 클릭하거나 키를 누르면 길을 찾아 이동합니다.
 function go(x, y, forced = -1, mode = "") {
   if (!joined) return;
   if (!mode && forced < 0) {
     const friend = [...others].reverse().find((p) =>
-      Math.abs(x - p.x) <= 18 && y >= p.y - (p.activity === "pullup" ? 80 : 50) && y <= p.y + 8,
+      sameScene(p) && Math.abs(x - p.x) <= 18 && y >= p.y - (p.activity === "pullup" ? 80 : 50) && y <= p.y + 8,
     );
     if (friend) {
       showFriends("", friendKey(friend));
       return;
     }
   }
-  if (!mode && forced < 0 && x >= gymArea.left && x <= gymArea.right && y >= gymArea.top && y <= gymArea.bottom) {
+  if (!mode && forced < 0 && sceneOf(me) === "coupa") {
+    const seat = cafeSeatAt(x, y);
+    if (seat >= 20) { showCafeMeetings(seat); return; }
+  }
+  if (sceneOf(me) === "main" && !mode && forced < 0 && x >= gymArea.left && x <= gymArea.right && y >= gymArea.top && y <= gymArea.bottom) {
     doAction("gym");
     return;
   }
-  if (!mode && forced < 0) {
+  if (!mode && forced < 0 && sceneOf(me) !== "main" && campusHit(x, y)) {
+    showPlaceMenu();
+    return;
+  }
+  if (!mode && forced < 0 && sceneOf(me) === "main") {
     const cat = catPositions.findIndex(([a, b]) => dist(x, y, a, b - 10) < 15);
     if (cat >= 0) {
       showPets(cat ? "luna" : "kuni");
@@ -1275,7 +1297,7 @@ function go(x, y, forced = -1, mode = "") {
   goal = -1;
   let best = 15;
   if (forced >= 0) goal = forced;
-  else
+  else if (sceneOf(me) === "main")
     seats.forEach(([a, b], i) => {
       let d = dist(x, y, a, b - 5);
       if (
@@ -1289,7 +1311,7 @@ function go(x, y, forced = -1, mode = "") {
       }
     });
   if (goal >= 0) {
-    if (others.some((p) => p.seat === goal)) {
+    if (others.some((p) => sameScene(p) && p.seat === goal)) {
       toast("이미 사용 중인 자리예요");
       goal = -1;
       return;
@@ -1300,7 +1322,10 @@ function go(x, y, forced = -1, mode = "") {
       showActions(bed);
       return;
     }
-    if (goal >= 15) {
+    if (sceneOf(me) === "coupa" && cafeSeats.some((seat) => seat.id === goal)) {
+      const seat = cafeSeats.find((seat) => seat.id === goal);
+      [x, y] = [seat.x, seat.y];
+    } else if (goal >= 15 && goal <= 16) {
       [x, y] = gymSpots[goal - 15];
     } else if (goal !== 14) [x, y] = seats[goal];
   } else if (y < 110) {
@@ -1336,7 +1361,7 @@ function go(x, y, forced = -1, mode = "") {
     route.unshift(near);
     near = near[2];
   }
-  if (forced >= 15 && me.x < 535) {
+  if (forced >= 15 && forced <= 16 && sceneOf(me) === "main" && me.x < 535) {
     let start = route[0] || [me.x, me.y],
       nodes = [start],
       visited = new Set(),
@@ -1377,9 +1402,10 @@ function go(x, y, forced = -1, mode = "") {
       route.push([x, 220], [x, 226]);
     }
   }
-  if (goal >= 0 || isFeeding(mode)) route.push([x, y]);
+  if (goal >= 0 || isFeeding(mode) || mode === "photo" || mode === "coffee") route.push([x, y]);
 }
 function leaveSeat() {
+  pendingCafeItem = "";
   me.activity = "";
   if (me.seat >= 10 && me.seat < 14) me.y += 29;
   me.seat = -1;
@@ -1454,6 +1480,7 @@ function move(dt) {
       goal = -1;
       requested = "";
       if (isFeeding(me.activity)) toast(catMeals[me.activity].name + "가 맛있게 먹고 있어요!");
+      onCampusArrival(me.activity);
       sync();
     }
   }
@@ -1463,6 +1490,7 @@ function frame(t) {
   let dt = Math.min(60, t - last);
   last = t;
   move(dt);
+  updatePlaceLabel();
   if (gymMenu.open) gymPreview(t);
   ox = Math.round(
     world.width / 2 -
@@ -1471,20 +1499,24 @@ function frame(t) {
   oy = Math.round(world.height / 2 - 180);
   c.save();
   c.translate(ox, oy);
-  c.drawImage(bg, -180, -120);
-  if (goal >= 15) {
+  c.drawImage(sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me)), -180, -120);
+  if ((goal >= 15 && goal <= 16) || (sceneOf(me) === "coupa" && goal >= 20)) {
     for (let i = 0; i < route.length; i += 3) {
       let [x, y] = route[i];
       e(x, y, 2, 2, "#873e32");
       e(x, y, 1, 1, (Math.floor(t / 160) + i) % 4 ? "#fff4a3" : "#ff9933");
     }
   }
-  playmate = [me, ...others].find((p) => p.seat === 14);
-  pet(0, t);
-  pet(1, t);
+  playmate = [me, ...others].find((p) => sameScene(p) && p.seat === 14);
+  if (sceneOf(me) === "main") {
+    pet(0, t);
+    pet(1, t);
+  } else {
+    lunaTag.hidden = kuniTag.hidden = true;
+  }
   let labels = [];
   if (joined)
-    for (let p of [...others, me].sort((a, b) => a.y - b.y)) {
+    for (let p of [...others.filter(sameScene), me].sort((a, b) => a.y - b.y)) {
       if (p !== me) {
         p.walk = dist(p.x, p.y, p.tx, p.ty) > 2;
         let f = Math.min(1, dt / 135);
@@ -1497,7 +1529,12 @@ function frame(t) {
         y = Math.round(p.y) - (p.seat >= 0 && p.seat < 14 ? 4 : 0),
         b = p.walk ? Math.round(Math.sin(t / 60) * 1.6) : 0;
       shadow(x, y, 13, 3);
-      if (p.seat >= 15) {
+      if (isCafeSeat(p)) {
+        drawCafeSeatedGuest(p, x, y, t);
+        labels.push([x, y - (p.kind === 1 ? 46 : 40), p]);
+        continue;
+      }
+      if (p.seat >= 15 && p.seat <= 16) {
         let elapsed = Math.max(0, t - (p.startedAt || 0));
         at(x, y, () => workout(p.kind, p.activity, elapsed));
         if (p === me) {
@@ -1525,6 +1562,8 @@ function frame(t) {
       else if (p.seat === 14) gadget("play", x, y + 4, t);
       else if (p.activity === "reels" || p.activity === "work")
         gadget(p.activity, x + (p.activity === "reels" ? 7 : 0), y + (bed ? 5 : 0), t);
+      else if (p.activity === "photo") drawCampusGadget(p.activity, x, y, t);
+      else if (sceneOf(p) === "coupa" && (p.cafeItem || p.activity === "coffee")) drawCampusGadget("coffee", x, y, t, p.cafeItem || "americano");
       else if (!bed && p.seat >= 0) book(x, y - 5);
       labels.push([x, y - (p.kind == 1 ? 46 : 40), p]);
     }
@@ -1556,9 +1595,12 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
 // 다른 사람, 채팅, 할 일을 서버와 맞춥니다.
-const ENDPOINT = "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync";
+// 로컬에서는 별도 로컬 방을 사용합니다. 공개 방에는 영향을 주지 않습니다.
+const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const ENDPOINT = localHost
+  ? location.port === "5500" ? location.protocol + "//" + location.hostname + ":5501/sync" : "/sync"
+  : "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync";
 let seenChat = 0,
   started = false,
   failures = 0,
@@ -1567,6 +1609,7 @@ async function sync() {
   if (!joined || busy || !active) return;
   busy = true;
   let s = me.seat,
+    sentLocation = sceneOf(me),
     msg = queue[0],
     job = pendingTask;
   try {
@@ -1576,15 +1619,19 @@ async function sync() {
       body: JSON.stringify({ ...me, owner, job, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
+    if (!res.ok) throw new Error("Sync failed: " + res.status);
     let { g, c, t, tasks } = await res.json();
+    campusSyncReady = typeof g.find((p) => p.self)?.location === "string";
     if (tasks) renderTasks(tasks, job);
     failures = 0;
     direct.hidden = true;
     if (msg) queue.shift();
-    if (s >= 0 && me.seat === s && g.find((p) => p.self)?.seat !== s) {
+    if (s >= 0 && me.seat === s && sceneOf(me) === sentLocation && g.find((p) => p.self)?.seat !== s) {
       leaveSeat();
       toast(
-        s >= 15
+        s >= 20
+          ? "다른 친구가 먼저 앉았어요. 다른 빈자리를 골라 주세요."
+          : s >= 15
           ? "다른 친구가 먼저 운동을 시작했어요."
           : s === 14
             ? "루나가 이미 놀고 있어요."
@@ -1595,12 +1642,13 @@ async function sync() {
       .filter((p) => !p.self)
       .map((p) => {
         let prev = others.find((o) => o.uid === p.uid);
+        const movedScene = prev && sceneOf(prev) !== sceneOf(p);
         return {
           ...prev,
           ...p,
           seat: p.seat ?? -1,
-          x: prev?.x ?? p.x,
-          y: prev?.y ?? p.y,
+          x: movedScene ? p.x : prev?.x ?? p.x,
+          y: movedScene ? p.y : prev?.y ?? p.y,
           tx: p.x,
           ty: p.y,
         };
@@ -1617,35 +1665,13 @@ async function sync() {
             showFriends("", friendKey(p));
           };
         }
-        a.textContent =
-          p.name +
-          " · " +
-          names[p.kind] +
-          (p.seat >= 15
-            ? p.activity === "pullup"
-              ? " · 턱걸이 중"
-              : p.activity === "lower"
-                ? " · 하체 조지는 중"
-                : " · 상체 조지는 중"
-            : isFeeding(p.activity)
-              ? " · " + catMeals[p.activity].name + " 밥 주는 중"
-              : p.activity === "study"
-                ? " · 미친듯이 공부 중"
-                : p.seat === 14
-                  ? " · 루나와 노는 중"
-                  : p.activity === "work"
-                    ? " · 누워서 일하는 중"
-                    : p.activity === "reels"
-                      ? " · 릴스 보는 중"
-                      : p.seat >= 10
-                        ? " 💤"
-                        : p.seat >= 0
-                          ? " 📖"
-                          : "");
+        a.textContent = p.name + " · " + campusPlaces[locationOf(p)].name + " · " + names[p.kind] + " · " + activityLabel(p);
         return a;
       }),
     );
     if (friendMenu.open) renderFriends();
+    if (campusMap.open) renderCampusMap();
+    if (cafeMeetingMenu.open) renderCafeSeats();
     if (c.at(-1)?.id !== seenChat || !started) {
       log.replaceChildren();
       if (!c.length) log.textContent = "아직 대화가 없어요.";
@@ -1671,7 +1697,8 @@ async function sync() {
   } catch {
     if (pendingTask) taskStatus.textContent = "재연결 후 다시 저장할게요.";
     online.textContent = "재연결 중";
-    if (++failures >= 2) direct.hidden = false;
+    if (++failures >= 2) direct.hidden = localHost;
+    if (campusMap.open) renderCampusMap();
   } finally {
     busy = false;
   }
