@@ -201,7 +201,12 @@ const CAMPUS_VISITORS = [
     name: "지나가던 교수님",
     kind: 2,
     offset: 0,
-    lines: { main: "오늘은 논문 초고를 좀 볼까.", gym: "연구만큼 몸도 챙겨야지.", oval: "Oval은 사진 남기기 좋은 날이군.", coupa: "아메리카노 하나 하지." },
+    lines: {
+      main: ["오늘은 논문 초고를 좀 볼까.", "세미나 자료는 여기서 읽지.", "좋은 질문은 결과보다 오래 남지.", "파일명이 최종_진짜최종_이번엔진짜.pptx더군.", "줌에서 나만 말하고 있었나.", "그 과제는 제출 버튼까지 눌러야 제출이지."],
+      gym: ["연구만큼 몸도 챙겨야지.", "잠깐 어깨를 풀고 가겠네.", "학회 전에 체력도 논문이지.", "운동복 입고 오피스아워 하면 안 되겠지."],
+      oval: ["Oval은 사진 남기기 좋은 날이군.", "학생들도 가끔은 햇빛을 봐야지.", "바람 쐬면 막힌 문장이 풀리지.", "사진보다 그림자가 더 잘 나왔군."],
+      coupa: ["아메리카노 하나 하지.", "오피스아워는 여기서 이어가지.", "라떼는 학생들 거고 나는 아메리카노지.", "영수증은 연구비로 안 되지?"],
+    },
     spots: {
       main: { x: 148, y: 205, seat: 0, activity: "study" },
       gym: { x: 560, y: 278, seat: 15, activity: "pullup" },
@@ -214,7 +219,12 @@ const CAMPUS_VISITORS = [
     name: "지나가던 대학원생",
     kind: 1,
     offset: 48000,
-    lines: { main: "마감이 내일인데 아직 서론이야...", gym: "논문 쓰다 허리 나가겠다.", oval: "잠깐 바람 쐬고 다시 들어갈게.", coupa: "라떼 수혈하고 다시 코딩." },
+    lines: {
+      main: ["마감이 내일인데 아직 서론이야...", "랩 가기 전에 과제만 보고 갈게.", "제출 11시 59분까지가 오늘이야.", "팀플인데 나만 파일 올리고 있네.", "교수님 메일 왔는데 제목만 봐도 숨 막혀.", "카톡 읽고 답장은 내일의 나에게."],
+      gym: ["논문 쓰다 허리 나가겠다.", "한 세트만 하고 다시 코딩.", "헬스장 왔는데 노트북 생각이 나.", "운동은 출석이고 논문은 결석이야."],
+      oval: ["잠깐 바람 쐬고 다시 들어갈게.", "사진만 찍고 바로 랩.", "산책이라고 해 놓고 결과는 안 나왔어.", "햇빛 충전하고 다시 밤샐게."],
+      coupa: ["라떼 수혈하고 다시 코딩.", "교수님 아직 안 오셨지?", "아아 말고 라떼. 오늘은 버텨야 해.", "자리 맡기고 화장실 다녀와도 되지?"],
+    },
     spots: {
       main: { x: 215, y: 205, seat: 1, activity: "study" },
       gym: { x: 608, y: 278, seat: 16, activity: "lower" },
@@ -258,7 +268,7 @@ function campusVisitorState(spec, now) {
     activity,
     cafeItem,
     location: place === "oval" || place === "coupa" ? place : "main",
-    said: talking ? spec.lines[place] : "",
+    said: talking ? spec.lines[place][Math.floor(elapsed / 8000) % spec.lines[place].length] : "",
     until: talking ? performance.now() + 250 : 0,
     visitor: true,
   };
