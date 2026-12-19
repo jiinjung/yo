@@ -1,36 +1,150 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>jiinrepository zoom study</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        min-height: 100%;
-        background: #0b0b0c;
-        color: #f4f1ea;
-        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-      }
-
-      body {
-        display: grid;
-        place-items: center;
-        min-height: 100vh;
-      }
-
-      h1 {
-        margin: 0;
-        padding: 1.5rem;
-        font-size: clamp(1.6rem, 5vw, 3.4rem);
-        font-weight: 500;
-        letter-spacing: 0.02em;
-        text-align: center;
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>Palm Quad · Stanford</title>
+    <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
-    <h1>jiinrepository zoom study</h1>
+  <body class="waiting">
+    <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
+    <canvas id="world"></canvas>
+
+    <!-- 고양이 이름표. 위치는 app.js가 매 프레임 옮깁니다. -->
+    <span class="pet" hidden id="lunaTag">루나</span>
+    <span class="pet" hidden id="kuniTag">쿠니</span>
+
+    <header>
+      <div class="panel brand">
+        <canvas id="tree" width="17" height="21"></canvas>
+        <div>
+          Palm Quad
+          <small>STANFORD</small>
+        </div>
+      </div>
+      <button class="panel" id="taskBtn">할 일</button>
+      <button id="count" class="panel">
+        <i></i>
+        <span id="online">접속 중</span>
+      </button>
+      <button class="panel square" id="sound" aria-label="배경 음악">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3Z" />
+          <path id="wave" d="m16 10 5 5m0-5-5 5" />
+        </svg>
+      </button>
+      <button class="panel square" id="full" aria-label="전체 화면">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+        </svg>
+      </button>
+    </header>
+
+    <footer>
+      <button class="panel" id="profile">
+        <canvas id="face" width="36" height="36"></canvas>
+        <span id="who"></span>
+        <svg viewBox="0 0 24 24">
+          <path d="M4 20l5-1L21 7l-4-4L5 15Z M14 6l4 4" />
+        </svg>
+      </button>
+      <div id="chatbox">
+        <div class="panel" hidden id="log"></div>
+        <form class="panel">
+          <button type="button" id="historyBtn" aria-label="채팅 기록">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 4H21V17H10L5 21V17H3Z M8 10h.5m3.5 0h.5m3.5 0h.5" />
+            </svg>
+          </button>
+          <input id="message" maxlength="100" placeholder="공개 채팅..." autocomplete="off" />
+          <button id="send" aria-label="보내기">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 4l18 8-18 8 3-8Z M6 12h14" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <button class="panel" id="actions">행동</button>
+      <button class="panel square" id="help">?</button>
+    </footer>
+
+    <a
+      id="direct"
+      class="panel"
+      target="_top"
+      href="https://palm-quad-jj26.jiinrosejung.chatgpt.site/"
+      hidden
+    >
+      연결 지연 · 공개 방으로 직접 입장
+    </a>
+    <div id="hint" hidden></div>
+
+    <dialog id="board">
+      <h2>할 일 게시판</h2>
+      <p>모두에게 24시간 공개돼요. 올린 브라우저에서 완료 표시와 삭제가 가능해요.</p>
+      <div id="compose">
+        <input id="taskInput" maxlength="90" placeholder="지금 할 일을 적어 주세요" />
+        <button class="panel red" id="postTask">올리기</button>
+      </div>
+      <p id="taskStatus" role="status"></p>
+      <section id="taskList"></section>
+      <button class="panel red" id="closeBoard">닫기</button>
+    </dialog>
+
+    <dialog id="gymMenu" aria-labelledby="gymTitle">
+      <h2 id="gymTitle">오늘은 어디 조질까?</h2>
+      <div id="workouts">
+        <button id="upperBtn">
+          <canvas width="56" height="56"></canvas>
+          상체 조지기
+          <small>덤벨 숄더 프레스</small>
+        </button>
+        <button id="lowerBtn">
+          <canvas width="56" height="56"></canvas>
+          하체 조지기
+          <small>스쿼트</small>
+        </button>
+      </div>
+      <button id="restGym" hidden>운동 멈추기</button>
+      <button class="panel red" id="closeGym">닫기</button>
+    </dialog>
+
+    <dialog id="act">
+      <h2 id="actTitle">뭐 할까?</h2>
+      <div id="actOptions"></div>
+      <button id="stopAction">행동 멈추기</button>
+      <button class="panel red" id="closeAct">닫기</button>
+    </dialog>
+
+    <dialog id="edit">
+      <h2 id="editTitle">Palm Quad</h2>
+      <p id="intro">캐릭터와 닉네임을 골라 주세요.</p>
+      <div id="choices"></div>
+      <input id="nick" placeholder="닉네임" maxlength="12" />
+      <button class="panel red" id="save">입장하기</button>
+    </dialog>
+
+    <dialog id="info">
+      <h2>Palm Quad</h2>
+      <p>
+        가고 싶은 곳을 누르거나 방향키 또는 WASD로 이동해요. 의자에서 공부하고 침대에서는 쉬거나 일할
+        수 있어요. 행동 버튼으로 릴스를 보거나 루나와 놀아요. Gym 가기에서 상체나 하체를 고르면 점선을
+        따라 운동하러 가요. 운동관을 다시 누르면 종목을 바꿀 수 있어요. 할 일은 게시판에 올릴 수
+        있어요. 이동하면 행동이 끝나요.
+      </p>
+      <p>
+        왼쪽 아래에서 캐릭터와 이름을 바꿔요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
+        대화 중 최대 40개를 확인해요.
+      </p>
+      <button class="panel red" id="closeInfo">확인</button>
+    </dialog>
+
+    <dialog id="roster">
+      <h2>함께 있는 사람들</h2>
+      <section id="people"></section>
+      <button class="panel red" id="closeRoster">닫기</button>
+    </dialog>
+
+    <script src="app.js"></script>
   </body>
 </html>

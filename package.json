@@ -1,0 +1,11 @@
+{
+  "name": "yo",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "serve -l 5500"
+  },
+  "devDependencies": {
+    "serve": "^14.2.5"
+  }
+}
