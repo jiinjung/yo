@@ -429,8 +429,106 @@ function dumbbell(x, y) {
     r(x + 10 * d - 1, y - 5, 2, 2, "#abbccc");
   }
 }
-// 캐릭터 세 종류를 그립니다. k는 0 푸린, 1 치코리타, 2 꼬부기입니다.
-function sprite(k, b = 0, sleep = false, hideFeet = false) {
+// NPC appearance follows its stable ID, so server bots and public visitors match.
+// Keep the player kinds sent to /sync unchanged.
+const characterColors = ["#ffa9c8", "#c8e779", "#77d4ed", "#bf874d", "#efc28f"];
+function appearanceOf(p) {
+  const uid = p.uid || p.id?.slice(0, 10);
+  return uid === "22222222-2" ? 3 : uid === "11111111-1" ? 4 : p.kind;
+}
+function characterName(p) { return ["푸린", "치코리타", "꼬부기", "이브이", "오박사"][appearanceOf(p)]; }
+function characterLabelHeight(p) { return [40, 46, 40, 52, 60][appearanceOf(p)] || 40; }
+function pixelShape(points, color) {
+  // Scan each row rather than smoothing polygon edges on the pixel canvas.
+  const top = Math.min(...points.map(p => p[1])), bottom = Math.max(...points.map(p => p[1]));
+  for (let y = top; y < bottom; y++) {
+    const intersections = [];
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i], b = points[(i + 1) % points.length], scan = y + 0.5;
+      if ((a[1] <= scan && b[1] > scan) || (b[1] <= scan && a[1] > scan))
+        intersections.push(a[0] + (scan - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+    }
+    intersections.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < intersections.length; i += 2) {
+      const left = Math.ceil(intersections[i]);
+      r(left, y, Math.ceil(intersections[i + 1]) - left, 1, color);
+    }
+  }
+}
+function eeveeSprite(b, sleep, hideFeet) {
+  const fur = "#bf874d", light = "#dba568", shade = "#986036", cream = "#f8e5b5", edge = "#50372d";
+  // Bushy tail, dark ear interiors, and the cream ruff are Eevee's silhouette.
+  at(0, Math.round(b / 2), () => {
+    pixelShape([[8,-5],[10,-20],[19,-24],[27,-33],[27,-17],[24,-8],[17,-3]], edge);
+    pixelShape([[10,-7],[12,-19],[20,-22],[26,-29],[25,-16],[22,-9],[17,-5]], fur);
+    pixelShape([[17,-22],[22,-25],[26,-29],[25,-18],[22,-20],[20,-16],[20,-20],[16,-18]], cream);
+    r(14,-10,6,3,shade);
+  });
+  oval(1,-9,9,9,shade,edge); e(0,-10,8,7,fur);
+  if (!hideFeet) for (const side of [-1,1]) {
+    oval(side*6,-2+side*b,4,3,fur,edge);
+    r(side*6-2,side*b,1,1,shade); r(side*6+1,side*b,1,1,shade);
+  }
+  pixelShape([[-12,-19],[-16,-44],[-9,-39],[-3,-26],[5,-27],[18,-43],[19,-35],[12,-21]],edge);
+  pixelShape([[-11,-22],[-14,-41],[-9,-36],[-5,-25]],light);
+  pixelShape([[-10,-25],[-12,-37],[-9,-33],[-6,-25]],"#50351f");
+  pixelShape([[7,-25],[17,-39],[16,-32],[11,-23]],light);
+  pixelShape([[9,-25],[16,-36],[14,-30],[11,-25]],"#50351f");
+  pixelShape([[-10,-18],[-15,-12],[-11,-12],[-13,-6],[-7,-7],[-3,-2],[0,-5],[4,-3],[7,-8],[13,-7],[11,-12],[14,-13],[8,-18]],edge);
+  pixelShape([[-9,-17],[-12,-12],[-9,-12],[-10,-8],[-6,-9],[-3,-5],[0,-8],[4,-6],[6,-11],[11,-9],[9,-14],[7,-17]],cream);
+  r(-5,-12,3,4,"#fff2d2"); r(2,-11,3,3,"#e5cb99");
+  oval(0,-24,11,10,fur,edge); e(-2,-26,8,6,light);
+  pixelShape([[-8,-30],[-5,-37],[-2,-34],[0,-38],[3,-34],[6,-35],[9,-29]],edge);
+  pixelShape([[-6,-30],[-4,-34],[-1,-32],[0,-35],[3,-32],[5,-33],[7,-29]],light);
+  for (const side of [-1,1]) {
+    if (sleep) { r(side*5-2,-23,4,1,edge); r(side*5-1,-22,3,1,edge); }
+    else {
+      oval(side*5,-24,3,5,"#291e1b",edge);
+      r(side*5-1,-22,3,2,"#906129"); r(side*5-1,-27,2,3,"#fff9e8");
+    }
+  }
+  e(0,-19,2,1,edge); r(-3,-16,2,1,edge); r(-1,-15,3,1,edge); r(2,-16,2,1,edge);
+}
+function professorSprite(b, sleep, hideFeet, holdingBooks) {
+  const skin = "#efc28f", coat = "#f4f1e5", edge = "#51453b", hair = "#b6ad83";
+  if (!hideFeet) for (const side of [-1,1]) {
+    box(side*5-3,-11,7,11+side*b,"#c99e53",edge);
+    r(side*5-2,-9,2,8,"#e3be78");
+    oval(side*5,-1+side*b,5,2,"#684538",edge);
+    r(side*5-3,-2+side*b,5,1,"#936747");
+  }
+  pixelShape([[-6,-29],[-12,-26],[-14,-19],[-11,-10],[-10,-5],[11,-5],[12,-15],[15,-19],[12,-26],[6,-29]],edge);
+  pixelShape([[-6,-27],[-11,-25],[-12,-19],[-9,-12],[-9,-7],[10,-7],[10,-16],[13,-20],[10,-25],[6,-27]],coat);
+  box(-5,-27,11,17,"#ae4944",edge); r(-3,-25,3,13,"#c4574d");
+  r(-4,-12,9,2,"#66523c"); box(-1,-12,3,3,"#f2d680",edge);
+  pixelShape([[-7,-28],[-4,-26],[-2,-18],[-6,-21],[-5,-24],[-9,-24]],"#c3c7c0");
+  pixelShape([[7,-28],[4,-26],[2,-18],[6,-21],[5,-24],[9,-24]],"#c3c7c0");
+  r(-8,-18,3,10,"#ffffff"); r(7,-18,2,10,"#d4d7cc");
+  r(-8,-13,4,1,"#939e96"); r(5,-13,4,1,"#939e96");
+  box(-3,-32,7,7,skin,edge);
+  oval(-8,-36,3,3,skin,edge); oval(8,-36,3,3,skin,edge);
+  box(-8,-43,17,15,skin,edge); r(-6,-40,12,11,"#f4d09a");
+  pixelShape([[-8,-36],[-11,-47],[-7,-47],[-10,-51],[1,-50],[9,-47],[10,-39],[7,-36],[6,-43],[3,-41],[1,-45],[-2,-43],[-5,-45],[-5,-38]],edge);
+  pixelShape([[-8,-41],[-9,-46],[-5,-46],[-7,-49],[1,-48],[8,-46],[8,-41],[6,-44],[3,-43],[1,-47],[-2,-45],[-6,-47],[-6,-41]],hair);
+  r(-5,-48,8,1,"#d9d1ac");
+  for (const side of [-1,1]) {
+    r(side*4-2,-41,4,2,"#66523e");
+    if (sleep) r(side*4-1,-36,3,1,edge);
+    else { r(side*4-1,-38,3,4,"#fff9e8"); r(side*4,-38,2,4,"#443b34"); r(side*4,-38,1,1,"#fff9e8"); }
+  }
+  r(0,-35,2,2,"#c28b64"); r(-3,-31,6,1,edge); r(-2,-30,4,1,"#fff2d2");
+  oval(-11,-15,3,3,skin,edge);
+  if (holdingBooks) {
+    for (const [y,color] of [[-21,"#688a69"],[-25,"#a25748"],[-29,"#466a78"]]) {
+      box(7,y,14,4,color,edge); r(8,y+1,10,2,"#fff2cf"); r(8,y+3,12,1,color);
+    }
+    oval(13,-18,4,3,skin,edge); r(13,-22,2,4,skin);
+  } else oval(11,-15,3,3,skin,edge);
+}
+// Player kinds 0–2; NPC-only drawings 3 (Eevee) and 4 (Professor Oak).
+function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true) {
+  if (k === 3) return eeveeSprite(b, sleep, hideFeet);
+  if (k === 4) return professorSprite(b, sleep, hideFeet, holdingProps);
   const p = ["#ffa9c8", "#c8e779", "#77d4ed"][k],
     sh = ["#e16c99", "#82b953", "#399bbf"][k];
   if (k == 2) {
@@ -695,7 +793,7 @@ function icon(el, k) {
   let old = c;
   c = el.getContext("2d");
   c.clearRect(0, 0, 36, 36);
-  at(18, 33, () => sprite(k));
+  at(k === 3 || k === 4 ? 15 : 18, 33, () => sprite(k), k === 4 ? 0.6 : k === 3 ? 0.72 : 1);
   c = old;
 }
 c = tree.getContext("2d");
@@ -926,7 +1024,8 @@ function workout(kind, mode, t) {
   const lower = mode === "lower",
     phase = t / (workoutDuration[mode] || workoutDuration.upper),
     amount = (1 - Math.cos(phase * Math.PI * 2)) / 2;
-  const skin = ["#ffa9c8", "#c8e779", "#77d4ed"][kind];
+  const skin = characterColors[kind];
+  const body = (hideFeet = false) => at(0, 0, () => sprite(kind, 0, false, hideFeet, false), kind === 4 ? 0.66 : 1);
   function limb(x0, y0, x1, y1) {
     let n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
     for (let size of [2, 1])
@@ -935,7 +1034,7 @@ function workout(kind, mode, t) {
   }
   if (mode === "pullup") {
     const lift = Math.round(35 * amount);
-    at(0, -lift, () => sprite(kind, 0, false, true));
+    at(0, -lift, () => body(true));
     for (let d of [-1, 1]) {
       limb(d * 8, -8 - lift, d * (15 + Math.round(3 * amount)), -27 - Math.round(12 * amount));
       limb(d * (15 + Math.round(3 * amount)), -27 - Math.round(12 * amount), d * 12, -44);
@@ -952,11 +1051,11 @@ function workout(kind, mode, t) {
       limb(knee, ky, d * 9, -2);
       oval(d * 9, -1, 4, 2, skin);
     }
-    at(0, hip, () => sprite(kind, 0, false, true));
+    at(0, hip, () => body(true));
     for (let d of [-1, 1]) limb(9 * d, hip - 6, 3 * d, hip - 4);
     oval(0, hip - 4, 4, 2, skin);
   } else {
-    sprite(kind);
+    body();
     for (let d of [-1, 1]) {
       let h = -14 - Math.round(15 * amount),
         hand = d * (11 - Math.round(3 * amount)),
@@ -1205,7 +1304,7 @@ function renderFriends() {
   for (const p of others) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = p.name + " · " + names[p.kind];
+    button.textContent = p.name + " · " + characterName(p);
     button.setAttribute("aria-pressed", friendKey(p) === selectedFriend);
     button.onclick = () => {
       selectedFriend = friendKey(p);
@@ -1263,7 +1362,8 @@ function go(x, y, forced = -1, mode = "") {
   if (!joined) return;
   if (!mode && forced < 0) {
     const friend = [...others].reverse().find((p) =>
-      sameScene(p) && Math.abs(x - p.x) <= 18 && y >= p.y - (p.activity === "pullup" ? 80 : 50) && y <= p.y + 8,
+      sameScene(p) && Math.abs(x - p.x) <= (appearanceOf(p) >= 3 ? 24 : 18) &&
+      y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8,
     );
     if (friend) {
       showFriends("", friendKey(friend));
@@ -1532,21 +1632,23 @@ function frame(t) {
       shadow(x, y, 13, 3);
       if (isCafeSeat(p)) {
         drawCafeSeatedGuest(p, x, y, t);
-        labels.push([x, y - (p.kind === 1 ? 46 : 40), p]);
+        labels.push([x, y - characterLabelHeight(p), p]);
         continue;
       }
       if (p.seat >= 15 && p.seat <= 16) {
         let elapsed = Math.max(0, t - (p.startedAt || 0));
-        at(x, y, () => workout(p.kind, p.activity, elapsed));
+        at(x, y, () => workout(appearanceOf(p), p.activity, elapsed));
         if (p === me) {
           let reps = Math.floor(elapsed / (workoutDuration[p.activity] || workoutDuration.upper));
           box(x - 13, y + 4, 27, 10, "#214640");
           label(x, y + 12, "×" + reps, white, 8);
         }
-        labels.push([x, y - (p.activity === "pullup" ? 80 : p.activity === "lower" ? 56 : 46), p]);
+        const bodyHeight = appearanceOf(p) === 4 ? 40 : characterLabelHeight(p);
+        labels.push([x, y - Math.max(p.activity === "pullup" ? 80 : 46,
+          bodyHeight + (p.activity === "pullup" ? 35 : p.activity === "lower" ? 12 : 0)), p]);
         continue;
       }
-      at(x, y - Math.abs(b), () => sprite(p.kind, b, sleeping));
+      at(x, y - Math.abs(b), () => sprite(appearanceOf(p), b, sleeping, false, !p.activity));
       if (bed) {
         r(x - 13, y - 6, 27, 16, "#fff4cf");
         r(x - 13, y + 6, 27, 3, "#f2cf92");
@@ -1566,7 +1668,7 @@ function frame(t) {
       else if (p.activity === "photo") drawCampusGadget(p.activity, x, y, t);
       else if (sceneOf(p) === "coupa" && (p.cafeItem || p.activity === "coffee")) drawCampusGadget("coffee", x, y, t, p.cafeItem || "americano");
       else if (!bed && p.seat >= 0) book(x, y - 5);
-      labels.push([x, y - (p.kind == 1 ? 46 : 40), p]);
+      labels.push([x, y - characterLabelHeight(p), p]);
     }
   c.restore();
   for (let [x, y, p] of labels) {
@@ -1685,7 +1787,7 @@ async function sync() {
             showFriends("", friendKey(p));
           };
         }
-        a.textContent = p.name + " · " + campusPlaces[locationOf(p)].name + " · " + names[p.kind] + " · " + activityLabel(p);
+        a.textContent = p.name + " · " + campusPlaces[locationOf(p)].name + " · " + characterName(p) + " · " + activityLabel(p);
         return a;
       }),
     );

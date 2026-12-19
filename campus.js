@@ -61,7 +61,7 @@ function updateSceneFriends() {
   for (const p of present) {
     const badge = document.createElement("span"), face = document.createElement("canvas");
     face.width = face.height = 36;
-    icon(face, p.kind);
+    icon(face, appearanceOf(p));
     badge.append(face, document.createTextNode(p === me ? p.name + " (나)" : p.name));
     sceneFriends.append(badge);
   }
@@ -109,7 +109,7 @@ function renderCampusMap() {
       cv.width = cv.height = 36;
       cv.title = p === me ? p.name + " (나)" : p.name;
       cv.setAttribute("aria-label", cv.title);
-      icon(cv, p.kind);
+      icon(cv, appearanceOf(p));
       faces.append(cv);
     }
   }
@@ -123,7 +123,7 @@ function renderCampusMap() {
   }
   for (const p of present) {
     const row = document.createElement(p === me ? "div" : "button"), cv = document.createElement("canvas"), text = document.createElement("span"), state = document.createElement("small");
-    cv.width = cv.height = 36; icon(cv, p.kind);
+    cv.width = cv.height = 36; icon(cv, appearanceOf(p));
     text.textContent = p.name + (p === me ? " (나)" : "");
     state.textContent = activityLabel(p); text.append(document.createElement("br"), state);
     row.append(cv, text);

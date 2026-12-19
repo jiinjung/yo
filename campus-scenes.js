@@ -381,11 +381,11 @@ function drawCafeItem(item, x, y, t, steam = true) {
 function drawCafeSeatedGuest(p, x, y, t) {
   const serious = p.activity === "meetingSerious", casual = p.activity === "meetingCasual";
   const inward = p.seat % 2 === 0 ? 1 : -1;
-  const color = ["#ffa9c8", "#c8e779", "#77d4ed"][p.kind] || "#ffa9c8";
+  const kind = appearanceOf(p), color = characterColors[kind];
   const bob = casual ? Math.round(Math.sin(t / 175)) : serious && Math.sin(t / 700) > 0.7 ? 1 : 0;
   at(x, y, () => {
     // The lifted body and forward feet distinguish sitting from standing beside a chair.
-    at(0, -5 + bob, () => sprite(p.kind, 0, false, true));
+    at(0, -5 + bob, () => sprite(kind, 0, false, true, false));
     for (const side of [-1, 1]) oval(side * 5, 1 + (casual && side === -inward ? bob : 0), 4, 2, color);
     if (serious) {
       box(-7, -12, 16, 9, "#fff3cb", "#80664d");
@@ -404,7 +404,7 @@ function drawCafeSeatedGuest(p, x, y, t) {
       r(-inward * 13 - 1, handY + 2, 3, 10, color);
       oval(-inward * 14, handY, 3, 3, color);
       // Laughing mouth and light motion marks accompany an enthusiastic raised hand.
-      oval(p.kind === 2 ? -1 : 0, (p.kind === 2 ? -12 : -8) - 5 + bob, 3, 2, "#82404c", dark);
+      oval(kind === 2 ? -1 : 0, ({ 2: -12, 3: -16, 4: -31 }[kind] ?? -8) - 5 + bob, 3, 2, "#82404c", dark);
       r(-inward * 20, handY - 5, 2, 4, "#ffec9e");
       r(-inward * 24, handY, 3, 1, "#ffec9e");
     }
