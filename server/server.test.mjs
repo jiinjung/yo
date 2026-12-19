@@ -295,6 +295,9 @@ test('local HTTP server shares presence, persists tasks/chat, and only serves al
   let running = await startServer({ projectRoot: root, databasePath, port: 0 });
   t.after(async () => { if (running) await running.close(); await rm(root, { recursive: true, force: true }); });
   assert.equal(running.server.address().address, '0.0.0.0');
+  const redirected = await fetch(running.url.replace('https:', 'http:') + '/', { redirect: 'manual' });
+  assert.equal(redirected.status, 308);
+  assert.equal(redirected.headers.get('location'), running.url + '/');
   for (const file of assets) {
     const response = await fetch(running.url + '/' + file);
     assert.equal(response.status, 200);

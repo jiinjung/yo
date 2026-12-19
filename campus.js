@@ -194,6 +194,98 @@ updatePlaceLabel();
 
 if (localHost) document.querySelector(".brand small").textContent = "LOCAL · STANFORD";
 
+// 공개 방처럼 서버 봇이 없을 때도 같은 두 사람이 캠퍼스를 돌게 합니다.
+const CAMPUS_VISITORS = [
+  {
+    uid: "11111111-1",
+    name: "지나가던 교수님",
+    kind: 2,
+    offset: 0,
+    lines: { main: "오늘은 논문 초고를 좀 볼까.", gym: "연구만큼 몸도 챙겨야지.", oval: "Oval은 사진 남기기 좋은 날이군.", coupa: "아메리카노 하나 하지." },
+    spots: {
+      main: { x: 148, y: 205, seat: 0, activity: "study" },
+      gym: { x: 560, y: 278, seat: 15, activity: "pullup" },
+      oval: { x: 320, y: 244, seat: -1, activity: "photo" },
+      coupa: { x: 320, y: 216, seat: -1, activity: "coffee", cafeItem: "americano" },
+    },
+  },
+  {
+    uid: "22222222-2",
+    name: "지나가던 대학원생",
+    kind: 1,
+    offset: 48000,
+    lines: { main: "마감이 내일인데 아직 서론이야...", gym: "논문 쓰다 허리 나가겠다.", oval: "잠깐 바람 쐬고 다시 들어갈게.", coupa: "라떼 수혈하고 다시 코딩." },
+    spots: {
+      main: { x: 215, y: 205, seat: 1, activity: "study" },
+      gym: { x: 608, y: 278, seat: 16, activity: "lower" },
+      oval: { x: 360, y: 250, seat: -1, activity: "photo" },
+      coupa: { x: 320, y: 216, seat: -1, activity: "coffee", cafeItem: "latte" },
+    },
+  },
+];
+const VISITOR_PLACES = ["main", "gym", "oval", "coupa"];
+const VISITOR_STAY = 24000;
+function campusVisitorState(spec, now) {
+  const elapsed = now + spec.offset;
+  const place = VISITOR_PLACES[Math.floor(elapsed / VISITOR_STAY) % VISITOR_PLACES.length];
+  const local = elapsed % VISITOR_STAY;
+  const spot = spec.spots[place];
+  const arrive = place === "coupa" ? [300, 300] : place === "gym" ? [500, 280] : [250, 300];
+  let x = spot.x, y = spot.y, seat = spot.seat, activity = spot.activity, cafeItem = spot.cafeItem || "";
+  if (local < 5000) {
+    const f = local / 5000;
+    x = arrive[0] + (spot.x - arrive[0]) * f;
+    y = arrive[1] + (spot.y - arrive[1]) * f;
+    seat = -1;
+    activity = "";
+    cafeItem = "";
+  } else if (local >= 20000) {
+    const f = (local - 20000) / 4000;
+    x = spot.x + (320 - spot.x) * f;
+    y = spot.y + (300 - spot.y) * f;
+    seat = -1;
+    activity = "";
+    cafeItem = "";
+  }
+  const talking = local % 8000 < 4500;
+  return {
+    uid: spec.uid,
+    name: spec.name,
+    kind: spec.kind,
+    x,
+    y,
+    seat,
+    activity,
+    cafeItem,
+    location: place === "oval" || place === "coupa" ? place : "main",
+    said: talking ? spec.lines[place] : "",
+    until: talking ? performance.now() + 250 : 0,
+    visitor: true,
+  };
+}
+function refreshCampusVisitors() {
+  if (!joined) return;
+  const live = others.filter((p) => !p.visitor);
+  const present = new Set(live.map((p) => p.uid));
+  const visitors = CAMPUS_VISITORS.map((spec) => campusVisitorState(spec, Date.now())).filter((visitor) => !present.has(visitor.uid));
+  others = [
+    ...live,
+    ...visitors.map((visitor) => {
+      const prev = others.find((p) => p.uid === visitor.uid);
+      const movedScene = prev && sceneOf(prev) !== sceneOf(visitor);
+      return {
+        ...prev,
+        ...visitor,
+        x: movedScene ? visitor.x : prev?.x ?? visitor.x,
+        y: movedScene ? visitor.y : prev?.y ?? visitor.y,
+        tx: visitor.x,
+        ty: visitor.y,
+      };
+    }),
+  ];
+  online.textContent = others.length + 1 + "명 접속";
+}
+
 // 모든 장소 모듈을 준비한 뒤 입장 화면과 애니메이션을 시작합니다.
 profile.click();
 requestAnimationFrame(frame);

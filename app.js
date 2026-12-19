@@ -1490,6 +1490,7 @@ function frame(t) {
   let dt = Math.min(60, t - last);
   last = t;
   move(dt);
+  if (typeof refreshCampusVisitors === "function") refreshCampusVisitors();
   updatePlaceLabel();
   if (gymMenu.open) gymPreview(t);
   ox = Math.round(
@@ -1657,6 +1658,7 @@ async function sync() {
         return {
           ...prev,
           ...p,
+          visitor: false,
           seat: p.seat ?? -1,
           x: movedScene ? p.x : prev?.x ?? p.x,
           y: movedScene ? p.y : prev?.y ?? p.y,
@@ -1664,7 +1666,8 @@ async function sync() {
           ty: p.y,
         };
       });
-    online.textContent = g.length + "명 접속";
+    if (typeof refreshCampusVisitors === "function") refreshCampusVisitors();
+    else online.textContent = g.length + "명 접속";
     people.replaceChildren(
       ...[me, ...others].map((p) => {
         let a = document.createElement(p === me ? "div" : "button");

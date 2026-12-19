@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:https';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import { createServer as createTcpServer } from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -105,6 +107,29 @@ function ensureLocalCertificate(directory) {
   return { key: readFileSync(keyPath), cert: readFileSync(certPath) };
 }
 
+function hostName(hostHeader) {
+  if (!hostHeader) return '';
+  if (hostHeader.startsWith('[')) {
+    const end = hostHeader.indexOf(']');
+    return end === -1 ? '' : hostHeader.slice(1, end);
+  }
+  return hostHeader.replace(/:\d+$/, '');
+}
+
+function redirectToHttps(req, res) {
+  const host = req.headers.host || '';
+  if (!isLocalRoomHost(hostName(host))) {
+    res.writeHead(403, { 'Cache-Control': 'no-store' });
+    res.end('Forbidden');
+    return;
+  }
+  res.writeHead(308, {
+    Location: 'https://' + host + (req.url || '/'),
+    'Cache-Control': 'no-store',
+  });
+  res.end();
+}
+
 function rememberOwner(db, owner) {
   db.prepare('INSERT OR IGNORE INTO task_cookies (owner) VALUES (?)').run(owner);
 }
@@ -167,7 +192,8 @@ export async function startServer({
     body: JSON.stringify(payload),
   }), { DB });
   let stopBots = null;
-  const server = createServer(tls, async (req, res) => {
+  let server;
+  const httpsServer = createHttpsServer(tls, async (req, res) => {
     let isSync = false;
     let origin = '';
     try {
@@ -224,8 +250,22 @@ export async function startServer({
       res.end(status === 413 ? 'Request too large' : status === 400 ? 'Bad request' : 'Server error');
     }
   });
-  server.requestTimeout = 10000;
-  server.headersTimeout = 10000;
+  httpsServer.requestTimeout = 10000;
+  httpsServer.headersTimeout = 10000;
+  const httpServer = createHttpServer(redirectToHttps);
+  server = createTcpServer((socket) => {
+    socket.on('error', () => {});
+    socket.once('readable', () => {
+      const chunk = socket.read(1);
+      if (!chunk) {
+        socket.destroy();
+        return;
+      }
+      socket.unshift(chunk);
+      if (chunk[0] === 0x16) httpsServer.emit('connection', socket);
+      else httpServer.emit('connection', socket);
+    });
+  });
   try {
     await new Promise((resolveListen, reject) => {
       server.once('error', reject);
@@ -243,6 +283,8 @@ export async function startServer({
     close: () => new Promise((resolveClose, reject) => {
       Promise.resolve(stopBots?.()).catch(() => {}).finally(() => {
         server.close((error) => {
+          httpsServer.close();
+          httpServer.close();
           try { db.close(); } catch (closeError) { reject(closeError); return; }
           if (error) reject(error); else resolveClose();
         });
