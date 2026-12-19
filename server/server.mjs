@@ -1,6 +1,9 @@
-import { createServer } from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:https';
 import { DatabaseSync } from 'node:sqlite';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
+import { hostname, networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import syncWorker from './sync-worker.mjs';
@@ -64,7 +67,42 @@ function readCookie(header, name) {
 }
 
 function ownerCookie(token) {
-  return `${OWNER_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400`;
+  return `${OWNER_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=86400`;
+}
+
+function localTlsNames() {
+  const names = new Set(['localhost', hostname()]);
+  if (!hostname().endsWith('.local')) names.add(hostname() + '.local');
+  const ips = new Set(['127.0.0.1']);
+  for (const addresses of Object.values(networkInterfaces())) {
+    for (const address of addresses || []) {
+      if (address.family === 'IPv4' && isLocalRoomHost(address.address)) ips.add(address.address);
+    }
+  }
+  return { names: [...names].sort(), ips: [...ips].sort() };
+}
+
+function ensureLocalCertificate(directory) {
+  const keyPath = join(directory, 'lan-key.pem');
+  const certPath = join(directory, 'lan-cert.pem');
+  const metaPath = join(directory, 'lan-cert.json');
+  const identity = localTlsNames();
+  const stamp = JSON.stringify(identity);
+  if (existsSync(keyPath) && existsSync(certPath) && existsSync(metaPath) && readFileSync(metaPath, 'utf8') === stamp) {
+    return { key: readFileSync(keyPath), cert: readFileSync(certPath) };
+  }
+  const altNames = [
+    ...identity.names.map((name) => 'DNS:' + name),
+    ...identity.ips.map((ip) => 'IP:' + ip),
+  ].join(',');
+  execFileSync('openssl', [
+    'req', '-x509', '-newkey', 'rsa:2048', '-sha256', '-days', '30', '-nodes',
+    '-keyout', keyPath, '-out', certPath,
+    '-subj', '/CN=Palm Quad local',
+    '-addext', 'subjectAltName=' + altNames,
+  ], { stdio: 'ignore' });
+  writeFileSync(metaPath, stamp);
+  return { key: readFileSync(keyPath), cert: readFileSync(certPath) };
 }
 
 function rememberOwner(db, owner) {
@@ -118,6 +156,7 @@ export async function startServer({
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port');
   await mkdir(dirname(databasePath), { recursive: true });
+  const tls = ensureLocalCertificate(dirname(databasePath));
   const db = new DatabaseSync(databasePath);
   db.exec('PRAGMA journal_mode=WAL');
   try { migrate(db); } catch (error) { db.close(); throw error; }
@@ -128,7 +167,7 @@ export async function startServer({
     body: JSON.stringify(payload),
   }), { DB });
   let stopBots = null;
-  const server = createServer(async (req, res) => {
+  const server = createServer(tls, async (req, res) => {
     let isSync = false;
     let origin = '';
     try {
@@ -200,7 +239,7 @@ export async function startServer({
   return {
     server,
     db,
-    url: `http://127.0.0.1:${server.address().port}`,
+    url: `https://127.0.0.1:${server.address().port}`,
     close: () => new Promise((resolveClose, reject) => {
       Promise.resolve(stopBots?.()).catch(() => {}).finally(() => {
         server.close((error) => {

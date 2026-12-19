@@ -4,7 +4,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtemp, writeFile, mkdir, rm, copyFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { request } from 'node:http';
+import { request } from 'node:https';
+
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 import worker from './sync-worker.mjs';
 import { migrate, databaseBinding } from './migrate.mjs';
 import { startServer } from './server.mjs';
@@ -318,7 +320,8 @@ test('local HTTP server shares presence, persists tasks/chat, and only serves al
   assert.equal(added.status, 200);
   assert.equal(added.headers.get('access-control-allow-origin'), 'http://localhost:5500');
   const ownerCookie = added.headers.get('set-cookie');
-  assert.match(ownerCookie, /quadOwner=[a-f0-9-]{36}; HttpOnly; SameSite=Strict/);
+  assert.match(ownerCookie, /quadOwner=[a-f0-9-]{36}; HttpOnly; Secure; SameSite=Strict/);
+  assert.match(running.url, /^https:\/\//);
   const before = await added.json();
   assert.equal(before.tasks[0].body, '할 일 유지');
   assert.equal(before.tasks[0].mine, 1);
@@ -360,7 +363,7 @@ test('local HTTP server rejects oversized chunked requests without trusting Cont
   const running = await startServer({ projectRoot: root, port: 0 });
   t.after(async () => { await running.close(); await rm(root, { recursive: true, force: true }); });
   const status = await new Promise((resolveStatus, reject) => {
-    const req = request(running.url + '/sync', { method: 'POST', headers: { 'Transfer-Encoding': 'chunked' } }, (res) => {
+    const req = request(running.url + '/sync', { method: 'POST', rejectUnauthorized: false, headers: { 'Transfer-Encoding': 'chunked' } }, (res) => {
       res.resume();
       res.on('end', () => resolveStatus(res.statusCode));
     });

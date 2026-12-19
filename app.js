@@ -822,7 +822,7 @@ let owner = crypto.randomUUID?.() || id,
   taskJSON = "";
 try {
   owner = localStorage.quadOwner || owner;
-  localStorage.quadOwner = owner;
+  if (!isLocalRoomHost(location.hostname)) localStorage.quadOwner = owner;
 } catch {}
 // 할 일 게시판을 열고 목록을 그립니다.
 function showBoard() {
@@ -1606,7 +1606,7 @@ function isLocalRoomHost(hostname) {
 }
 const localHost = isLocalRoomHost(location.hostname);
 const ENDPOINT = localHost
-  ? location.port === "5500" ? location.protocol + "//" + location.hostname + ":5501/sync" : "/sync"
+  ? location.port === "5500" ? "https://" + location.hostname + ":5501/sync" : "/sync"
   : "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync";
 let seenChat = 0,
   started = false,
@@ -1623,7 +1623,7 @@ async function sync() {
     let res = await fetch(ENDPOINT, {
       method: "POST",
       credentials: localHost ? "include" : "omit",
-      body: JSON.stringify({ ...me, owner, job, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      body: JSON.stringify({ ...me, ...(localHost && !owner ? {} : { owner }), job, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) throw new Error("Sync failed: " + res.status);
