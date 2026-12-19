@@ -346,3 +346,37 @@ test('local HTTP server rejects oversized chunked requests without trusting Cont
   });
   assert.equal(status, 413);
 });
+
+test('campus bots walk every place, act, and speak in character', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'palm-bots-'));
+  const running = await startServer({
+    projectRoot: root,
+    port: 0,
+    bots: true,
+    botOptions: { intervalMs: 60, actionMs: 180, talkMs: 240, speed: 48 },
+  });
+  t.after(async () => { await running.close(); await rm(root, { recursive: true, force: true }); });
+  const visitor = crypto.randomUUID();
+  const seenPlaces = new Set();
+  const seenActions = new Set();
+  const seenLines = new Set();
+  const deadline = Date.now() + 12000;
+  while (Date.now() < deadline && (seenPlaces.size < 4 || seenActions.size < 3 || seenLines.size < 2)) {
+    const state = await (await httpPost(running.url, { id: visitor, name: '관찰자', kind: 0, x: 320, y: 276, seat: -1, location: 'main' })).json();
+    for (const guest of state.g.filter((person) => person.name === '지나가던 교수님' || person.name === '지나가던 대학원생')) {
+      const x = guest.x, y = guest.y;
+      const inGym = guest.seat >= 15 || ['upper', 'lower', 'pullup'].includes(guest.activity) || (x >= 536 && y >= 134);
+      const place = guest.location !== 'main' ? guest.location : inGym ? 'gym' : 'main';
+      seenPlaces.add(place);
+      if (guest.activity) seenActions.add(guest.name + ':' + guest.activity);
+    }
+    for (const line of state.c) {
+      if (line.name === '지나가던 교수님' || line.name === '지나가던 대학원생') seenLines.add(line.name + ':' + line.msg);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 80));
+  }
+  assert.deepEqual([...seenPlaces].sort(), ['coupa', 'gym', 'main', 'oval']);
+  assert.ok(seenActions.size >= 3, 'bots should perform campus actions');
+  assert.ok([...seenLines].some((line) => line.startsWith('지나가던 교수님:')));
+  assert.ok([...seenLines].some((line) => line.startsWith('지나가던 대학원생:')));
+});

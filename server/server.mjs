@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import syncWorker from './sync-worker.mjs';
 import { migrate, databaseBinding } from './migrate.mjs';
+import { startCampusBots } from './bots.mjs';
 
 const MAX_BODY_BYTES = 4096;
 const staticFiles = new Map([
@@ -49,6 +50,8 @@ export async function startServer({
   projectRoot = fileURLToPath(new URL('../', import.meta.url)),
   databasePath = join(projectRoot, '.local/palm-quad.sqlite'),
   port = 5501,
+  bots = false,
+  botOptions = {},
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port');
   await mkdir(dirname(databasePath), { recursive: true });
@@ -56,6 +59,12 @@ export async function startServer({
   db.exec('PRAGMA journal_mode=WAL');
   try { migrate(db); } catch (error) { db.close(); throw error; }
   const DB = databaseBinding(db);
+  const publish = (payload) => syncWorker.fetch(new Request('http://localhost/sync', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  }), { DB });
+  let stopBots = null;
   const server = createServer(async (req, res) => {
     let isSync = false;
     try {
@@ -105,14 +114,17 @@ export async function startServer({
       });
     });
   } catch (error) { db.close(); throw error; }
+  if (bots) stopBots = startCampusBots({ db, publish, ...botOptions });
   return {
     server,
     db,
     url: `http://127.0.0.1:${server.address().port}`,
     close: () => new Promise((resolveClose, reject) => {
-      server.close((error) => {
-        try { db.close(); } catch (closeError) { reject(closeError); return; }
-        if (error) reject(error); else resolveClose();
+      Promise.resolve(stopBots?.()).catch(() => {}).finally(() => {
+        server.close((error) => {
+          try { db.close(); } catch (closeError) { reject(closeError); return; }
+          if (error) reject(error); else resolveClose();
+        });
       });
     }),
   };
@@ -121,7 +133,7 @@ export async function startServer({
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const flagIndex = process.argv.indexOf('--port');
   const port = Number(flagIndex >= 0 ? process.argv[flagIndex + 1] : process.env.PORT || 5501);
-  const running = await startServer({ port });
+  const running = await startServer({ port, bots: true });
   console.log(`Palm Quad is running at ${running.url}`);
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => running.close().then(() => process.exit(0), () => process.exit(1)));
