@@ -13,6 +13,7 @@ import { migrate, databaseBinding } from './migrate.mjs';
 import { startCampusBots } from './bots.mjs';
 
 const MAX_BODY_BYTES = 4096;
+const PROTOCOL_DETECTION_TIMEOUT_MS = 5000;
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
@@ -255,7 +256,14 @@ export async function startServer({
   const httpServer = createHttpServer(redirectToHttps);
   server = createTcpServer((socket) => {
     socket.on('error', () => {});
+    // HTTP/TLS timeouts only apply after handoff. Bound the initial wait too.
+    const detectionTimer = setTimeout(() => socket.destroy(), PROTOCOL_DETECTION_TIMEOUT_MS);
+    detectionTimer.unref();
+    const clearDetectionTimer = () => clearTimeout(detectionTimer);
+    socket.once('close', clearDetectionTimer);
     socket.once('readable', () => {
+      clearDetectionTimer();
+      socket.removeListener('close', clearDetectionTimer);
       const chunk = socket.read(1);
       if (!chunk) {
         socket.destroy();

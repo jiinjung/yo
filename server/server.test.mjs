@@ -5,6 +5,8 @@ import { mkdtemp, writeFile, mkdir, rm, copyFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:https';
+import { createConnection } from 'node:net';
+import { once } from 'node:events';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 import worker from './sync-worker.mjs';
@@ -284,6 +286,28 @@ async function httpPost(url, fields) {
 }
 
 // These checks start ephemeral servers on all local interfaces and temporary databases.
+test('silent TCP connections expire while HTTP and HTTPS remain usable', { timeout: 12000 }, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'palm-silent-tcp-'));
+  await writeFile(join(root, 'index.html'), 'ready');
+  const running = await startServer({ projectRoot: root, databasePath: join(root, 'room.sqlite'), port: 0 });
+  const socket = createConnection({ host: '127.0.0.1', port: running.server.address().port });
+  t.after(async () => {
+    socket.destroy();
+    await running.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const closed = once(socket, 'close');
+  await once(socket, 'connect');
+  assert.equal(socket.destroyed, false);
+  const redirect = await fetch(running.url.replace('https:', 'http:') + '/', { redirect: 'manual' });
+  assert.equal(redirect.status, 308);
+  await redirect.text();
+  assert.equal(await (await fetch(running.url)).text(), 'ready');
+  await closed;
+  assert.equal(socket.destroyed, true);
+  assert.equal(await (await fetch(running.url)).text(), 'ready');
+});
+
 test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
   const databasePath = join(root, '.local/palm-quad.sqlite');
