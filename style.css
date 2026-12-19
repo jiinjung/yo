@@ -21,6 +21,29 @@ canvas {
   cursor: pointer;
   touch-action: none;
 }
+.scene-friends {
+  position: fixed;
+  z-index: 4;
+  top: max(78px, 11%);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(92vw, 520px);
+  overflow-x: auto;
+  padding: 6px 10px;
+  color: #432a30;
+  background: #fff7dded;
+  border: 2px solid #482935;
+  border-radius: 999px;
+  box-shadow: 0 3px #4c292a36;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.scene-friends[hidden] { display: none; }
+.scene-friends canvas { width: 24px; height: 24px; vertical-align: middle; margin-right: 3px; }
+.scene-friends span { display: inline-flex; align-items: center; }
 #tree {
   height: 40px;
 }

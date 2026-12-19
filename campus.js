@@ -5,7 +5,7 @@ const campusPlaces = {
   oval: { name: "Oval", scene: "oval", x: 320, y: 272, description: "나무로 둘러싸인 잔디 광장이에요. 친구들과 기념사진을 찍고 사진을 저장해 보세요." },
   coupa: { name: "Coupa", scene: "coupa", x: 320, y: 272, description: "음료와 간식을 주문하고 테이블에 앉아 미팅해요. 진지하게 얘기해도, 편하게 수다 떨어도 좋아요." },
 };
-let selectedPlace = "main", campusSyncReady = false, campusMapJSON = "", currentPlaceLabel = "";
+let selectedPlace = "main", campusSyncReady = false, campusMapJSON = "", currentPlaceLabel = "", sceneFriendsJSON = "";
 function sceneOf(p) { return ["oval", "coupa"].includes(p.location) ? p.location : "main"; }
 function sameScene(p) { return sceneOf(p) === sceneOf(me); }
 function locationOf(p) {
@@ -33,12 +33,38 @@ function actionAtPlace(mode) {
 }
 function updatePlaceLabel() {
   const place = locationOf(me);
+  updateSceneFriends();
   if (place === currentPlaceLabel) return;
   currentPlaceLabel = place;
   locationLabel.textContent = campusPlaces[place].name;
   placeAction.hidden = place === "main";
   placeAction.textContent = { gym: "운동하기", oval: "사진 찍기", coupa: "메뉴 · 앉기" }[place] || "";
   if (campusMap.open) renderCampusMap();
+}
+function updateSceneFriends() {
+  if (!sceneFriends) return;
+  const scene = sceneOf(me);
+  if (scene !== "oval" && scene !== "coupa") {
+    sceneFriends.hidden = true;
+    sceneFriendsJSON = "";
+    return;
+  }
+  const present = [me, ...others].filter((p) => sceneOf(p) === scene);
+  const signature = JSON.stringify([scene, present.map((p) => [friendKey(p), p.name, p.kind])]);
+  sceneFriends.hidden = false;
+  if (signature === sceneFriendsJSON) return;
+  sceneFriendsJSON = signature;
+  sceneFriends.replaceChildren();
+  const title = document.createElement("strong");
+  title.textContent = (scene === "coupa" ? "Coupa" : "Oval") + " · " + present.length + "명";
+  sceneFriends.append(title);
+  for (const p of present) {
+    const badge = document.createElement("span"), face = document.createElement("canvas");
+    face.width = face.height = 36;
+    icon(face, p.kind);
+    badge.append(face, document.createTextNode(p === me ? p.name + " (나)" : p.name));
+    sceneFriends.append(badge);
+  }
 }
 function selectPlace(place) {
   if (!campusPlaces[place]) return;
