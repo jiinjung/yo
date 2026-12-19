@@ -1612,9 +1612,15 @@ const ENDPOINT = localHost
 let seenChat = 0,
   started = false,
   failures = 0,
-  lastSent = 0;
+  lastSent = 0,
+  syncQueued = false;
 async function sync() {
-  if (!joined || busy || !active) return;
+  if (!joined || !active) return;
+  // A trip made while a previous request is in flight must still be published.
+  if (busy) {
+    syncQueued = true;
+    return;
+  }
   busy = true;
   let s = me.seat,
     sentLocation = sceneOf(me),
@@ -1715,6 +1721,10 @@ async function sync() {
     if (campusMap.open) renderCampusMap();
   } finally {
     busy = false;
+    if (syncQueued) {
+      syncQueued = false;
+      queueMicrotask(sync);
+    }
   }
 }
 historyBtn.onclick = () => {
@@ -1762,6 +1772,9 @@ onpageshow = () => {
   active = joined;
   sync();
 };
-setInterval(() => {
-  if (!document.hidden || Date.now() % 9000 < 900) sync();
-}, 650);
+// Keep peers' locations current in background tabs too. A wall-clock window
+// can miss throttled timers repeatedly, leaving a friend's old scene cached.
+setInterval(sync, 650);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) sync();
+});
