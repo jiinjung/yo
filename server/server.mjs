@@ -18,12 +18,75 @@ const staticFiles = new Map([
   ['/campus-scenes.js', ['campus-scenes.js', 'text/javascript; charset=utf-8']],
   ['/campus-map.png', ['campus-map.png', 'image/png']],
 ]);
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Cache-Control': 'no-store',
-};
+const OWNER_COOKIE = 'quadOwner';
+const TOKEN = /^[a-f0-9-]{36}$/;
+
+function isLocalRoomHost(hostname) {
+  if (['localhost', '127.0.0.1', '[::1]', '::1'].includes(hostname) || hostname.endsWith('.local')) return true;
+  const parts = hostname.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const [a, b] = parts;
+  return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+}
+
+function allowedOrigin(origin, serverPort) {
+  if (!origin) return '';
+  let url;
+  try { url = new URL(origin); } catch { return null; }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (!isLocalRoomHost(url.hostname)) return null;
+  const originPort = url.port || (url.protocol === 'https:' ? '443' : '80');
+  if (![String(serverPort), '5500', '5501'].includes(originPort)) return null;
+  return url.origin;
+}
+
+function corsHeaders(origin) {
+  const headers = {
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Cache-Control': 'no-store',
+  };
+  if (origin) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
+    headers.Vary = 'Origin';
+  }
+  return headers;
+}
+
+function readCookie(header, name) {
+  if (!header) return '';
+  for (const part of header.split(';')) {
+    const [key, ...rest] = part.trim().split('=');
+    if (key === name) return rest.join('=');
+  }
+  return '';
+}
+
+function ownerCookie(token) {
+  return `${OWNER_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400`;
+}
+
+function rememberOwner(db, owner) {
+  db.prepare('INSERT OR IGNORE INTO task_cookies (owner) VALUES (?)').run(owner);
+}
+
+function bindTaskOwner(db, req, payload) {
+  const cookieOwner = readCookie(req.headers.cookie, OWNER_COOKIE);
+  const legacyOwner = typeof payload?.owner === 'string' && TOKEN.test(payload.owner) ? payload.owner : '';
+  let owner = TOKEN.test(cookieOwner) ? cookieOwner : '';
+  if (owner) rememberOwner(db, owner);
+  else if (legacyOwner && !db.prepare('SELECT 1 FROM task_cookies WHERE owner = ?').get(legacyOwner)) {
+    owner = crypto.randomUUID();
+    db.prepare('UPDATE tasks SET owner = ? WHERE owner = ?').run(owner, legacyOwner);
+    rememberOwner(db, owner);
+  } else {
+    owner = crypto.randomUUID();
+    rememberOwner(db, owner);
+  }
+  if (payload && typeof payload === 'object') payload.owner = owner;
+  return owner;
+}
 
 function readBody(req) {
   return new Promise((resolveBody, reject) => {
@@ -67,17 +130,36 @@ export async function startServer({
   let stopBots = null;
   const server = createServer(async (req, res) => {
     let isSync = false;
+    let origin = '';
     try {
       const pathname = new URL(req.url, 'http://localhost').pathname;
       isSync = pathname === '/sync';
       if (isSync) {
+        origin = allowedOrigin(req.headers.origin, server.address().port);
+        if (origin === null) {
+          res.writeHead(403, { 'Cache-Control': 'no-store' });
+          res.end('Forbidden');
+          return;
+        }
         const body = await readBody(req);
+        let payload = null;
+        let owner = '';
+        if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS' && body.length) {
+          try { payload = JSON.parse(body.toString('utf8')); } catch { payload = null; }
+          if (payload && typeof payload === 'object') owner = bindTaskOwner(db, req, payload);
+        }
         const response = await syncWorker.fetch(new Request('http://localhost/sync', {
           method: req.method,
           headers: req.headers,
-          body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
+          body: req.method === 'GET' || req.method === 'HEAD' ? undefined : payload ? JSON.stringify(payload) : body,
         }), { DB });
-        res.writeHead(response.status, Object.fromEntries(response.headers));
+        const headers = Object.fromEntries(response.headers);
+        for (const key of Object.keys(headers)) {
+          if (key.toLowerCase().startsWith('access-control-') || key.toLowerCase() === 'vary') delete headers[key];
+        }
+        Object.assign(headers, corsHeaders(origin));
+        if (owner) headers['Set-Cookie'] = ownerCookie(owner);
+        res.writeHead(response.status, headers);
         res.end(Buffer.from(await response.arrayBuffer()));
         return;
       }
@@ -99,7 +181,7 @@ export async function startServer({
     } catch (error) {
       const status = error.status || 500;
       if (status === 500) console.error('Local server request failed:', error.message);
-      if (!res.headersSent) res.writeHead(status, isSync ? cors : {});
+      if (!res.headersSent) res.writeHead(status, isSync ? corsHeaders(origin || '') : {});
       res.end(status === 413 ? 'Request too large' : status === 400 ? 'Bad request' : 'Server error');
     }
   });

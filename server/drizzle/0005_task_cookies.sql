@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS task_cookies (
+  owner TEXT PRIMARY KEY
+);

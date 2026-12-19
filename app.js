@@ -1622,7 +1622,7 @@ async function sync() {
   try {
     let res = await fetch(ENDPOINT, {
       method: "POST",
-      credentials: "omit",
+      credentials: localHost ? "include" : "omit",
       body: JSON.stringify({ ...me, owner, job, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
@@ -1630,6 +1630,10 @@ async function sync() {
     let { g, c, t, tasks } = await res.json();
     campusSyncReady = typeof g.find((p) => p.self)?.location === "string";
     if (tasks) renderTasks(tasks, job);
+    if (localHost) {
+      owner = "";
+      try { localStorage.removeItem("quadOwner"); } catch {}
+    }
     failures = 0;
     direct.hidden = true;
     if (msg) queue.shift();

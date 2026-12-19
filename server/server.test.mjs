@@ -252,7 +252,7 @@ test('schema upgrade preserves old rows and local migrations can run repeatedly'
   assert.equal(db.prepare('SELECT location FROM guests WHERE id = ?').get('old-guest').location, 'main');
   assert.equal(db.prepare('SELECT count(*) AS n FROM guests').get().n, 1);
   assert.equal(db.prepare('SELECT cafeItem FROM guests WHERE id = ?').get('old-guest').cafeItem, '');
-  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 5);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 6);
   assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'location'").get().n, 1);
   assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'cafeItem'").get().n, 1);
 });
@@ -307,22 +307,46 @@ test('local HTTP server shares presence, persists tasks/chat, and only serves al
   assert.equal((await fetch(running.url + '/index.html', { method: 'POST' })).status, 405);
   const preflight = await fetch(running.url + '/sync', { method: 'OPTIONS', headers: { Origin: 'http://localhost:5500' } });
   assert.equal(preflight.status, 204);
-  assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+  assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:5500');
+  assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
+  const blocked = await fetch(running.url + '/sync', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } });
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.headers.get('access-control-allow-origin'), null);
   const a = crypto.randomUUID(), b = crypto.randomUUID();
   const base = { id: a, name: '로컬 친구', kind: 0, x: 320, y: 276, seat: -1 };
   const added = await httpPost(running.url, { ...base, location: 'coupa', activity: 'coffee', cafeItem: 'latte', seat: 20, msg: '커피 마시는 중', owner: a, job: { op: 'add', id: crypto.randomUUID(), body: '할 일 유지' } });
   assert.equal(added.status, 200);
-  assert.equal(added.headers.get('access-control-allow-origin'), '*');
+  assert.equal(added.headers.get('access-control-allow-origin'), 'http://localhost:5500');
+  const ownerCookie = added.headers.get('set-cookie');
+  assert.match(ownerCookie, /quadOwner=[a-f0-9-]{36}; HttpOnly; SameSite=Strict/);
   const before = await added.json();
   assert.equal(before.tasks[0].body, '할 일 유지');
+  assert.equal(before.tasks[0].mine, 1);
   assert.equal(before.c[0].msg, '커피 마시는 중');
   assert.equal((await httpPost(running.url, { ...base, msg: '가'.repeat(1600) })).status, 413);
   const malformed = await fetch(running.url + '/sync', { method: 'POST', body: '{bad json' });
   assert.equal(malformed.status, 400);
+  const replay = await (await httpPost(running.url, { ...base, id: b, owner: a, job: { op: 'done', id: before.tasks[0].id } })).json();
+  assert.equal(replay.tasks[0].done, 0);
+  const cookieToken = ownerCookie.split(';')[0].slice('quadOwner='.length);
+  const stolen = await (await httpPost(running.url, { ...base, id: b, owner: cookieToken, job: { op: 'done', id: before.tasks[0].id } })).json();
+  assert.equal(stolen.tasks[0].done, 0);
+  const kept = await (await fetch(running.url + '/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5500', Cookie: ownerCookie.split(';')[0] },
+    body: JSON.stringify({ ...base, id: b, location: 'oval', activity: 'photo' }),
+  })).json();
+  assert.equal(kept.tasks[0].mine, 1);
+  assert.equal(kept.tasks[0].done, 0);
   await running.close();
   running = null;
   running = await startServer({ projectRoot: root, databasePath, port: 0 });
-  const after = await (await httpPost(running.url, { ...base, id: b, owner: a, location: 'oval', activity: 'photo' })).json();
+  const after = await (await fetch(running.url + '/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5500', Cookie: ownerCookie.split(';')[0] },
+    body: JSON.stringify({ ...base, id: b, location: 'oval', activity: 'photo' }),
+  })).json();
+  assert.equal(after.tasks[0].mine, 1);
   assert.equal(after.tasks[0].body, '할 일 유지');
   assert.equal(after.c[0].msg, '커피 마시는 중');
   assert.equal(after.g.find((p) => p.self).location, 'oval');
