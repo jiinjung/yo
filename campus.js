@@ -1,7 +1,7 @@
 // 캠퍼스 지도, 장소 이동, 장소별 행동. 실제 위치는 /sync로 함께 공유합니다.
 const campusPlaces = {
   main: { name: "Main Quad", scene: "main", x: 320, y: 276, description: "익숙한 Main Quad에서 공부하고 쉬어요. 루나와 쿠니에게 따로 밥을 줄 수도 있어요." },
-  gym: { name: "Gym", scene: "main", x: 560, y: 220, description: "ACSR 운동관이에요. 상체 운동, 스쿼트, 턱걸이 중에서 골라 함께 운동해요." },
+  gym: { name: "Gym", scene: "main", x: 560, y: 220, description: "ACSR 운동관이에요. 상체 조지기, 하체 조지기, 턱걸이 조지기 중에서 골라 함께 운동해요." },
   oval: { name: "Oval", scene: "oval", x: 320, y: 272, description: "나무로 둘러싸인 잔디 광장이에요. 친구들과 기념사진을 찍고 사진을 저장해 보세요." },
   coupa: { name: "Coupa", scene: "coupa", x: 320, y: 272, description: "음료와 간식을 주문하고 테이블에 앉아 미팅해요. 진지하게 얘기해도, 편하게 수다 떨어도 좋아요." },
 };
@@ -61,7 +61,7 @@ function activityLabel(p) {
   if (p.activity === "meetingSerious") return "ㅈㄴ 진지한 미팅 중";
   if (p.activity === "meetingCasual") return "안진지한 미팅 중";
   if (isCafeSeat(p) && p.activity === "sit") return "테이블에 앉아 쉬는 중";
-  return { photo: "사진 찍는 중", coffee: "커피 마시는 중", pullup: "턱걸이 중", upper: "상체 운동 중", lower: "스쿼트 중", study: "공부 중", feedLuna: "루나 밥 주는 중", feedKuni: "쿠니 밥 주는 중", play: "루나와 노는 중", sleep: "쉬는 중", work: "일하는 중", reels: "릴스 보는 중" }[p.activity] || "산책 중";
+  return { photo: "사진 찍는 중", coffee: "커피 마시는 중", pullup: "턱걸이 조지는 중", upper: "상체 운동 중", lower: "스쿼트 중", study: "공부 중", feedLuna: "루나 밥 주는 중", feedKuni: "쿠니 밥 주는 중", play: "루나와 노는 중", sleep: "쉬는 중", work: "일하는 중", reels: "릴스 보는 중" }[p.activity] || "산책 중";
 }
 function renderCampusMap() {
   const players = joined ? [me, ...others] : [];
