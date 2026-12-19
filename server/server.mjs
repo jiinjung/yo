@@ -99,7 +99,7 @@ export async function startServer({
   try {
     await new Promise((resolveListen, reject) => {
       server.once('error', reject);
-      server.listen(port, '127.0.0.1', () => {
+      server.listen(port, '0.0.0.0', () => {
         server.removeListener('error', reject);
         resolveListen();
       });

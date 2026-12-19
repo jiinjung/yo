@@ -1597,7 +1597,14 @@ function frame(t) {
 }
 // 다른 사람, 채팅, 할 일을 서버와 맞춥니다.
 // 로컬에서는 별도 로컬 방을 사용합니다. 공개 방에는 영향을 주지 않습니다.
-const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+function isLocalRoomHost(hostname) {
+  if (["localhost", "127.0.0.1", "[::1]", "::1"].includes(hostname) || hostname.endsWith(".local")) return true;
+  const parts = hostname.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const [a, b] = parts;
+  return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+}
+const localHost = isLocalRoomHost(location.hostname);
 const ENDPOINT = localHost
   ? location.port === "5500" ? location.protocol + "//" + location.hostname + ":5501/sync" : "/sync"
   : "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync";

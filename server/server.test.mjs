@@ -281,7 +281,7 @@ async function httpPost(url, fields) {
   });
 }
 
-// These checks only start ephemeral loopback servers and temporary databases.
+// These checks start ephemeral servers on all local interfaces and temporary databases.
 test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
   const databasePath = join(root, '.local/palm-quad.sqlite');
@@ -292,7 +292,7 @@ test('local HTTP server shares presence, persists tasks/chat, and only serves al
   await writeFile(join(root, '.env'), 'private setting');
   let running = await startServer({ projectRoot: root, databasePath, port: 0 });
   t.after(async () => { if (running) await running.close(); await rm(root, { recursive: true, force: true }); });
-  assert.equal(running.server.address().address, '127.0.0.1');
+  assert.equal(running.server.address().address, '0.0.0.0');
   for (const file of assets) {
     const response = await fetch(running.url + '/' + file);
     assert.equal(response.status, 200);

@@ -106,6 +106,17 @@ function renderCampusMap() {
   }
   mapStatus.textContent = failures ? "재연결 중 · 친구 위치는 마지막 연결 기준이에요." : campusSyncReady ? "로컬 방의 친구 위치를 실시간으로 보여줘요. ●는 내가 있는 곳이에요." : "친구 위치를 연결하고 있어요. ●는 내가 있는 곳이에요.";
 }
+function arrivalPoint(place) {
+  const destination = campusPlaces[place];
+  if (destination.scene === "main") return destination;
+  const seed = [...String(me.id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  for (let step = 0; step < 16; step++) {
+    const x = destination.x + (((seed + step * 5) % 9) - 4) * 14;
+    const y = destination.y + (((Math.floor(seed / 3) + step) % 5) - 2) * 10;
+    if (!campusBlocked(x, y)) return { x, y };
+  }
+  return destination;
+}
 function travelTo(place, openAction = true) {
   const destination = campusPlaces[place];
   if (!joined || !destination) return;
@@ -116,7 +127,8 @@ function travelTo(place, openAction = true) {
   if (sceneOf(me) !== destination.scene) me.cafeItem = "";
   leaveSeat();
   me.location = destination.scene;
-  me.x = destination.x; me.y = destination.y; me.walk = false;
+  const spot = arrivalPoint(place);
+  me.x = spot.x; me.y = spot.y; me.walk = false;
   me.said = ""; me.until = 0;
   updatePlaceLabel();
   toast(destination.name + "에 도착했어요.");
