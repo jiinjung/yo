@@ -362,42 +362,65 @@ for (let x of [271, 369]) {
   box(x - 4, 248, 9, 4, "#426455");
 }
 // 동쪽 산책로와 야외 헬스장을 그립니다.
-// East walkway and outdoor gym
-path(535, 210, 60, 19);
-for (let a = 538; a < 595; a += 9) {
+const gymArea = { left: 536, top: 134, right: 632, bottom: 302 },
+  gymSpots = [[560, 278], [608, 278]],
+  workoutDuration = { upper: 1660, lower: 2150, pullup: 2400 };
+path(535, 210, 94, 19);
+for (let a = 538; a < 629; a += 9) {
   r(a, 211, 7, 1, white);
   r(a, 227, 7, 1, white);
 }
-box(542, 191, 70, 69, "#b46043");
-box(544, 193, 66, 65, "#c8a675");
-box(547, 197, 60, 58, "#56988c", "#ffe6aa");
-for (let y of [202, 249]) r(551, y, 52, 1, white);
-r(576, 201, 1, 51, white);
-for (let x of [560, 593]) {
-  box(x - 11, 214, 23, 31, "#38626a");
-  r(x - 9, 216, 19, 2, "#6eadac");
-  r(x - 9, 241, 19, 1, "#6eadac");
+box(536, 191, 97, 112, "#b46043");
+box(538, 193, 93, 108, "#c8a675");
+box(541, 197, 87, 101, "#56988c", "#ffe6aa");
+for (let y of [207, 292]) r(545, y, 79, 1, white);
+r(584, 232, 1, 61, white);
+for (let [x, y] of gymSpots) {
+  box(x - 17, y - 19, 35, 32, "#38626a");
+  r(x - 15, y - 17, 31, 2, "#6eadac");
+  r(x - 15, y + 9, 31, 1, "#6eadac");
+  pullupRig(x, y);
 }
-box(544, 145, 66, 54, "#fac582");
-r(546, 150, 62, 8, "#c8824a");
-roof(549, 139, 56, 7);
-box(557, 150, 40, 15, "#a43638");
-label(577, 161, "GYM", white, 11);
-for (let a of [548, 589]) {
-  box(a, 168, 17, 22, "#447589");
-  r(a + 2, 170, 13, 6, "#96d4db");
-  r(a + 8, 169, 1, 20, white);
-  r(a + 1, 177, 15, 1, white);
-  r(a - 1, 190, 19, 2, wood);
+box(538, 141, 93, 58, "#fac582");
+r(540, 147, 89, 10, "#c8824a");
+roof(546, 134, 77, 7);
+box(562, 147, 45, 17, "#a43638");
+label(584, 160, "GYM", white, 12);
+for (let a of [544, 606]) {
+  box(a, 168, 19, 22, "#447589");
+  r(a + 2, 170, 15, 6, "#96d4db");
+  r(a + 9, 169, 1, 20, white);
+  r(a + 1, 177, 17, 1, white);
+  r(a - 1, 190, 21, 2, wood);
 }
-box(567, 168, 20, 31, "#5b3c42");
-for (let a of [569, 578]) {
+box(574, 168, 22, 31, "#5b3c42");
+for (let a of [576, 585]) {
   box(a, 170, 8, 27, "#58969e");
   r(a + 1, 171, 6, 7, "#b3e3d7");
   r(a + 2, 185, 3, 2, gold);
 }
-for (let j = 0; j < 3; j++) box(564 - j * 2, 197 + j * 3, 26 + 4 * j, 4, "#ffe3ad", wood);
-walls.push([542, 142, 611, 199]);
+for (let j = 0; j < 3; j++) box(571 - j * 2, 197 + j * 3, 28 + 4 * j, 4, "#ffe3ad", wood);
+walls.push([538, 141, 631, 199]);
+for (let [x, y] of gymSpots)
+  for (let d of [-1, 1]) walls.push([x + d * 19 - 2, y - 3, x + d * 19 + 2, y + 4]);
+function pullupRig(x, y) {
+  for (let d of [-1, 1]) {
+    box(x + d * 19 - 2, y - 45, 5, 49, "#7d96a2", "#303c4a");
+    r(x + d * 19 - 1, y - 43, 1, 44, "#d4e6dc");
+    box(x + d * 19 - 6, y + 2, 13, 3, "#303c4a");
+  }
+  box(x - 21, y - 46, 43, 5, "#a6bec5", "#303c4a");
+  for (let d of [-1, 1]) r(x + d * 12 - 3, y - 45, 7, 3, "#334a50");
+}
+function foodBowl(x, y, full = true) {
+  shadow(x, y + 2, 10, 2);
+  oval(x, y, 9, 4, "#d77c66");
+  oval(x, y - 2, 8, 3, "#ffe8bc");
+  e(x, y - 2, 6, 2, "#985837");
+  if (full)
+    for (let [a, b] of [[-4, -3], [0, -4], [3, -2], [-1, -1]])
+      r(x + a, y + b, 2, 2, gold);
+}
 function dumbbell(x, y) {
   box(x - 15, y - 2, 31, 5, "#a9becb");
   for (let d of [-1, 1]) {
@@ -472,6 +495,11 @@ function sprite(k, b = 0, sleep = false, hideFeet = false) {
   r(2, y - 1, 1, 1, dark);
 }
 // 쿠니와 루나가 돌아다니는 경로와 모습입니다.
+const catMeals = {
+  feedLuna: { name: "루나", x: 364, y: 222 },
+  feedKuni: { name: "쿠니", x: 276, y: 222 },
+};
+const isFeeding = (activity) => Object.hasOwn(catMeals, activity);
 const catPaths = [
   [
     [0, 248, 222],
@@ -509,13 +537,23 @@ function pet(i, t) {
     d = Math.sign(x1 - x0) || (x0 > 320 ? -1 : 1),
     x = Math.round(x0 + (x1 - x0) * f),
     y = Math.round(y0 + (y1 - y0) * f);
-  const jump =
-    luna && playmate
+  const feeder = [me, ...others].find((p) => p.activity === (luna ? "feedLuna" : "feedKuni")),
+    feeding = !!feeder;
+  const jump = feeding
+    ? 0
+    : luna && playmate
       ? Math.round(8 * Math.max(0, -Math.sin(t / 280)))
       : !luna && !rest && j === 5
         ? Math.round(11 * Math.sin(Math.PI * u))
         : 0;
-  if (luna) {
+  if (feeding) {
+    x = Math.round(feeder.x + (luna ? 31 : -31));
+    y = Math.round(feeder.y + 3);
+    d = luna ? -1 : 1;
+    rest = true;
+    foodBowl(x + d * 15, y + 3);
+  }
+  if (luna && !feeding) {
     let a = playmate;
     if (a) {
       x = Math.round(a.x + 47 + 3 * Math.cos(t / 280));
@@ -523,9 +561,8 @@ function pet(i, t) {
       d = -1;
       rest = false;
     }
-    lx = x;
-    ly = y;
   }
+  catPositions[i] = [x, y];
   const step = rest ? 0 : Math.sin(t / (luna ? 110 : 58)),
     bob = rest ? Math.round(0.6 * Math.cos(t / 560)) : Math.round(Math.abs(step) * 2);
   const fur = luna ? "#9998a3" : "#bb753d",
@@ -557,7 +594,7 @@ function pet(i, t) {
         r(a + 1, -8, 1, 2, stripe);
       }
       e(4, -6, 5, 5, light);
-      at(rest ? 4 : 7, rest ? -10 : -13, () => {
+      at(feeding ? 9 : rest ? 4 : 7, feeding ? -4 + Math.round(Math.sin(t / 140)) : rest ? -10 : -13, () => {
         for (let side of [-1, 1]) {
           c.save();
           c.scale(side, 1);
@@ -575,7 +612,7 @@ function pet(i, t) {
         e(0, 4, 6, 3, light);
         for (let side of [-1, 1]) {
           let a = side * 5;
-          if ((rest && sec - start > 1.2 && end - sec > 0.35) || t % 4200 < 150) {
+          if (feeding || (rest && sec - start > 1.2 && end - sec > 0.35) || t % 4200 < 150) {
             r(a - 2, 0, 5, 1, ink);
             if (luna) r(a - 1, -1, 3, 1, ink);
           } else {
@@ -606,8 +643,9 @@ function pet(i, t) {
     (oy + y - jump - 29 + 1.6 * Math.sin(t / 550 + i * 3)) * scale +
     "px)";
   tag.hidden = ox + x < 0 || ox + x > world.width;
-  if (luna && playmate && Math.sin(t / 280) < -0.35) label(x + 11, y - 28, "♥", "#d53955", 11);
-  if (luna && rest && (sec - start < 1.6 || dist(me.x, me.y, x, y) < 43)) {
+  if (feeding || (luna && playmate && Math.sin(t / 280) < -0.35))
+    label(x, y - 31 + Math.round(Math.sin(t / 340) * 2), "♥", "#d53955", 11);
+  if (!feeding && luna && rest && (sec - start < 1.6 || dist(me.x, me.y, x, y) < 43)) {
     at(x + 15, y - 21 + Math.sin(t / 250) * 2, () => {
       for (let a of [-2, 2]) e(a, -1, 2, 2, "#ea4863");
       for (let a = 0; a < 4; a++) r(a - 3, a, 7 - 2 * a, 1, "#ea4863");
@@ -713,6 +751,8 @@ nick.onkeydown = (e) => {
 
 closeBoard.onclick = () => board.close();
 closeGym.onclick = () => gymMenu.close();
+closePet.onclick = () => petMenu.close();
+closeFriend.onclick = () => friendMenu.close();
 stopAction.onclick = () => doAction("stop");
 closeAct.onclick = () => act.close();
 closeInfo.onclick = () => info.close();
@@ -770,9 +810,10 @@ const dist = (x, y, a, b) => Math.hypot(x - a, y - b);
 let joined = false,
   requested = "",
   selectedBed = -1,
-  lx = 388,
-  ly = 222,
-  playmate;
+  catPositions = [[248, 222], [388, 222]],
+  playmate,
+  selectedFriend = "",
+  friendJSON = "";
 let owner = crypto.randomUUID?.() || id,
   pendingTask = null,
   taskJSON = "";
@@ -863,6 +904,10 @@ const actionsList = [
   "누워서 일하기",
   "릴스 보기",
   "루나 놀아주기",
+  "루나 밥 주기",
+  "쿠니 밥 주기",
+  "일 안 한다고 잔소리하기",
+  "샤갈이라고 외치기",
 ];
 const busyBed = (i) => others.some((p) => p.seat === i);
 function showActions(bed = -1) {
@@ -876,7 +921,7 @@ function showActions(bed = -1) {
 }
 function workout(kind, mode, t) {
   const lower = mode === "lower",
-    phase = t / (lower ? 2150 : 1660),
+    phase = t / (workoutDuration[mode] || workoutDuration.upper),
     amount = (1 - Math.cos(phase * Math.PI * 2)) / 2;
   const skin = ["#ffa9c8", "#c8e779", "#77d4ed"][kind];
   function limb(x0, y0, x1, y1) {
@@ -885,7 +930,17 @@ function workout(kind, mode, t) {
       for (let i = 0; i <= n; i++)
         e(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, size, size, size === 2 ? dark : skin);
   }
-  if (lower) {
+  if (mode === "pullup") {
+    const lift = Math.round(35 * amount);
+    at(0, -lift, () => sprite(kind, 0, false, true));
+    for (let d of [-1, 1]) {
+      limb(d * 8, -8 - lift, d * (15 + Math.round(3 * amount)), -27 - Math.round(12 * amount));
+      limb(d * (15 + Math.round(3 * amount)), -27 - Math.round(12 * amount), d * 12, -44);
+      oval(d * 12, -44, 3, 2, skin);
+      limb(d * 5, -3 - lift, d * 7, 5 - lift);
+      oval(d * 7, 6 - lift, 4, 2, skin);
+    }
+  } else if (lower) {
     let hip = -12 + Math.round(9 * amount);
     for (let d of [-1, 1]) {
       let knee = d * (9 + Math.round(4 * amount)),
@@ -918,14 +973,19 @@ function gymPreview(t) {
   for (let [button, mode] of [
     [upperBtn, "upper"],
     [lowerBtn, "lower"],
+    [pullupBtn, "pullup"],
   ]) {
-    c = button.firstChild.getContext("2d");
+    c = button.querySelector("canvas").getContext("2d");
     c.clearRect(0, 0, 56, 56);
     box(5, 37, 46, 17, "#437973");
     r(7, 39, 42, 1, "#a4dfbc");
     r(7, 51, 42, 1, "#a4dfbc");
     shadow(28, 47, 16, 3);
-    at(28, 47, () => workout(me.kind, mode, t));
+    at(28, 47, () => {
+      if (mode === "pullup") c.scale(0.6, 0.6);
+      if (mode === "pullup") pullupRig(0, 0);
+      workout(me.kind, mode, t);
+    });
   }
   c = old;
 }
@@ -937,12 +997,21 @@ lowerBtn.onclick = () => {
   gymMenu.close();
   doAction("lower");
 };
+pullupBtn.onclick = () => {
+  gymMenu.close();
+  doAction("pullup");
+};
 restGym.onclick = () => {
   gymMenu.close();
   doAction("stop");
 };
 function doAction(mode) {
   act.close();
+  petMenu.close();
+  if (mode === "nag" || mode === "shout") {
+    showFriends(mode);
+    return;
+  }
   if (mode === "todo") {
     showBoard();
     return;
@@ -952,12 +1021,12 @@ function doAction(mode) {
     log.hidden = true;
     message.blur();
     restGym.hidden = me.seat < 15 && goal < 15;
-    upperBtn.setAttribute("aria-pressed", me.seat >= 15 && me.activity === "upper");
-    lowerBtn.setAttribute("aria-pressed", me.seat >= 15 && me.activity === "lower");
+    for (let [button, exercise] of [[upperBtn, "upper"], [lowerBtn, "lower"], [pullupBtn, "pullup"]])
+      button.setAttribute("aria-pressed", (me.seat >= 15 ? me.activity : requested) === exercise);
     gymMenu.showModal();
     return;
   }
-  if (mode === "upper" || mode === "lower" || mode === "study") {
+  if (mode in workoutDuration || mode === "study") {
     let gym = mode !== "study",
       places = gym ? [15, 16] : [2, 3, 0, 1, 4, 5, 6, 7, 8, 9];
     let seat = places.includes(me.seat) ? me.seat : places.find((i) => !busyBed(i));
@@ -977,11 +1046,16 @@ function doAction(mode) {
   if (mode === "stop") {
     route = [];
     goal = -1;
+    requested = "";
     leaveSeat();
     sync();
     return;
   }
   if (mode === "play") {
+    if (others.some((p) => p.activity === "feedLuna")) {
+      toast("루나가 밥을 먹고 있어요. 다 먹으면 놀아 주세요.");
+      return;
+    }
     if (busyBed(14)) {
       toast("루나가 다른 친구와 놀고 있어요.");
       return;
@@ -989,10 +1063,20 @@ function doAction(mode) {
     go(304, 274, 14, mode);
     return;
   }
+  if (isFeeding(mode)) {
+    const meal = catMeals[mode];
+    if (others.some((p) => p.activity === mode || (mode === "feedLuna" && p.seat === 14))) {
+      toast(meal.name + "가 다른 친구와 함께 있어요. 잠시 후에 밥을 주세요.");
+      return;
+    }
+    go(meal.x, meal.y, -1, mode);
+    return;
+  }
   let i = selectedBed >= 10 ? selectedBed : me.seat >= 10 && me.seat < 14 ? me.seat : -1;
   if (mode === "reels" && i < 0) {
     route = [];
     goal = -1;
+    requested = "";
     if (me.seat >= 14) leaveSeat();
     me.activity = mode;
     sync();
@@ -1014,6 +1098,22 @@ function gadget(mode, x, y, t) {
   at(x, y, () => {
     if (mode === "gym") {
       dumbbell(0, Math.round(5 * Math.sin(t / 330)) - 5);
+    } else if (isFeeding(mode)) {
+      if (mode === "feedKuni") c.scale(-1, 1);
+      box(-8, -15, 17, 21, "#eda354");
+      r(-6, -13, 13, 4, "#fff0bf");
+      label(0, 0, "♥", "#a33636", 10);
+      for (let i = 0; i < 3; i++) {
+        let drop = (t / 100 + i * 4) % 12;
+        r(12 + i * 2, -8 + drop, 2, 2, gold);
+      }
+    } else if (mode === "nag" || mode === "shout") {
+      box(-12, -7, 10, 13, "#e9b164");
+      for (let j = 0; j < 13; j++)
+        r(-3 + j, -7 - Math.floor(j / 3), 1, 13 + 2 * Math.floor(j / 3), mode === "nag" ? "#dc7650" : "#a94667");
+      box(9, -12, 4, 23, white);
+      box(-8, 5, 5, 9, wood);
+      label(18, -6, mode === "nag" ? "!" : "!!", dark, 10);
     } else if (mode === "study") {
       book(0, -4);
       let dx = Math.round(5 * Math.sin(t / 64)),
@@ -1062,10 +1162,69 @@ function gadget(mode, x, y, t) {
   });
 }
 actions.onclick = () => showActions();
-lunaTag.onclick = () => {
-  if (joined) doAction("play");
-};
-for (let [i, mode] of ["study", "todo", "gym", "sleep", "work", "reels", "play"].entries()) {
+function showPets(cat = "") {
+  if (!joined) return;
+  keys = {};
+  log.hidden = true;
+  message.blur();
+  petTitle.textContent = cat === "luna" ? "루나와 뭐 할까?" : cat === "kuni" ? "쿠니에게 밥 줄까?" : "고양이들과 뭐 할까?";
+  feedLuna.hidden = cat === "kuni";
+  feedKuni.hidden = cat === "luna";
+  playLuna.hidden = cat === "kuni";
+  petMenu.showModal();
+}
+lunaTag.onclick = () => showPets("luna");
+kuniTag.onclick = () => showPets("kuni");
+feedLuna.onclick = () => doAction("feedLuna");
+feedKuni.onclick = () => doAction("feedKuni");
+playLuna.onclick = () => doAction("play");
+const friendKey = (p) => p.uid || p.id;
+function renderFriends() {
+  if (!others.some((p) => friendKey(p) === selectedFriend)) selectedFriend = "";
+  const json = JSON.stringify([others.map((p) => [friendKey(p), p.name, p.kind]), selectedFriend]);
+  if (json === friendJSON) return;
+  friendJSON = json;
+  friendList.replaceChildren();
+  if (!others.length) friendList.textContent = "지금은 함께 있는 다른 친구가 없어요.";
+  for (const p of others) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = p.name + " · " + names[p.kind];
+    button.setAttribute("aria-pressed", friendKey(p) === selectedFriend);
+    button.onclick = () => {
+      selectedFriend = friendKey(p);
+      renderFriends();
+    };
+    friendList.append(button);
+  }
+  const target = others.find((p) => friendKey(p) === selectedFriend);
+  friendStatus.textContent = target ? "선택한 친구: " + target.name : "친구를 선택해 주세요.";
+  nagFriend.disabled = shoutFriend.disabled = !target;
+}
+function showFriends(mode = "", uid = "") {
+  if (!joined) return;
+  keys = {};
+  log.hidden = true;
+  message.blur();
+  selectedFriend = uid;
+  friendJSON = "";
+  friendTitle.textContent = mode === "nag" ? "누구에게 잔소리할까?" : mode === "shout" ? "누구에게 샤갈을 외칠까?" : "친구와 뭐 할까?";
+  renderFriends();
+  friendMenu.showModal();
+}
+function actOnFriend(mode) {
+  const target = others.find((p) => friendKey(p) === selectedFriend);
+  if (!target) {
+    renderFriends();
+    toast("그 친구가 방을 나갔어요. 다른 친구를 골라 주세요.");
+    return;
+  }
+  const words = mode === "nag" ? "일 안 하고 뭐 해요! 얼른 일해요! 📣" : "샤갈!!! 📣";
+  if (sendPublicChat("@" + target.name + " " + words)) friendMenu.close();
+}
+nagFriend.onclick = () => actOnFriend("nag");
+shoutFriend.onclick = () => actOnFriend("shout");
+for (let [i, mode] of ["study", "todo", "gym", "sleep", "work", "reels", "play", "feedLuna", "feedKuni", "nag", "shout"].entries()) {
   let btn = document.createElement("button");
   btn.className = "option";
   btn.dataset.mode = mode;
@@ -1088,13 +1247,25 @@ profile.click();
 // 클릭하거나 키를 누르면 길을 찾아 이동합니다.
 function go(x, y, forced = -1, mode = "") {
   if (!joined) return;
-  if (forced < 0 && x >= 542 && x <= 612 && y >= 138 && y <= 259) {
+  if (!mode && forced < 0) {
+    const friend = [...others].reverse().find((p) =>
+      Math.abs(x - p.x) <= 18 && y >= p.y - (p.activity === "pullup" ? 80 : 50) && y <= p.y + 8,
+    );
+    if (friend) {
+      showFriends("", friendKey(friend));
+      return;
+    }
+  }
+  if (!mode && forced < 0 && x >= gymArea.left && x <= gymArea.right && y >= gymArea.top && y <= gymArea.bottom) {
     doAction("gym");
     return;
   }
-  if (forced < 0 && dist(x, y, lx, ly - 10) < 15) {
-    doAction("play");
-    return;
+  if (!mode && forced < 0) {
+    const cat = catPositions.findIndex(([a, b]) => dist(x, y, a, b - 10) < 15);
+    if (cat >= 0) {
+      showPets(cat ? "luna" : "kuni");
+      return;
+    }
   }
   requested = mode;
   log.hidden = true;
@@ -1130,10 +1301,12 @@ function go(x, y, forced = -1, mode = "") {
       return;
     }
     if (goal >= 15) {
-      x = goal === 15 ? 560 : 593;
-      y = 232;
+      [x, y] = gymSpots[goal - 15];
     } else if (goal !== 14) [x, y] = seats[goal];
-  } else if (y < 110) return;
+  } else if (y < 110) {
+    requested = "";
+    return;
+  }
   leaveSeat();
   let q = [[Math.round(me.x / 4) * 4, Math.round(me.y / 4) * 4, null]],
     seen = new Set(),
@@ -1204,7 +1377,7 @@ function go(x, y, forced = -1, mode = "") {
       route.push([x, 220], [x, 226]);
     }
   }
-  if (goal >= 0) route.push([x, y]);
+  if (goal >= 0 || isFeeding(mode)) route.push([x, y]);
 }
 function leaveSeat() {
   me.activity = "";
@@ -1243,6 +1416,7 @@ onkeydown = (ev) => {
     keys[ev.code] = 1;
     leaveSeat();
     goal = -1;
+    requested = "";
     route = [];
   }
 };
@@ -1273,11 +1447,13 @@ function move(dt) {
       me.y += ((y - me.y) * speed) / d;
       break;
     }
-    if (!route.length && goal >= 0) {
-      me.seat = goal;
+    if (!route.length && (goal >= 0 || requested)) {
+      if (goal >= 0) me.seat = goal;
       me.activity = requested;
       me.startedAt = performance.now();
       goal = -1;
+      requested = "";
+      if (isFeeding(me.activity)) toast(catMeals[me.activity].name + "가 맛있게 먹고 있어요!");
       sync();
     }
   }
@@ -1290,7 +1466,7 @@ function frame(t) {
   if (gymMenu.open) gymPreview(t);
   ox = Math.round(
     world.width / 2 -
-      (world.width >= 580 ? 320 : Math.max(world.width / 2, Math.min(640 - world.width / 2, me.x))),
+      (world.width >= 640 ? 320 : Math.max(world.width / 2, Math.min(640 - world.width / 2, me.x))),
   );
   oy = Math.round(world.height / 2 - 180);
   c.save();
@@ -1325,11 +1501,11 @@ function frame(t) {
         let elapsed = Math.max(0, t - (p.startedAt || 0));
         at(x, y, () => workout(p.kind, p.activity, elapsed));
         if (p === me) {
-          let reps = Math.floor(elapsed / (p.activity === "lower" ? 2150 : 1660));
+          let reps = Math.floor(elapsed / (workoutDuration[p.activity] || workoutDuration.upper));
           box(x - 13, y + 4, 27, 10, "#214640");
           label(x, y + 12, "×" + reps, white, 8);
         }
-        labels.push([x, y - (p.activity === "lower" ? 56 : 46), p]);
+        labels.push([x, y - (p.activity === "pullup" ? 80 : p.activity === "lower" ? 56 : 46), p]);
         continue;
       }
       at(x, y - Math.abs(b), () => sprite(p.kind, b, sleeping));
@@ -1344,7 +1520,9 @@ function frame(t) {
           let h = (t / 45 + i * 6) % 18;
           box(x + 13 + i * 2, y - h - 9, 5, 6, white, wood);
         }
-      } else if (p.seat === 14) gadget("play", x, y + 4, t);
+      } else if (isFeeding(p.activity))
+        gadget(p.activity, x + (p.activity === "feedKuni" ? -13 : 13), y - 1, t);
+      else if (p.seat === 14) gadget("play", x, y + 4, t);
       else if (p.activity === "reels" || p.activity === "work")
         gadget(p.activity, x + (p.activity === "reels" ? 7 : 0), y + (bed ? 5 : 0), t);
       else if (!bed && p.seat >= 0) book(x, y - 5);
@@ -1430,31 +1608,44 @@ async function sync() {
     online.textContent = g.length + "명 접속";
     people.replaceChildren(
       ...[me, ...others].map((p) => {
-        let a = document.createElement("div");
+        let a = document.createElement(p === me ? "div" : "button");
+        if (p !== me) {
+          a.type = "button";
+          a.className = "person";
+          a.onclick = () => {
+            roster.close();
+            showFriends("", friendKey(p));
+          };
+        }
         a.textContent =
           p.name +
           " · " +
           names[p.kind] +
           (p.seat >= 15
-            ? p.activity === "lower"
-              ? " · 하체 조지는 중"
-              : " · 상체 조지는 중"
-            : p.activity === "study"
-              ? " · 미친듯이 공부 중"
-              : p.seat === 14
-                ? " · 루나와 노는 중"
-                : p.activity === "work"
-                  ? " · 누워서 일하는 중"
-                  : p.activity === "reels"
-                    ? " · 릴스 보는 중"
-                    : p.seat >= 10
-                      ? " 💤"
-                      : p.seat >= 0
-                        ? " 📖"
-                        : "");
+            ? p.activity === "pullup"
+              ? " · 턱걸이 중"
+              : p.activity === "lower"
+                ? " · 하체 조지는 중"
+                : " · 상체 조지는 중"
+            : isFeeding(p.activity)
+              ? " · " + catMeals[p.activity].name + " 밥 주는 중"
+              : p.activity === "study"
+                ? " · 미친듯이 공부 중"
+                : p.seat === 14
+                  ? " · 루나와 노는 중"
+                  : p.activity === "work"
+                    ? " · 누워서 일하는 중"
+                    : p.activity === "reels"
+                      ? " · 릴스 보는 중"
+                      : p.seat >= 10
+                        ? " 💤"
+                        : p.seat >= 0
+                          ? " 📖"
+                          : "");
         return a;
       }),
     );
+    if (friendMenu.open) renderFriends();
     if (c.at(-1)?.id !== seenChat || !started) {
       log.replaceChildren();
       if (!c.length) log.textContent = "아직 대화가 없어요.";
@@ -1494,24 +1685,32 @@ message.onfocus = () => {
   log.hidden = false;
   log.scrollTop = log.scrollHeight;
 };
-document.querySelector("form").onsubmit = (ev) => {
-  ev.preventDefault();
-  let m = message.value.trim();
-  if (!m) return;
+function sendPublicChat(text) {
+  if (!joined) return false;
+  const m = text.trim().slice(0, 100);
+  if (!m) return false;
   if (failures) {
     toast("연결을 확인한 뒤 다시 보내 주세요.");
-    return;
+    return false;
   }
   if (Date.now() - lastSent < 1000 || queue.length) {
     toast("잠시 후에 보내 주세요.");
-    return;
+    return false;
   }
   lastSent = Date.now();
   queue.push(m);
+  me.said = m;
+  me.until = performance.now() + 6000;
+  log.hidden = true;
+  sync();
+  return true;
+}
+document.querySelector("form").onsubmit = (ev) => {
+  ev.preventDefault();
+  if (!sendPublicChat(message.value)) return;
   message.value = "";
   message.blur();
   log.hidden = true;
-  sync();
 };
 onpagehide = () => {
   if (!joined) return;

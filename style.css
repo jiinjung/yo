@@ -365,9 +365,59 @@ body.waiting header > button {
 #save {
   font-size: 18px;
 }
-#lunaTag {
+.pet {
   cursor: pointer;
   pointer-events: auto;
+}
+.pet[hidden] {
+  display: none;
+}
+#petMenu p,
+#friendMenu p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+#petMenu button,
+#friendMenu > button {
+  width: 100%;
+  margin-top: 12px;
+}
+#petMenu button[hidden] {
+  display: none;
+}
+#friendMenu {
+  max-height: 93dvh;
+}
+#friendList {
+  display: grid;
+  gap: 8px;
+  max-height: 28dvh;
+  overflow-y: auto;
+}
+#friendList button,
+#people .person {
+  width: 100%;
+  border: 2px solid #ae875d;
+  border-radius: 7px;
+  background: #ffe9bc;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+#people .person {
+  margin: 10px 0;
+}
+#friendList button[aria-pressed="true"] {
+  background: #ffcfad;
+  border-color: #a52e39;
+}
+#friendMenu button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+#friendStatus {
+  color: #8a3b34;
+  min-height: 1.6em;
 }
 @media (max-width: 760px) {
   #actions {
@@ -411,9 +461,6 @@ body.waiting header > button {
   font-size: 15px;
   padding: 6px 9px;
   gap: 6px;
-}
-#actOptions .option:last-child {
-  grid-column: 1/-1;
 }
 #board {
   width: min(490px, 94vw);
@@ -504,8 +551,9 @@ body.waiting header > button {
   }
 }
 #gymMenu {
-  width: min(440px, 94vw);
+  width: min(570px, 94vw);
   padding: 21px;
+  max-height: 93dvh;
 }
 #gymMenu h2 {
   font-size: 23px;
@@ -513,7 +561,7 @@ body.waiting header > button {
 }
 #workouts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 16px;
 }
@@ -524,18 +572,18 @@ body.waiting header > button {
   border-radius: 8px;
   padding: 10px 3px 13px;
   gap: 5px;
-  font-size: clamp(14px, 4vw, 18px);
+  font-size: clamp(13px, 3.4vw, 18px);
 }
 #workouts button[aria-pressed="true"] {
   border-color: #a22a30;
   box-shadow: inset 0 0 0 2px #a22a30;
 }
 #workouts canvas {
-  width: min(126px, 32vw);
+  width: min(126px, 21vw);
   aspect-ratio: 1;
 }
 #workouts small {
-  font-size: 14px;
+  font-size: clamp(11px, 2.7vw, 14px);
   color: #844331;
 }
 #restGym:not([hidden]) {

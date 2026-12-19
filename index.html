@@ -11,8 +11,8 @@
     <canvas id="world"></canvas>
 
     <!-- 고양이 이름표. 위치는 app.js가 매 프레임 옮깁니다. -->
-    <span class="pet" hidden id="lunaTag">루나</span>
-    <span class="pet" hidden id="kuniTag">쿠니</span>
+    <button type="button" class="pet" hidden id="lunaTag" aria-label="루나에게 밥 주기 또는 놀아주기">루나</button>
+    <button type="button" class="pet" hidden id="kuniTag" aria-label="쿠니에게 밥 주기">쿠니</button>
 
     <header>
       <div class="panel brand">
@@ -104,9 +104,33 @@
           하체 조지기
           <small>스쿼트</small>
         </button>
+        <button id="pullupBtn">
+          <canvas width="56" height="56"></canvas>
+          턱걸이 하기
+          <small>Pull-up</small>
+        </button>
       </div>
       <button id="restGym" hidden>운동 멈추기</button>
       <button class="panel red" id="closeGym">닫기</button>
+    </dialog>
+
+    <dialog id="petMenu" aria-labelledby="petTitle">
+      <h2 id="petTitle">고양이들과 뭐 할까?</h2>
+      <p>밥을 줄 고양이를 골라 주세요.</p>
+      <button class="panel" id="feedLuna">루나 밥 주기</button>
+      <button class="panel" id="feedKuni">쿠니 밥 주기</button>
+      <button class="panel" id="playLuna">루나 놀아주기</button>
+      <button class="panel red" id="closePet">닫기</button>
+    </dialog>
+
+    <dialog id="friendMenu" aria-labelledby="friendTitle">
+      <h2 id="friendTitle">친구와 뭐 할까?</h2>
+      <p>친구를 고른 뒤 행동을 눌러요. 공개 채팅과 말풍선으로 전해요.</p>
+      <section id="friendList" aria-label="함께 있는 친구들"></section>
+      <p id="friendStatus" role="status"></p>
+      <button class="panel" id="nagFriend" disabled>일 안 한다고 잔소리하기</button>
+      <button class="panel" id="shoutFriend" disabled>샤갈이라고 외치기</button>
+      <button class="panel red" id="closeFriend">닫기</button>
     </dialog>
 
     <dialog id="act">
@@ -128,8 +152,11 @@
       <h2>Palm Quad</h2>
       <p>
         가고 싶은 곳을 누르거나 방향키 또는 WASD로 이동해요. 의자에서 공부하고 침대에서는 쉬거나 일할
-        수 있어요. 행동 버튼으로 릴스를 보거나 루나와 놀아요. Gym 가기에서 상체나 하체를 고르면 점선을
-        따라 운동하러 가요. 운동관을 다시 누르면 종목을 바꿀 수 있어요. 할 일은 게시판에 올릴 수
+        수 있어요. 행동 버튼이나 고양이 이름표를 눌러 루나와 쿠니에게 밥을 주거나 루나와 놀아요.
+        밥은 고양이별로 따로 줄 수 있어요. 다른 친구의 캐릭터나 접속 목록을 누르면
+        잔소리를 하거나 샤갈을 외칠 수 있어요.
+        Gym 가기에서 상체, 하체, 턱걸이를 고르면 점선을 따라 운동하러 가요.
+        운동관을 다시 누르면 종목을 바꿀 수 있어요. 할 일은 게시판에 올릴 수
         있어요. 이동하면 행동이 끝나요.
       </p>
       <p>
