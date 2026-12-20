@@ -204,7 +204,8 @@ h2 {
   margin: 0 0 18px;
 }
 #choices {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
 }
 #choices button {

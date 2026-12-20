@@ -404,7 +404,7 @@ function drawCafeSeatedGuest(p, x, y, t) {
       r(-inward * 13 - 1, handY + 2, 3, 10, color);
       oval(-inward * 14, handY, 3, 3, color);
       // Laughing mouth and light motion marks accompany an enthusiastic raised hand.
-      oval(kind === 2 ? -1 : 0, ({ 2: -12, 3: -16, 4: -31 }[kind] ?? -8) - 5 + bob, 3, 2, "#82404c", dark);
+      oval(kind === 2 ? -1 : 0, characterFaceY(kind) - 5 + bob, 3, 2, "#82404c", dark);
       r(-inward * 20, handY - 5, 2, 4, "#ffec9e");
       r(-inward * 24, handY, 3, 1, "#ffec9e");
     }

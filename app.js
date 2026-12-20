@@ -430,14 +430,14 @@ function dumbbell(x, y) {
   }
 }
 // NPC appearance follows its stable ID, so server bots and public visitors match.
-// Keep the player kinds sent to /sync unchanged.
-const characterColors = ["#ffa9c8", "#c8e779", "#77d4ed", "#bf874d", "#efc28f"];
+// Player kinds 0–4 are shared with /sync; the two NPC appearances use 5–6.
+const characterColors = ["#ffa9c8", "#c8e779", "#77d4ed", "#f5c0db", "#c8a8e6", "#d9ac7e", "#efc28f"];
 function appearanceOf(p) {
   const uid = p.uid || p.id?.slice(0, 10);
-  return uid === "22222222-2" ? 3 : uid === "11111111-1" ? 4 : p.kind;
+  return uid === "22222222-2" ? 5 : uid === "11111111-1" ? 6 : p.kind;
 }
-function characterName(p) { return ["푸린", "치코리타", "꼬부기", "이브이", "오박사"][appearanceOf(p)]; }
-function characterLabelHeight(p) { return [40, 46, 40, 52, 60][appearanceOf(p)] || 40; }
+function characterName(p) { return ["푸린", "치코리타", "꼬부기", "뮤", "메타몽", "이브이", "오박사"][appearanceOf(p)]; }
+function characterLabelHeight() { return 40; }
 function pixelShape(points, color) {
   // Scan each row rather than smoothing polygon edges on the pixel canvas.
   const top = Math.min(...points.map(p => p[1])), bottom = Math.max(...points.map(p => p[1]));
@@ -456,41 +456,82 @@ function pixelShape(points, color) {
   }
 }
 function eeveeSprite(b, sleep, hideFeet) {
-  const fur = "#bf874d", light = "#dba568", shade = "#986036", cream = "#f8e5b5", edge = "#50372d";
-  // Bushy tail, dark ear interiors, and the cream ruff are Eevee's silhouette.
+  const fur = "#d9ac7e", light = "#edc799", shade = "#bf8d64", cream = "#fff0d1", edge = dark;
   at(0, Math.round(b / 2), () => {
-    pixelShape([[8,-5],[10,-20],[19,-24],[27,-33],[27,-17],[24,-8],[17,-3]], edge);
-    pixelShape([[10,-7],[12,-19],[20,-22],[26,-29],[25,-16],[22,-9],[17,-5]], fur);
-    pixelShape([[17,-22],[22,-25],[26,-29],[25,-18],[22,-20],[20,-16],[20,-20],[16,-18]], cream);
-    r(14,-10,6,3,shade);
+    oval(15,-9,8,7,fur,edge);
+    pixelShape([[16,-15],[22,-22],[23,-14],[21,-10],[18,-8],[16,-10],[13,-11]],cream);
+    e(13,-6,5,3,shade);
   });
-  oval(1,-9,9,9,shade,edge); e(0,-10,8,7,fur);
-  if (!hideFeet) for (const side of [-1,1]) {
-    oval(side*6,-2+side*b,4,3,fur,edge);
-    r(side*6-2,side*b,1,1,shade); r(side*6+1,side*b,1,1,shade);
-  }
-  pixelShape([[-12,-19],[-16,-44],[-9,-39],[-3,-26],[5,-27],[18,-43],[19,-35],[12,-21]],edge);
-  pixelShape([[-11,-22],[-14,-41],[-9,-36],[-5,-25]],light);
-  pixelShape([[-10,-25],[-12,-37],[-9,-33],[-6,-25]],"#50351f");
-  pixelShape([[7,-25],[17,-39],[16,-32],[11,-23]],light);
-  pixelShape([[9,-25],[16,-36],[14,-30],[11,-25]],"#50351f");
-  pixelShape([[-10,-18],[-15,-12],[-11,-12],[-13,-6],[-7,-7],[-3,-2],[0,-5],[4,-3],[7,-8],[13,-7],[11,-12],[14,-13],[8,-18]],edge);
-  pixelShape([[-9,-17],[-12,-12],[-9,-12],[-10,-8],[-6,-9],[-3,-5],[0,-8],[4,-6],[6,-11],[11,-9],[9,-14],[7,-17]],cream);
-  r(-5,-12,3,4,"#fff2d2"); r(2,-11,3,3,"#e5cb99");
-  oval(0,-24,11,10,fur,edge); e(-2,-26,8,6,light);
-  pixelShape([[-8,-30],[-5,-37],[-2,-34],[0,-38],[3,-34],[6,-35],[9,-29]],edge);
-  pixelShape([[-6,-30],[-4,-34],[-1,-32],[0,-35],[3,-32],[5,-33],[7,-29]],light);
+  oval(0,-7,9,7,fur,edge); e(-2,-9,6,4,light);
+  if (!hideFeet) for (const side of [-1,1]) oval(side*6,-1+side*b,4,2,fur,edge);
+  // Short, softly tapered ears and a round face match the other chibi guests.
+  pixelShape([[-10,-20],[-14,-34],[-13,-37],[-10,-35],[-4,-24]],edge);
+  pixelShape([[-9,-22],[-12,-33],[-12,-34],[-10,-32],[-6,-24]],fur);
+  pixelShape([[-9,-24],[-11,-32],[-8,-28],[-7,-24]],"#997257");
+  pixelShape([[5,-23],[12,-36],[15,-37],[15,-33],[11,-21]],edge);
+  pixelShape([[7,-24],[12,-33],[13,-34],[13,-31],[10,-23]],fur);
+  pixelShape([[9,-24],[12,-31],[11,-26]],"#997257");
+  oval(0,-9,10,5,cream,edge);
+  for (const [x,y] of [[-7,-9],[-3,-7],[2,-7],[7,-9]]) e(x,y,4,3,cream);
+  e(-3,-10,4,2,"#fff9e9");
+  oval(0,-19,12,10,fur,edge); e(-2,-21,9,7,light);
+  e(0,-28,3,2,light); r(-2,-30,2,2,light);
   for (const side of [-1,1]) {
-    if (sleep) { r(side*5-2,-23,4,1,edge); r(side*5-1,-22,3,1,edge); }
+    const x=side*5;
+    if (sleep) { r(x-2,-19,4,1,edge); r(x-1,-18,2,1,edge); }
     else {
-      oval(side*5,-24,3,5,"#291e1b",edge);
-      r(side*5-1,-22,3,2,"#906129"); r(side*5-1,-27,2,3,"#fff9e8");
+      oval(x,-20,3,4,"#fff9ed",edge);
+      e(x,-19,2,3,"#6f5140"); r(x-1,-22,2,2,"#ffffff"); r(x,-17,2,1,"#d8aa76");
     }
+    e(side*9,-15,2,1,"#e6a393");
   }
-  e(0,-19,2,1,edge); r(-3,-16,2,1,edge); r(-1,-15,3,1,edge); r(2,-16,2,1,edge);
+  r(0,-16,1,1,edge); r(-2,-13,2,1,edge); r(0,-12,2,1,edge); r(2,-13,1,1,edge);
+}
+function mewSprite(b, sleep, hideFeet) {
+  const pink = "#f5c0db", light = "#ffe1ed", shade = "#dda0c4", edge = dark;
+  const tail = [[7,-5],[16,-4],[23,-9],[24,-17],[20,-22],[16,-20]];
+  at(0, Math.round(b/2), () => {
+    for (const [radius,color] of [[2,edge],[1,pink]]) {
+      for (let i=1;i<tail.length;i++) {
+        const [x0,y0]=tail[i-1],[x1,y1]=tail[i],n=Math.ceil(Math.hypot(x1-x0,y1-y0));
+        for(let j=0;j<=n;j++) e(x0+(x1-x0)*j/n,y0+(y1-y0)*j/n,radius,radius,color);
+      }
+    }
+    oval(16,-20,2,3,pink,edge); e(16,-21,1,1,light);
+  });
+  oval(0,-8,7,8,pink,edge); e(-1,-8,5,6,light);
+  if(!hideFeet) for(const side of [-1,1]) oval(side*6,-1+side*b,4,3,pink,edge);
+  for(const side of [-1,1]) oval(side*8,-10,3,2,pink,edge);
+  pixelShape([[-10,-22],[-11,-32],[-8,-33],[-3,-26],[4,-26],[9,-33],[12,-31],[11,-21]],edge);
+  pixelShape([[-9,-24],[-9,-30],[-7,-29],[-4,-25],[5,-25],[9,-30],[10,-29],[10,-24]],pink);
+  r(-8,-29,2,3,shade); r(8,-29,2,3,shade);
+  oval(0,-20,11,9,pink,edge); e(-2,-23,8,5,light);
+  for(const side of [-1,1]) {
+    const x=side*5;
+    if(sleep) {r(x-2,-20,4,1,edge);r(x-1,-19,2,1,edge);}
+    else {
+      oval(x,-20,3,4,"#fffafa",edge);e(x,-19,2,3,"#428eb8");
+      r(x-1,-22,2,2,"#ffffff");r(x,-17,2,1,"#8fdaed");
+    }
+    e(side*8,-15,2,1,"#eea0bd");
+  }
+  r(-2,-14,1,1,edge);r(-1,-13,3,1,edge);r(2,-14,1,1,edge);
+}
+function dittoSprite(b, sleep) {
+  const purple="#c8a8e6", light="#e7cff7", edge=dark;
+  const wobble=Math.round(b/2);
+  pixelShape([[-13,0],[-15,-3],[-13,-8],[-14,-13],[-11,-17],[-9,-23],[-5,-24],[-1,-21],[4,-22],[8,-20],[10,-15],[14,-12],[15,-7],[13,-3],[14,0],[9,2],[4,0],[-1,2],[-6,0],[-10,2]],edge);
+  pixelShape([[-12,-1],[-13,-3],[-11,-8],[-12,-13],[-9,-16],[-7,-21],[-5,-22],[-1,-19],[4,-20],[6,-18],[8,-14],[12,-11],[13,-7],[11,-3],[12,-1],[9,0],[4,-2],[-1,0],[-6,-2],[-10,0]],purple);
+  e(-5,-17,4,3,light);e(0,-15,6,4,purple);r(-10,-10,2,4,"#dfc1f3");
+  for(const side of [-1,1]) {
+    if(sleep)r(side*4-1,-12+wobble,3,1,"#604c76");
+    else r(side*4,-13+wobble,1,2,"#604c76");
+    e(side*8,-9+wobble,2,1,"#d99cce");
+  }
+  r(-4,-9+wobble,1,2,"#705080");r(-3,-7+wobble,6,1,"#705080");r(3,-9+wobble,1,2,"#705080");
 }
 function professorSprite(b, sleep, hideFeet, holdingBooks) {
-  const skin = "#efc28f", coat = "#f4f1e5", edge = "#51453b", hair = "#b6ad83";
+  const skin = "#efc28f", coat = "#f4f1e5", edge = dark, hair = "#b6ad83";
   if (!hideFeet) for (const side of [-1,1]) {
     box(side*5-3,-11,7,11+side*b,"#c99e53",edge);
     r(side*5-2,-9,2,8,"#e3be78");
@@ -525,10 +566,12 @@ function professorSprite(b, sleep, hideFeet, holdingBooks) {
     oval(13,-18,4,3,skin,edge); r(13,-22,2,4,skin);
   } else oval(11,-15,3,3,skin,edge);
 }
-// Player kinds 0–2; NPC-only drawings 3 (Eevee) and 4 (Professor Oak).
-function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true) {
-  if (k === 3) return eeveeSprite(b, sleep, hideFeet);
-  if (k === 4) return professorSprite(b, sleep, hideFeet, holdingProps);
+// Five selectable characters, plus Eevee and Professor Oak for the campus NPCs.
+function drawRawSprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true) {
+  if (k === 3) return mewSprite(b, sleep, hideFeet);
+  if (k === 4) return dittoSprite(b, sleep);
+  if (k === 5) return eeveeSprite(b, sleep, hideFeet);
+  if (k === 6) return professorSprite(b, sleep, hideFeet, holdingProps);
   const p = ["#ffa9c8", "#c8e779", "#77d4ed"][k],
     sh = ["#e16c99", "#82b953", "#399bbf"][k];
   if (k == 2) {
@@ -591,6 +634,67 @@ function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true) 
   r(-1, y, 3, 1, dark);
   r(-2, y - 1, 1, 1, dark);
   r(2, y - 1, 1, 1, dark);
+}
+// Keep every character at Jigglypuff's 26-pixel standing height. Raster scaling
+// preserves hard pixel edges; sharing this renderer also keeps icons and poses in sync.
+const spriteFrames = new Map(), spriteSizes = new Map(), scaledSpriteFrames = new Map();
+function spriteFrame(k, b, sleep, hideFeet, holdingProps) {
+  const key = [k, b, sleep, hideFeet, holdingProps].join(":");
+  if (!spriteFrames.has(key)) {
+    const frame = document.createElement("canvas"), previous = c;
+    frame.width = frame.height = 80;
+    c = frame.getContext("2d");
+    try { at(40, 60, () => drawRawSprite(k, b, sleep, hideFeet, holdingProps)); }
+    finally { c = previous; }
+    spriteFrames.set(key, frame);
+  }
+  return spriteFrames.get(key);
+}
+function spriteSize(k) {
+  if (!spriteSizes.has(k)) {
+    const data = spriteFrame(k, 0, false, false, true).getContext("2d").getImageData(0, 0, 80, 80).data;
+    let left = 80, right = 0, top = 80, bottom = 0;
+    for (let y = 0; y < 80; y++) for (let x = 0; x < 80; x++) if (data[(y * 80 + x) * 4 + 3]) {
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    const height = k === 0 ? bottom - top + 1 : spriteSize(0).height;
+    const scale = height / (bottom - top + 1);
+    spriteSizes.set(k, { x: left, y: top, w: right - left + 1, h: bottom - top + 1,
+      height, scale, left: Math.round((left - 40) * scale), width: Math.round((right - left + 1) * scale) });
+  }
+  return spriteSizes.get(k);
+}
+function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true) {
+  b = Math.round(b);
+  const size = spriteSize(k), key = [k, b, sleep, hideFeet, holdingProps].join(":");
+  if (!scaledSpriteFrames.has(key)) {
+    const frame = spriteFrame(k, b, sleep, hideFeet, holdingProps), scaled = document.createElement("canvas");
+    scaled.width = size.width; scaled.height = size.height + Math.max(1, Math.round(4 * size.scale));
+    const context = scaled.getContext("2d"); context.imageSmoothingEnabled = false;
+    context.drawImage(frame, size.x, size.y, size.w, size.h, 0, 0, size.width, size.height);
+    // Walking feet may extend below the idle silhouette; preserve the whole step.
+    if (b) context.drawImage(frame, size.x, size.y + size.h, size.w, 4, 0, size.height, size.width, scaled.height - size.height);
+    // A reduction can drop thin contour pixels. Restore one solid outline in the
+    // same color as Jigglypuff, without changing the silhouette's size.
+    const pixels = context.getImageData(0, 0, scaled.width, scaled.height), data = pixels.data;
+    const opaque = (x, y) => x >= 0 && x < scaled.width && y >= 0 && y < scaled.height && data[(y * scaled.width + x) * 4 + 3];
+    const color = dark.slice(1).match(/../g).map(value => parseInt(value, 16));
+    for (let y = 0; y < scaled.height; y++) for (let x = 0; x < scaled.width; x++) {
+      if (opaque(x, y) && (!opaque(x - 1, y) || !opaque(x + 1, y) || !opaque(x, y - 1) || !opaque(x, y + 1))) {
+        const index = (y * scaled.width + x) * 4;
+        data[index] = color[0]; data[index + 1] = color[1]; data[index + 2] = color[2];
+      }
+    }
+    context.putImageData(pixels, 0, 0); scaledSpriteFrames.set(key, scaled);
+  }
+  c.save(); c.imageSmoothingEnabled = false;
+  c.drawImage(scaledSpriteFrames.get(key), size.left, 1 - size.height);
+  c.restore();
+}
+function characterFaceY(kind) {
+  const size = spriteSize(kind), rawY = [-8, -8, -12, -14, -8, -13, -31][kind];
+  return Math.round(1 - size.height + (rawY + 60 - size.y) * size.scale);
 }
 // 쿠니와 루나가 돌아다니는 경로와 모습입니다.
 const catMeals = {
@@ -757,7 +861,7 @@ let id =
     Array.from(crypto.getRandomValues(new Uint8Array(18)), (v) =>
       v.toString(16).padStart(2, "0"),
     ).join(""),
-  names = ["푸린", "치코리타", "꼬부기"],
+  names = ["푸린", "치코리타", "꼬부기", "뮤", "메타몽"],
   me = {
     id,
     x: 320,
@@ -780,7 +884,9 @@ let id =
   busy = false,
   timer;
 try {
-  Object.assign(me, JSON.parse(localStorage.palm || "{}"));
+  const saved = JSON.parse(localStorage.palm || "{}");
+  if (Number.isInteger(saved.kind) && saved.kind >= 0 && saved.kind < names.length) me.kind = saved.kind;
+  if (typeof saved.name === "string") me.name = saved.name.slice(0, 16);
 } catch {}
 // 버튼, 캐릭터 선택, 소리, 안내 문구를 연결합니다.
 function toast(t) {
@@ -793,7 +899,8 @@ function icon(el, k) {
   let old = c;
   c = el.getContext("2d");
   c.clearRect(0, 0, 36, 36);
-  at(k === 3 || k === 4 ? 15 : 18, 33, () => sprite(k), k === 4 ? 0.6 : k === 3 ? 0.72 : 1);
+  const size = spriteSize(k);
+  at(18 - size.left - size.width / 2, 33, () => sprite(k));
   c = old;
 }
 c = tree.getContext("2d");
@@ -812,6 +919,8 @@ function profileView() {
 profileView();
 names.forEach((n, i) => {
   let b = document.createElement("button");
+  b.type = "button";
+  b.setAttribute("aria-label", n + " 선택");
   b.innerHTML = "<canvas width=36 height=36></canvas>" + n;
   choices.append(b);
   icon(b.firstChild, i);
@@ -822,7 +931,10 @@ names.forEach((n, i) => {
   };
 });
 function highlight() {
-  [...choices.children].forEach((b, i) => b.classList.toggle("on", pick == i));
+  [...choices.children].forEach((b, i) => {
+    b.classList.toggle("on", pick === i);
+    b.setAttribute("aria-pressed", String(pick === i));
+  });
 }
 profile.onclick = () => {
   keys = {};
@@ -1025,7 +1137,7 @@ function workout(kind, mode, t) {
     phase = t / (workoutDuration[mode] || workoutDuration.upper),
     amount = (1 - Math.cos(phase * Math.PI * 2)) / 2;
   const skin = characterColors[kind];
-  const body = (hideFeet = false) => at(0, 0, () => sprite(kind, 0, false, hideFeet, false), kind === 4 ? 0.66 : 1);
+  const body = (hideFeet = false) => sprite(kind, 0, false, hideFeet, false);
   function limb(x0, y0, x1, y1) {
     let n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
     for (let size of [2, 1])
@@ -1362,7 +1474,7 @@ function go(x, y, forced = -1, mode = "") {
   if (!joined) return;
   if (!mode && forced < 0) {
     const friend = [...others].reverse().find((p) =>
-      sameScene(p) && Math.abs(x - p.x) <= (appearanceOf(p) >= 3 ? 24 : 18) &&
+      sameScene(p) && Math.abs(x - p.x) <= ([3,5,6].includes(appearanceOf(p)) ? 24 : 18) &&
       y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8,
     );
     if (friend) {
@@ -1643,7 +1755,7 @@ function frame(t) {
           box(x - 13, y + 4, 27, 10, "#214640");
           label(x, y + 12, "×" + reps, white, 8);
         }
-        const bodyHeight = appearanceOf(p) === 4 ? 40 : characterLabelHeight(p);
+        const bodyHeight = characterLabelHeight(p);
         labels.push([x, y - Math.max(p.activity === "pullup" ? 80 : 46,
           bodyHeight + (p.activity === "pullup" ? 35 : p.activity === "lower" ? 12 : 0)), p]);
         continue;

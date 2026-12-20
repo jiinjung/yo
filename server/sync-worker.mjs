@@ -12,7 +12,7 @@ export default {async fetch(req,{DB}){
  }catch{return bad()}
  if(!data||typeof data!=='object')return bad()
  const {id:token,name,kind,x,y,seat,msg,leave}=data
- if(typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)||typeof name!=='string'||(msg!=null&&typeof msg!=='string')||![kind,x,y,seat].every(Number.isInteger)||kind<0||kind>2||x<0||x>640||y<100||y>355)return bad()
+ if(typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)||typeof name!=='string'||(msg!=null&&typeof msg!=='string')||![kind,x,y,seat].every(Number.isInteger)||kind<0||kind>4||x<0||x>640||y<100||y>355)return bad()
  const location=data.location===undefined?'main':data.location
  const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:['','coffee','reels','sit','meetingSerious','meetingCasual']}
  const requestedActivity=data.activity===undefined?'':data.activity

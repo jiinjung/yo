@@ -16,6 +16,7 @@ npm run dev
 
 기존 `localhost:5500` 정적 미리보기도 로컬 서버의 HTTPS 5501번 포트에 연결합니다. 그 미리보기를 쓰기 전에 `https://localhost:5501`을 한 번 열어 인증서를 확인해 주세요. `localhost`, 이 컴퓨터의 `.local` 이름, 사설 IP로 연 화면도 같은 로컬 방을 사용합니다. 다른 포트는 `npm run dev -- --port 5510`으로 지정하고 해당 주소를 여세요.
 
+- 프로필에서 푸린·치코리타·꼬부기·뮤·메타몽 중 캐릭터를 고릅니다. 지나가던 대학원생은 이브이, 교수님은 오박사 모습입니다.
 - 아래 **지도 보기**에서 장소를 선택하고 이동합니다. 현재 위치는 초록 점, 친구들은 캐릭터와 인원수로 표시됩니다. 장소를 선택하면 친구 이름과 행동이 나옵니다.
 - **Main Quad**: 기존 마당, 공부, 휴식, 루나·쿠니 밥 주기.
 - **Gym**: 기존 운동관에서 상체 조지기, 하체 조지기, 턱걸이 조지기.
@@ -30,7 +31,7 @@ npm run dev
 
 공개 게임 주소는 https://yoyoyo-one.vercel.app/ 입니다. Vercel은 화면 파일을 제공하고, 친구 위치·채팅·할 일은 https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync 의 Sites Worker와 D1 데이터베이스에서 공유합니다.
 
-Vercel에 화면을 다시 배포해도 Sites Worker는 함께 업데이트되지 않습니다. `server/sync-worker.mjs`와 `server/drizzle/`는 로컬 서버가 쓰는 동기화 구현이며, 공개 API 변경은 연결된 Sites 프로젝트에도 반영하고 배포해야 합니다. 공개 서버 버전 7에는 `0003_location.sql`, `0004_cafe_item.sql`과 장소·카페 행동을 주고받는 API가 반영되어 있습니다.
+Vercel에 화면을 다시 배포해도 Sites Worker는 함께 업데이트되지 않습니다. `server/sync-worker.mjs`와 `server/drizzle/`는 로컬 서버가 쓰는 동기화 구현이며, 공개 API 변경은 연결된 Sites 프로젝트에도 반영하고 배포해야 합니다. 공개 서버 버전 9에는 `0003_location.sql`, `0004_cafe_item.sql`과 장소·카페 행동을 주고받는 API, 뮤·메타몽을 포함한 캐릭터 번호 0–4 지원이 반영되어 있습니다. 버전 9부터 ChatGPT 사이트도 최신 `yo` 화면 파일을 제공하며, 캐릭터 높이와 테두리를 푸린 기준으로 통일했습니다.
 
 동시접속 확인은 위 Vercel 주소에서 두 브라우저로 Main → Oval → Coupa를 왕복하며 진행합니다. `/sync` 응답의 모든 참가자에 `location`이 있어야 하고, 이동한 참가자가 Main 지도 목록에 남아 있으면 안 됩니다.
 

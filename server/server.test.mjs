@@ -29,6 +29,24 @@ function fixture(t) {
   return { db, DB, visit };
 }
 
+test('Mew and Ditto stay selected across scenes and are visible to peers', async (t) => {
+  const { visit, db } = fixture(t);
+  const mew = crypto.randomUUID(), ditto = crypto.randomUUID();
+  for (const location of ['main', 'oval', 'coupa']) {
+    await visit(mew, { kind: 3, location });
+    const { response, state } = await visit(ditto, { kind: 4, location });
+    assert.equal(response.status, 200);
+    assert.equal(state.g.find(p => p.uid === mew.slice(0, 10)).kind, 3);
+    assert.equal(state.g.find(p => p.self).kind, 4);
+    const seenByMew = (await visit(mew, { kind: 3, location })).state;
+    assert.equal(seenByMew.g.find(p => p.uid === ditto.slice(0, 10)).kind, 4);
+  }
+  for (const kind of [-1, 5, 6, 1.5, '3']) {
+    assert.equal((await visit(mew, { kind })).response.status, 400);
+  }
+  assert.equal(db.prepare('SELECT kind FROM guests WHERE id = ?').get('pub:' + mew).kind, 3);
+});
+
 test('friends exchange Main, Gym, Oval, and Coupa locations and activities', async (t) => {
   const { visit } = fixture(t);
   const users = [
