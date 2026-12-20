@@ -67,7 +67,7 @@ test('late background requests cannot undo a return, departure or scene change',
 test('Mew and Ditto stay selected across scenes and are visible to peers', async (t) => {
   const { visit, db } = fixture(t);
   const mew = crypto.randomUUID(), ditto = crypto.randomUUID();
-  for (const location of ['main', 'oval', 'coupa', 'starbucks']) {
+  for (const location of ['main', 'oval', 'coupa', 'starbucks', 'alo']) {
     await visit(mew, { kind: 3, location });
     const { response, state } = await visit(ditto, { kind: 4, location });
     assert.equal(response.status, 200);
@@ -142,7 +142,7 @@ test('both cat feeds and all three gym exercises reach another client', async (t
 test('friends can see reels activity in every campus scene', async (t) => {
   const { visit } = fixture(t);
   const a = crypto.randomUUID(), b = crypto.randomUUID();
-  for (const location of ['main', 'oval', 'coupa', 'starbucks']) {
+  for (const location of ['main', 'oval', 'coupa', 'starbucks', 'alo']) {
     const updated = await visit(a, { location, activity: 'reels' });
     assert.equal(updated.response.status, 200);
     const peer = (await visit(b)).state.g.find((p) => !p.self);
@@ -343,7 +343,7 @@ test('schema upgrade preserves old rows and local migrations can run repeatedly'
   assert.equal(db.prepare('SELECT location FROM guests WHERE id = ?').get('old-guest').location, 'main');
   assert.equal(db.prepare('SELECT count(*) AS n FROM guests').get().n, 1);
   assert.equal(db.prepare('SELECT cafeItem FROM guests WHERE id = ?').get('old-guest').cafeItem, '');
-  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 8);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 9);
   assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'location'").get().n, 1);
   assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'cafeItem'").get().n, 1);
   assert.equal(db.prepare('SELECT away FROM guests WHERE id = ?').get('old-guest').away, 0);
@@ -399,7 +399,7 @@ test('silent TCP connections expire while HTTP and HTTPS remain usable', { timeo
 test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
   const databasePath = join(root, '.local/palm-quad.sqlite');
-  const assets = ['index.html', 'style.css', 'app.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
+  const assets = ['index.html', 'style.css', 'app.js', 'alo.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
   for (const file of assets) await writeFile(join(root, file), 'fixture:' + file);
   await mkdir(join(root, '.git'));
   await writeFile(join(root, '.git/config'), 'private git config');

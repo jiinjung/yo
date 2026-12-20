@@ -1,4 +1,4 @@
-import { studyRoute, currentAccount } from './study.mjs';
+import { studyRoute, currentAccount, validOutfit } from './study.mjs';
 export default {async fetch(req,{DB}){
  const studyResponse=await studyRoute(req,DB); if(studyResponse)return studyResponse;
  if(new URL(req.url).pathname!='/sync')return new Response('Not found',{status:404})
@@ -19,10 +19,12 @@ export default {async fetch(req,{DB}){
  if(typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)||typeof name!=='string'||(msg!=null&&typeof msg!=='string')||![kind,x,y,seat].every(Number.isInteger)||kind<0||kind>4||x<0||x>640||y<100||y>355)return bad()
  const location=data.location===undefined?'main':data.location
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
- const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:cafeActivities,starbucks:cafeActivities}
+ const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:cafeActivities,starbucks:cafeActivities,alo:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
+ if(data.outfit!==undefined&&!validOutfit(data.outfit))return bad()
+ const outfit=JSON.stringify(data.outfit||{})
  const away=data.away===true?1:0
  const seq=data.seq===undefined?null:data.seq;
  if(seq!==null&&(!Number.isSafeInteger(seq)||seq<0))return bad();
@@ -52,14 +54,14 @@ export default {async fetch(req,{DB}){
   await DB.batch(seq===null?[q('delete from guests where id=?',id)]:[q('DELETE FROM guests WHERE id=? AND '+fresh,id,id,seq),remember()]);
   return Response.json({},{headers});
  }
- let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,seq,id,seq),
+ let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id,outfit) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,outfit,seq,id,seq),
   // A requested seat may belong to someone else. Never broadcast a seated
   // activity until this same transaction has successfully reserved its seat.
   q("update guests set activity='' where id=? and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','meetingSerious','meetingCasual')",id)]
  if(seq!==null)batch.push(remember(),q('DELETE FROM presence_receipts WHERE t<?',t-300000));
  if(msg)batch.push(q('insert into chat(uid,name,kind,msg,t) select ?,?,?,?,? where not exists(select 1 from chat where uid=? and t>?)',uid,n,kind,msg.slice(0,100),t,uid,t-650))
  const guestIndex=batch.length+1
- batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where uid like 'p:%' order by id desc limit 40"))
+ batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where uid like 'p:%' order by id desc limit 40"))
  const owner=typeof data.owner==='string'&&/^[a-f0-9-]{36}$/.test(data.owner)?data.owner:token
  const job=data.job
  batch.push(q('delete from tasks where account_id is null and t<?',t-86400000))
@@ -70,5 +72,5 @@ export default {async fetch(req,{DB}){
  }
  batch.push(q('select id,name,body,done,owner=? as mine from tasks where account_id is null order by mine desc,t desc limit 100',owner))
  const results=await DB.batch(batch),[g,c]=results.slice(guestIndex),tasks=results.at(-1).results
- return Response.json({tasks,g:g.results,c:c.results.reverse(),t},{headers})
+ return Response.json({tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
 }}

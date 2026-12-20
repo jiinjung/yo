@@ -104,24 +104,29 @@
       <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
       <div class="map-layout">
         <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
-          <img src="campus-map.svg" alt="Main Quad, Gym, Oval, Coupa, 북스토어와 Starbucks가 있는 캠퍼스 약도" />
-          <button class="map-place" data-place="main" style="--map-x:31%;--map-y:48%" aria-pressed="true">
+          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Main Quad, Gym, Oval, Coupa, 북스토어와 Starbucks가 있는 캠퍼스 약도" />
+          <button class="map-place" data-place="alo" style="--map-x:40.5%;--map-y:16%" aria-pressed="false">
+            <span class="map-place-name">Alo</span>
+            <span class="map-count">0명</span>
+          </button>
+          <button class="shopping-label" data-place="alo" aria-label="Stanford Shopping Center의 Alo 선택">Stanford Shopping Center</button>
+          <button class="map-place" data-place="main" style="--map-x:31%;--map-y:61.5%" aria-pressed="true">
             <span class="map-place-name">Main Quad</span>
             <span class="map-count">0명</span>
           </button>
-          <button class="map-place" data-place="gym" style="--map-x:68%;--map-y:28%" aria-pressed="false">
+          <button class="map-place" data-place="gym" style="--map-x:68%;--map-y:44%" aria-pressed="false">
             <span class="map-place-name">Gym</span>
             <span class="map-count">0명</span>
           </button>
-          <button class="map-place" data-place="oval" style="--map-x:39.5%;--map-y:26%" aria-pressed="false">
+          <button class="map-place" data-place="oval" style="--map-x:39.5%;--map-y:42%" aria-pressed="false">
             <span class="map-place-name">Oval</span>
             <span class="map-count">0명</span>
           </button>
-          <button class="map-place" data-place="coupa" style="--map-x:54%;--map-y:49%" aria-pressed="false">
+          <button class="map-place" data-place="coupa" style="--map-x:54%;--map-y:62.5%" aria-pressed="false">
             <span class="map-place-name">Coupa</span>
             <span class="map-count">0명</span>
           </button>
-          <button class="map-place" data-place="starbucks" style="--map-x:46.5%;--map-y:69%" aria-pressed="false">
+          <button class="map-place" data-place="starbucks" style="--map-x:46.5%;--map-y:80%" aria-pressed="false">
             <span class="map-place-name">Starbucks</span>
             <span class="map-count">0명</span>
           </button>
@@ -141,6 +146,23 @@
           <p id="mapStatus" role="status" aria-live="polite"></p>
         </div>
       </div>
+    </dialog>
+
+    <dialog id="fitting" aria-labelledby="fittingTitle">
+      <div class="fit-head">
+        <strong>alo</strong>
+        <div><small>STANFORD SHOPPING CENTER</small><h2 id="fittingTitle">피팅룸</h2></div>
+        <button id="fitClose" type="button" aria-label="변경 취소하고 닫기">×</button>
+      </div>
+      <div class="fit-stage">
+        <canvas id="fitPreview" width="118" height="52" aria-label="내 캐릭터 착용 미리보기"></canvas>
+        <div id="fitLook" role="status"></div>
+      </div>
+      <div class="fit-heading"><span>아이템</span><button id="fitReset">모두 벗기</button></div>
+      <div id="fitItems" role="group" aria-label="입어 볼 아이템"></div>
+      <div class="fit-heading"><span id="fitColorTitle">색상</span><button id="fitRemove">벗기</button></div>
+      <div id="fitColors" role="group" aria-labelledby="fitColorTitle"></div>
+      <button id="fitApply">이대로 입기</button>
     </dialog>
 
     <dialog id="placeMenu" aria-labelledby="placeTitle">
@@ -272,8 +294,9 @@
         수 있어요. 행동 버튼이나 고양이 이름표를 눌러 루나와 쿠니에게 밥을 주거나 루나와 놀아요.
         밥은 고양이별로 따로 줄 수 있어요. 다른 친구의 캐릭터나 접속 목록을 누르면
         일 안 한다고 잔소리할 수 있어요. 행동 메뉴의 샤갈은 혼자 외치는 기능이에요.
-        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, Starbucks로 이동하고 친구들이 어디 있는지 확인해요.
+        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, Starbucks, Alo로 이동하고 친구들이 어디 있는지 확인해요.
         Gym에서는 상체 조지기, 하체 조지기, 턱걸이 조지기를 하고, Oval에서는 사진을 찍고, Coupa와 북스토어 옆 Starbucks에서는 음료와 간식을 사고 자리에 앉아 미팅해요.
+        팜트리 길 위쪽 Alo에서는 진열대를 눌러 옷과 색상을 고르고 이대로 입기를 눌러요.
         Gym 가기에서 운동을 고르면 점선을 따라 운동하러 가요.
         운동관을 다시 누르면 종목을 바꿀 수 있어요. 할 일은 게시판에 올릴 수
         있어요. 이동하면 행동이 끝나요.
@@ -294,6 +317,7 @@
     <script defer src="app.js"></script>
     <script defer src="campus-scenes.js"></script>
     <script defer src="cafe.js"></script>
+    <script defer src="alo.js"></script>
     <script defer src="campus.js"></script>
     <script defer src="study.js"></script>
   </body>

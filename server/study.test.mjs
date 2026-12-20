@@ -13,7 +13,7 @@ function fixture(t) {
       headers: { 'Content-Type': 'application/json', Origin: 'https://room.test', Cookie: cookie, ...extra },
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
     }), { DB });
-    return { status: response.status, data: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0], headers: response.headers };
+    return { status: response.status, data: response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.text(), cookie: response.headers.get('set-cookie')?.split(';')[0], headers: response.headers };
   }
   const signup = username => call('/auth/signup', { username, password: 'a test passphrase 123', name: '같은 이름', kind: 3 });
   return { db, call, signup };
@@ -24,7 +24,7 @@ test('username/password accounts use private sessions, survive login and reject 
   const first = await signup('friend_one');
   assert.equal(first.status, 200);
   assert.match(first.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Lax/);
-  assert.deepEqual(Object.keys(first.data.account).sort(), ['id', 'kind', 'name', 'username']);
+  assert.deepEqual(Object.keys(first.data.account).sort(), ['id', 'kind', 'name', 'outfit', 'username']);
   const stored = db.prepare('SELECT * FROM accounts').get();
   assert.notEqual(stored.password_hash, 'a test passphrase 123');
   assert.equal(stored.password_hash.length, 64);
@@ -89,4 +89,26 @@ test('shared lists have stable account ownership and a single persistent 25 minu
   const state = await call('/sync', { id: guest, name: '친구', kind: 3, x: 320, y: 270, seat: -1, location: 'oval', owner: a.data.account.id, account_id: b.data.account.id, job: { op: 'remove', id } }, a.cookie);
   assert.equal(state.data.g.find(p => p.self).account_id, a.data.account.id);
   assert.ok(db.prepare('SELECT id FROM tasks WHERE id=?').get(id));
+});
+
+test('Alo outfits sync to peers, persist per profile and reject invalid combinations', async t => {
+  const { call, signup } = fixture(t);
+  const { cookie } = await signup('alo_test');
+  const outfit = { cap: 'black', top: 'pink', skirt: 'navy' };
+  const profile = { name: '코디', kind: 4, outfit };
+  const player = { id: crypto.randomUUID(), ...profile, x: 320, y: 270, seat: -1, location: 'alo' };
+  await call('/auth/profile', profile, cookie);
+  assert.deepEqual((await call('/auth/me', undefined, cookie)).data.account.outfit, outfit);
+  assert.equal((await call('/sync', player, cookie)).status, 200);
+  const peer = { ...player, id: crypto.randomUUID(), outfit: { leggings: 'yellow' } };
+  const room = (await call('/sync', peer)).data;
+  assert.deepEqual(room.g.find(p => !p.self).outfit, outfit);
+  assert.equal(room.g.find(p => !p.self).location, 'alo');
+  assert.deepEqual(room.g.find(p => p.self).outfit, peer.outfit);
+  for (const invalid of [null, [], { shoes: 'pink' }, { top: 'red' }, { ...outfit, pants: 'black' }]) {
+    assert.equal((await call('/sync', { ...player, outfit: invalid })).status, 400);
+    assert.equal((await call('/auth/profile', { ...profile, outfit: invalid }, cookie)).status, 400);
+  }
+  assert.equal((await call('/sync', { ...player, activity: 'photo' })).status, 400);
+  assert.deepEqual((await call('/auth/profile', { ...profile, outfit: {} }, cookie)).data.account.outfit, {});
 });

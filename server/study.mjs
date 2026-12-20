@@ -7,7 +7,15 @@ const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).joi
 const unhex = text => Uint8Array.from(text.match(/../g) || [], pair => parseInt(pair, 16));
 const query = (DB, sql, ...args) => DB.prepare(sql).bind(...args);
 async function rows(DB, sql, ...args) { return (await DB.batch([query(DB, sql, ...args)]))[0].results; }
-const publicAccount = a => a ? { id: a.id, username: a.username, name: a.name, kind: a.kind } : null;
+// Equipment is a sparse item → color map. A player can wear only one bottom.
+export function validOutfit(outfit) {
+  if (!outfit || typeof outfit !== 'object' || Array.isArray(outfit)) return false;
+  const bottoms = ['leggings', 'pants', 'skirt'];
+  return bottoms.filter(key => Object.hasOwn(outfit, key)).length <= 1 &&
+    Object.entries(outfit).every(([item, color]) =>
+      ['cap', 'top', ...bottoms].includes(item) && ['black', 'navy', 'pink', 'yellow'].includes(color));
+}
+const publicAccount = a => a ? { id: a.id, username: a.username, name: a.name, kind: a.kind, outfit: JSON.parse(a.outfit) } : null;
 function rawSession(req) {
   const token = req.headers.get('cookie')?.split(';').map(s => s.trim()).find(s => s.startsWith('quadSession='))?.slice(12);
   return /^[a-f0-9]{64}$/.test(token || '') ? token : '';
@@ -16,7 +24,7 @@ async function digest(token) { return hex(new Uint8Array(await crypto.subtle.dig
 export async function currentAccount(req, DB) {
   const token = rawSession(req);
   if (!token) return null;
-  const found = await rows(DB, 'SELECT a.id,a.username,a.name,a.kind FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?', await digest(token), Date.now());
+  const found = await rows(DB, 'SELECT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?', await digest(token), Date.now());
   return found[0] || null;
 }
 function sessionCookie(value, age = SESSION_AGE) {
@@ -70,9 +78,9 @@ export async function studyBoard(DB, account) {
       COALESCE(a.name,t.name) AS name,COALESCE(a.kind,0) AS kind,a.username,
       CASE WHEN t.account_id=? THEN 1 ELSE 0 END AS mine
       FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || ''),
-    query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
+    query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
   ]);
-  return { account: publicAccount(account), tasks: result[2].results, members: result[3].results, t: now };
+  return { account: publicAccount(account), tasks: result[2].results, members: result[3].results.map(publicAccount), t: now };
 }
 export async function studyRoute(req, DB) {
   const path = new URL(req.url).pathname;
@@ -108,11 +116,12 @@ export async function studyRoute(req, DB) {
     let account = (await rows(DB, 'SELECT * FROM accounts WHERE username=?', username))[0];
     if (path === '/auth/signup') {
       if (account) return error('이미 사용 중인 아이디예요.', 409);
+      if (data.outfit !== undefined && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');
       const salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = hex(await hashPassword(password, salt));
       const accountId = crypto.randomUUID(), name = typeof data.name === 'string' ? data.name.trim().slice(0, 16) || username : username;
       const kind = Number.isInteger(data.kind) && data.kind >= 0 && data.kind <= 4 ? data.kind : 0;
-      await rows(DB, 'INSERT OR IGNORE INTO accounts(id,username,name,kind,password_salt,password_hash,created_at) VALUES(?,?,?,?,?,?,?)', accountId, username, name, kind, salt, hash, Date.now());
-      account = (await rows(DB, 'SELECT id,username,name,kind FROM accounts WHERE id=?', accountId))[0];
+      await rows(DB, 'INSERT OR IGNORE INTO accounts(id,username,name,kind,password_salt,password_hash,created_at,outfit) VALUES(?,?,?,?,?,?,?,?)', accountId, username, name, kind, salt, hash, Date.now(), JSON.stringify(data.outfit || {}));
+      account = (await rows(DB, 'SELECT id,username,name,kind,outfit FROM accounts WHERE id=?', accountId))[0];
       if (!account) return error('이미 사용 중인 아이디예요.', 409);
     } else {
       const hash = await hashPassword(password, account?.password_salt || '00000000000000000000000000000000');
@@ -130,7 +139,9 @@ export async function studyRoute(req, DB) {
   if (path === '/auth/profile') {
     if (typeof data.name !== 'string' || !data.name.trim() || !Number.isInteger(data.kind) || data.kind < 0 || data.kind > 4) return error('이름과 캐릭터를 확인해 주세요.');
     account.name = data.name.trim().slice(0, 16); account.kind = data.kind;
-    await rows(DB, 'UPDATE accounts SET name=?,kind=? WHERE id=?', account.name, account.kind, account.id);
+    if (data.outfit !== undefined && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');
+    if (data.outfit !== undefined) account.outfit = JSON.stringify(data.outfit);
+    await rows(DB, 'UPDATE accounts SET name=?,kind=?,outfit=? WHERE id=?', account.name, account.kind, account.outfit, account.id);
     return reply({ account: publicAccount(account) });
   }
   if (path !== '/study') return error('찾을 수 없어요.', 404);

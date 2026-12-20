@@ -21,6 +21,7 @@ const staticFiles = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/study.js', ['study.js', 'text/javascript; charset=utf-8']],
   ['/campus.js', ['campus.js', 'text/javascript; charset=utf-8']],
+  ['/alo.js', ['alo.js', 'text/javascript; charset=utf-8']],
   ['/cafe.js', ['cafe.js', 'text/javascript; charset=utf-8']],
   ['/campus-scenes.js', ['campus-scenes.js', 'text/javascript; charset=utf-8']],
   ['/campus-map.svg', ['campus-map.svg', 'image/svg+xml']],

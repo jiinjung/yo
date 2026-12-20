@@ -12,7 +12,8 @@ function makeCampusBackground(place) {
   c.translate(180, 120);
   seed = place === "oval" ? 918 : 1547;
   try {
-    if (place === "starbucks") campusStarbucks();
+    if (place === "alo") campusAlo();
+    else if (place === "starbucks") campusStarbucks();
     else {
       campusSky();
       if (place === "oval") campusOval();
@@ -772,7 +773,7 @@ function drawCafeSeatedGuest(p, x, y, t) {
   const bob = casual ? Math.round(Math.sin(t / 175)) : serious && Math.sin(t / 700) > 0.7 ? 1 : 0;
   at(x, y, () => {
     // The lifted body and forward feet distinguish sitting from standing beside a chair.
-    at(0, -5 + bob, () => sprite(kind, 0, false, true, false));
+    at(0, -5 + bob, () => sprite(kind, 0, false, true, false, p.outfit));
     for (const side of [-1, 1]) oval(side * 5, 1 + (casual && side === -inward ? bob : 0), 4, 2, color);
     if (serious) {
       box(-7, -12, 16, 9, "#fff3cb", "#80664d");
@@ -791,7 +792,7 @@ function drawCafeSeatedGuest(p, x, y, t) {
       r(-inward * 13 - 1, handY + 2, 3, 10, color);
       oval(-inward * 14, handY, 3, 3, color);
       // Laughing mouth and light motion marks accompany an enthusiastic raised hand.
-      oval(kind === 2 ? -1 : 0, characterFaceY(kind) - 5 + bob, 3, 2, "#82404c", dark);
+      oval(kind === 2 ? -1 : 0, characterFaceY(kind) - outfitLift(kind, p.outfit) - 5 + bob, 3, 2, "#82404c", dark);
       r(-inward * 20, handY - 5, 2, 4, "#ffec9e");
       r(-inward * 24, handY, 3, 1, "#ffec9e");
     }

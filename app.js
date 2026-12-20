@@ -443,7 +443,7 @@ function appearanceOf(p) {
   return uid === "22222222-2" ? 5 : uid === "11111111-1" ? 6 : p.kind;
 }
 function characterName(p) { return ["푸린", "치코리타", "꼬부기", "뮤", "메타몽", "이브이", "오박사"][appearanceOf(p)]; }
-function characterLabelHeight() { return 40; }
+function characterLabelHeight(p) { return 40 + (p.outfit?.cap ? 6 : 0); }
 function pixelShape(points, color) {
   // Scan each row rather than smoothing polygon edges on the pixel canvas.
   const top = Math.min(...points.map(p => p[1])), bottom = Math.max(...points.map(p => p[1]));
@@ -671,7 +671,11 @@ function spriteSize(k) {
   }
   return spriteSizes.get(k);
 }
-function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true) {
+function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true, outfit) {
+  if (outfit && k < 5 && Object.keys(outfit).length) {
+    drawDressedSprite(k, Math.round(b), sleep, hideFeet, outfit);
+    return;
+  }
   b = Math.round(b);
   const size = spriteSize(k), key = [k, b, sleep, hideFeet, holdingProps].join(":");
   if (!scaledSpriteFrames.has(key)) {
@@ -875,6 +879,7 @@ let id =
     seat: -1,
     location: "main",
     cafeItem: "",
+    outfit: {},
     kind: 0,
     name: "푸린" + (10 + Math.floor(Math.random() * 90)),
   },
@@ -901,12 +906,12 @@ function toast(t) {
   clearTimeout(timer);
   timer = setTimeout(() => (hint.hidden = true), 2800);
 }
-function icon(el, k) {
+function icon(el, k, outfit) {
   let old = c;
   c = el.getContext("2d");
   c.clearRect(0, 0, 36, 36);
   const size = spriteSize(k);
-  at(18 - size.left - size.width / 2, 33, () => sprite(k));
+  at(18 - size.left - size.width / 2, outfit?.cap ? 34 : 33, () => sprite(k, 0, false, false, true, outfit));
   c = old;
 }
 c = tree.getContext("2d");
@@ -919,7 +924,7 @@ for (let j = 0; j < 17; j++) {
 }
 c = world.getContext("2d");
 function profileView() {
-  icon(face, me.kind);
+  icon(face, me.kind, me.outfit);
   who.textContent = me.name;
 }
 profileView();
@@ -1058,12 +1063,12 @@ function showActions(bed = -1) {
     b.hidden = bed >= 10 ? !["sleep", "work", "reels"].includes(b.dataset.mode) : !actionAtPlace(b.dataset.mode);
   act.showModal();
 }
-function workout(kind, mode, t) {
+function workout(kind, mode, t, outfit) {
   const lower = mode === "lower",
     phase = t / (workoutDuration[mode] || workoutDuration.upper),
     amount = (1 - Math.cos(phase * Math.PI * 2)) / 2;
   const skin = characterColors[kind];
-  const body = (hideFeet = false) => sprite(kind, 0, false, hideFeet, false);
+  const body = (hideFeet = false) => sprite(kind, 0, false, hideFeet, false, outfit);
   function limb(x0, y0, x1, y1) {
     let n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
     for (let size of [2, 1])
@@ -1124,7 +1129,7 @@ function gymPreview(t) {
     at(28, 47, () => {
       if (mode === "pullup") c.scale(0.6, 0.6);
       if (mode === "pullup") pullupRig(0, 0);
-      workout(me.kind, mode, t);
+      workout(me.kind, mode, t, me.outfit);
     });
   }
   c = old;
@@ -1416,9 +1421,11 @@ function go(x, y, forced = -1, mode = "") {
     doAction("gym");
     return;
   }
-  if (!mode && forced < 0 && sceneOf(me) !== "main" && campusHit(x, y)) {
-    showPlaceMenu();
-    return;
+  if (!mode && forced < 0 && sceneOf(me) !== "main") {
+    if (sceneOf(me) === "alo") {
+      const display = aloDisplayAt(x, y);
+      if (display) { showFitting(...display); return; }
+    } else if (campusHit(x, y)) { showPlaceMenu(); return; }
   }
   if (!mode && forced < 0 && sceneOf(me) === "main") {
     const cat = catPositions.findIndex(([a, b]) => dist(x, y, a, b - 10) < 15);
@@ -1574,7 +1581,12 @@ function drawWorldText(background, labels, now) {
     ctx.fillStyle = color;
     ctx.fillText(text, Math.round((ox + x) * scale), Math.round((oy + y) * sy));
   }
-  const occupied = [];
+  // People often line up on the same small fitting-room rug. Keep name tags off their hats.
+  const occupied = sceneOf(me) === "alo" ? labels.map(([x,y,p]) => {
+    const center = Math.round((ox+x)*scale), feet = Math.round((oy+y+characterLabelHeight(p))*sy);
+    return { left: center - 14*scale, right: center + 14*scale,
+      top: feet - (p.outfit?.cap ? 34 : 30)*sy, bottom: feet + 2*sy };
+  }).sort((a,b) => b.top - a.top) : [];
   const font = innerWidth < 600 ? 14 : 16, lineHeight = font + 5;
   ctx.textBaseline = "middle";
   for (const bubble of bubbles) {
@@ -1618,7 +1630,7 @@ function drawWorldText(background, labels, now) {
 function resize() {
   let ratio = innerWidth / innerHeight;
   world.width =
-    ratio < 1 ? Math.round(410 * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
+    ratio < 1 ? Math.round((me.location === "alo" ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
   world.height = Math.round(world.width / ratio);
   world.style.width = innerWidth + "px";
   world.style.height = innerHeight + "px";
@@ -1747,7 +1759,7 @@ function frame(t) {
       }
       if (p.seat >= 15 && p.seat <= 16) {
         let elapsed = Math.max(0, t - (p.startedAt || 0));
-        at(x, y, () => workout(appearanceOf(p), p.activity, elapsed));
+        at(x, y, () => workout(appearanceOf(p), p.activity, elapsed, p.outfit));
         if (p === me) {
           let reps = Math.floor(elapsed / (workoutDuration[p.activity] || workoutDuration.upper));
           box(x - 13, y + 4, 27, 10, "#214640");
@@ -1758,7 +1770,7 @@ function frame(t) {
           bodyHeight + (p.activity === "pullup" ? 35 : p.activity === "lower" ? 12 : 0)), p]);
         continue;
       }
-      at(x, y - Math.abs(b), () => sprite(appearanceOf(p), b, sleeping, false, !p.activity));
+      at(x, y - Math.abs(b), () => sprite(appearanceOf(p), b, sleeping, false, !p.activity, p.outfit));
       if (bed) {
         r(x - 13, y - 6, 27, 16, "#fff4cf");
         r(x - 13, y + 6, 27, 3, "#f2cf92");

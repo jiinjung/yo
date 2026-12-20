@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1588 1254" role="img" aria-labelledby="title desc">
-<title id="title">A little walk around campus</title><desc id="desc">An original illustrated campus map. The Oval and palm-lined drive sit above Main Quad, the gym is to the right, and Coupa Cafe is below and to the right. Lake Lagunita is in the lower left.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -262 1588 1400" preserveAspectRatio="none" role="img" aria-labelledby="title desc">
+<title id="title">A little walk around campus</title><desc id="desc">An original illustrated campus map. Alo at Stanford Shopping Center is at the north end of Palm Drive. The Oval and palm-lined drive sit above Main Quad, the gym is to the right, and Coupa Cafe is below and to the right. Lake Lagunita is in the lower left.</desc>
 <defs>
   <pattern id="grass" patternUnits="userSpaceOnUse" width="90" height="80"><path d="m16 48 3-7 3 7m51-28 3-6 3 6" fill="none" stroke="#90aa74" stroke-width="2.8" stroke-linecap="round" opacity=".35"/><circle cx="54" cy="67" r="1.8" fill="#91aa74" opacity=".4"/></pattern>
   <pattern id="pavers" patternUnits="userSpaceOnUse" width="20" height="20"><path d="M20 0H0V20" fill="none" stroke="#d2bd96" stroke-width="1.4"/></pattern>
@@ -13,7 +13,31 @@
   <g id="lamp"><ellipse cy="12" rx="10" ry="4" fill="#75684b" opacity=".12"/><path d="M0 12V-23" stroke="#52665b" stroke-width="4"/><path d="m-6-23 2-13h8l2 13z" fill="#ffefad" stroke="#52665b" stroke-width="3"/><path d="M-7-37H7" stroke="#52665b" stroke-width="3"/></g>
 </defs>
 <!-- Warm paper, lawns and the winding campus edge. -->
-<rect width="1588" height="1254" fill="#b6c990"/>
+<rect y="-262" width="1588" height="1516" fill="#b6c990"/>
+<rect y="-262" width="1588" height="262" fill="url(#grass)"/>
+<!-- The shopping center opens directly onto the palm walk. -->
+<g stroke-linejoin="round">
+  <path d="M-40 -122H242Q345 -122 335 -35M892 -286Q1092 -210 1190 -50L1375 -40Q1450 -158 1630 -158" fill="none" stroke="#e5d8b6" stroke-width="57"/>
+  <path d="M-40 -122H242Q345 -122 335 -35M892 -286Q1092 -210 1190 -50L1375 -40Q1450 -158 1630 -158" fill="none" stroke="#a9ac94" stroke-width="43"/>
+  <path d="M-40 -122H242Q345 -122 335 -35M892 -286Q1092 -210 1190 -50L1375 -40Q1450 -158 1630 -158" fill="none" stroke="#e3dec5" stroke-dasharray="15 13" stroke-width="4"/>
+  <rect x="389" y="-193" width="508" height="166" rx="24" fill="#efe0bc" stroke="#bba784" stroke-width="4"/>
+  <rect x="389" y="-193" width="508" height="166" rx="24" fill="url(#pavers)"/>
+  <g id="aloWing" stroke="#745c4d" stroke-width="4">
+    <rect x="392" y="-186" width="172" height="103" fill="#f6e2bc"/>
+    <path d="M380 -141L400 -205H554L569 -141Z" fill="#c77e57"/>
+    <path d="M380 -141L400 -205H554L569 -141Z" fill="url(#roofTiles)"/>
+    <path d="M407 -83v-29q0 -35 36 0v29M460 -83v-29q0 -35 36 0v29M513 -83v-29q0 -35 36 0v29" fill="#8daaa1"/>
+    <path d="M418 -110v18m53 -18v18m53 -18v18" stroke="#eceaca"/>
+  </g>
+  <use href="#aloWing" transform="translate(331 0)"/>
+  <rect x="540" y="-215" width="206" height="145" fill="#ffeecf" stroke="#665448" stroke-width="5"/>
+  <path d="M533 -200H753M533 -207H753" stroke="#947357" stroke-width="6"/>
+  <path d="M424 -54H577M711 -54H867" stroke="#809756" stroke-width="19" stroke-linecap="round"/>
+  <use href="#palm" x="426" y="-53"/><use href="#palm" x="549" y="-53"/><use href="#palm" x="736" y="-53"/><use href="#palm" x="860" y="-53"/>
+  <use href="#tree" x="80" y="-202"/><use href="#tree" x="190" y="-192"/><use href="#tree" x="289" y="-176"/><use href="#tree" x="355" y="-201"/>
+  <use href="#tree" x="48" y="-27"/><use href="#tree" x="103" y="-39"/><use href="#tree" x="217" y="-41"/><use href="#tree" x="987" y="-50"/>
+  <use href="#tree" x="951" y="-110"/><use href="#tree" x="1266" y="-168"/><use href="#tree" x="1312" y="-203"/><use href="#tree" x="1510" y="-25"/>
+</g>
 <path d="M0 0H1588V1254H0Z" fill="url(#grass)"/>
 <path d="M1108 0Q1080 180 1240 254T1588 355V0Z" fill="#a3bd82"/>
 <path d="M0 795Q156 748 335 899T465 1254H0Z" fill="#a6ba7c"/>
@@ -725,6 +749,6 @@
 <text x="1400" y="1004" font-size="14" letter-spacing="1.5">CAMPUS HOMES</text>
 </g>
 <!-- A tiny north marker and hand-drawn corner flourishes. -->
-<g transform="translate(1492 1134)" fill="#647454" stroke="#647454" stroke-linejoin="round"><path d="m0-43 14 43-14-10-14 10Z" fill="#f8edce" stroke-width="3"/><path d="M0-43V-10L14 0Z" stroke="none"/><text x="0" y="27" text-anchor="middle" font-family="Trebuchet MS, Arial, sans-serif" font-size="17" font-weight="700" stroke="none">N</text></g>
-<path d="M14 34V14h20M1554 14h20v20M1574 1220v20h-20M34 1240H14v-20" fill="none" stroke="#829568" stroke-width="3" opacity=".65"/>
+<g transform="translate(1492 1062)" fill="#647454" stroke="#647454" stroke-linejoin="round"><path d="m0-43 14 43-14-10-14 10Z" fill="#f8edce" stroke-width="3"/><path d="M0-43V-10L14 0Z" stroke="none"/><text x="0" y="27" text-anchor="middle" font-family="Trebuchet MS, Arial, sans-serif" font-size="17" font-weight="700" stroke="none">N</text></g>
+<path d="M14 -228V-248h20M1554 -248h20v20M1574 1104v20h-20M34 1124H14v-20" fill="none" stroke="#829568" stroke-width="3" opacity=".65"/>
 </svg>
