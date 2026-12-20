@@ -67,7 +67,7 @@ test('late background requests cannot undo a return, departure or scene change',
 test('Mew and Ditto stay selected across scenes and are visible to peers', async (t) => {
   const { visit, db } = fixture(t);
   const mew = crypto.randomUUID(), ditto = crypto.randomUUID();
-  for (const location of ['main', 'oval', 'coupa']) {
+  for (const location of ['main', 'oval', 'coupa', 'starbucks']) {
     await visit(mew, { kind: 3, location });
     const { response, state } = await visit(ditto, { kind: 4, location });
     assert.equal(response.status, 200);
@@ -142,7 +142,7 @@ test('both cat feeds and all three gym exercises reach another client', async (t
 test('friends can see reels activity in every campus scene', async (t) => {
   const { visit } = fixture(t);
   const a = crypto.randomUUID(), b = crypto.randomUUID();
-  for (const location of ['main', 'oval', 'coupa']) {
+  for (const location of ['main', 'oval', 'coupa', 'starbucks']) {
     const updated = await visit(a, { location, activity: 'reels' });
     assert.equal(updated.response.status, 200);
     const peer = (await visit(b)).state.g.find((p) => !p.self);
@@ -167,6 +167,40 @@ test('both peers see every Coupa menu choice and old clients default to no item'
   }
   const legacy = await visit(a, { location: 'coupa', activity: 'coffee' });
   assert.equal(legacy.self.cafeItem, '');
+});
+
+test('Starbucks orders and meetings sync independently of Coupa, including competing seats', async t => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID(), d = crypto.randomUUID();
+  const shop = { location: 'starbucks', seat: 30 };
+  await visit(d, { location: 'coupa', seat: 20, activity: 'meetingCasual', cafeItem: 'taco' });
+  for (const cafeItem of ['americano', 'latte', 'mocha', 'cookie', 'croissant', 'refresher']) {
+    await visit(a, { location: 'starbucks', cafeItem, activity: 'coffee' });
+    const { state } = await visit(b, shop);
+    const peer = state.g.find(p => !p.self && p.location === 'starbucks');
+    assert.equal(peer.cafeItem, cafeItem);
+    assert.equal(peer.activity, 'coffee');
+    assert.equal(state.g.find(p => p.location === 'coupa').seat, 20);
+  }
+  await visit(b, { leave: true });
+  for (let seat = 30; seat <= 37; seat++) {
+    for (const activity of ['sit', 'meetingSerious', 'meetingCasual']) {
+      const order = { ...shop, seat, activity, cafeItem: 'refresher' };
+      assert.equal((await visit(a, order)).self.seat, seat);
+      const second = await visit(b, order);
+      assert.equal(second.self.seat, null);
+      assert.equal(second.self.activity, '');
+      const peer = second.state.g.find(p => !p.self && p.location === 'starbucks');
+      assert.equal(peer.activity, activity);
+      assert.equal(peer.cafeItem, 'refresher');
+    }
+  }
+  for (const fields of [{...shop, cafeItem:'arepa'}, {...shop, cafeItem:'taco'}, {location:'coupa', cafeItem:'cookie'}, {...shop, activity:'photo'}])
+    assert.equal((await visit(b, fields)).response.status, 400);
+  assert.equal((await visit(b, { ...shop, seat: 21, activity: 'sit' })).self.seat, null);
+  assert.equal((await visit(b, { location: 'coupa', seat: 30, activity: 'sit' })).self.seat, null);
+  await visit(a, { location: 'oval' });
+  assert.equal((await visit(b, { ...shop, seat: 37, activity: 'sit' })).self.seat, 37);
 });
 
 test('all Coupa chairs support sitting and both meeting modes while sharing a table', async (t) => {
@@ -365,7 +399,7 @@ test('silent TCP connections expire while HTTP and HTTPS remain usable', { timeo
 test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
   const databasePath = join(root, '.local/palm-quad.sqlite');
-  const assets = ['index.html', 'style.css', 'app.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.png'];
+  const assets = ['index.html', 'style.css', 'app.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
   for (const file of assets) await writeFile(join(root, file), 'fixture:' + file);
   await mkdir(join(root, '.git'));
   await writeFile(join(root, '.git/config'), 'private git config');
@@ -379,6 +413,7 @@ test('local HTTP server shares presence, persists tasks/chat, and only serves al
   for (const file of assets) {
     const response = await fetch(running.url + '/' + file);
     assert.equal(response.status, 200);
+    if (file === 'campus-map.svg') assert.equal(response.headers.get('content-type'), 'image/svg+xml');
     if (file === 'campus-map.png') assert.equal(response.headers.get('content-type'), 'image/png');
     assert.equal(await response.text(), 'fixture:' + file);
   }
@@ -469,7 +504,7 @@ test('campus bots walk every place, act, and speak in character', async (t) => {
   const seenActions = new Set();
   const seenLines = new Set();
   const deadline = Date.now() + 12000;
-  while (Date.now() < deadline && (seenPlaces.size < 4 || seenActions.size < 3 || seenLines.size < 2)) {
+  while (Date.now() < deadline && (seenPlaces.size < 5 || seenActions.size < 3 || seenLines.size < 2)) {
     const state = await (await httpPost(running.url, { id: visitor, name: '관찰자', kind: 0, x: 320, y: 276, seat: -1, location: 'main' })).json();
     for (const guest of state.g.filter((person) => person.name === '지나가던 교수님' || person.name === '지나가던 대학원생')) {
       const x = guest.x, y = guest.y;
@@ -483,7 +518,7 @@ test('campus bots walk every place, act, and speak in character', async (t) => {
     }
     await new Promise((resolve) => setTimeout(resolve, 80));
   }
-  assert.deepEqual([...seenPlaces].sort(), ['coupa', 'gym', 'main', 'oval']);
+  assert.deepEqual([...seenPlaces].sort(), ['coupa', 'gym', 'main', 'oval', 'starbucks']);
   assert.ok(seenActions.size >= 3, 'bots should perform campus actions');
   assert.ok([...seenLines].some((line) => line.startsWith('지나가던 교수님:')));
   assert.ok([...seenLines].some((line) => line.startsWith('지나가던 대학원생:')));

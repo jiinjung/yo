@@ -18,7 +18,8 @@ export default {async fetch(req,{DB}){
  const {id:token,name,kind,x,y,seat,msg,leave}=data
  if(typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)||typeof name!=='string'||(msg!=null&&typeof msg!=='string')||![kind,x,y,seat].every(Number.isInteger)||kind<0||kind>4||x<0||x>640||y<100||y>355)return bad()
  const location=data.location===undefined?'main':data.location
- const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:['','coffee','reels','sit','meetingSerious','meetingCasual']}
+ const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
+ const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:cafeActivities,starbucks:cafeActivities}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
@@ -26,11 +27,17 @@ export default {async fetch(req,{DB}){
  const seq=data.seq===undefined?null:data.seq;
  if(seq!==null&&(!Number.isSafeInteger(seq)||seq<0))return bad();
  const requestedCafeItem=data.cafeItem===undefined?'':data.cafeItem
- if(typeof requestedCafeItem!=='string'||!['','americano','latte','mocha','arepa','taco'].includes(requestedCafeItem))return bad()
- const cafeItem=location==='coupa'?requestedCafeItem:''
- const assignedSeat=away?null:location==='main'&&seat>=0&&seat<=16||location==='coupa'&&seat>=20&&seat<=27?seat:null
+ // Seat IDs are unique across the room, including different cafés.
+ const isCafe=allowed[location]===cafeActivities
+ const firstSeat=location==='starbucks'?30:20
+ const coffee=['','americano','latte','mocha']
+ const extras=location==='starbucks'?['cookie','croissant','refresher']:['arepa','taco']
+ if(typeof requestedCafeItem!=='string'||![...coffee,...extras].includes(requestedCafeItem))return bad()
+ const cafeItem=isCafe?requestedCafeItem:''
+ const validSeat=location==='main'?seat>=0&&seat<=16:isCafe&&seat>=firstSeat&&seat<firstSeat+8
+ const assignedSeat=!away&&validSeat?seat:null
  const seatedCafeActivities=['sit','meetingSerious','meetingCasual']
- const activity=away?'':location==='coupa'?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
+ const activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
   assignedSeat>=15?(['upper','lower','pullup'].includes(requestedActivity)?requestedActivity:'gym'):
   assignedSeat!==null&&assignedSeat<10&&requestedActivity==='study'?'study':
   assignedSeat===14?'play':requestedActivity==='reels'?'reels':

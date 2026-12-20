@@ -44,6 +44,12 @@ function at(x, y, f, s = 1) {
   f();
   c.restore();
 }
+// Store sign positions with the cached scene. Lettering is rendered at display resolution.
+const sceneSigns = new WeakMap();
+function sign(x, y, text, color, size, weight = 800) {
+  if (!sceneSigns.has(c.canvas)) sceneSigns.set(c.canvas, []);
+  sceneSigns.get(c.canvas).push({ x, y, text, color, size, weight });
+}
 function label(x, y, t, k, size = 7) {
   c.fillStyle = k;
   c.textAlign = "center";
@@ -385,7 +391,7 @@ box(538, 141, 93, 58, "#fac582");
 r(540, 147, 89, 10, "#c8824a");
 roof(546, 134, 77, 7);
 box(562, 147, 45, 17, "#a43638");
-label(584, 160, "GYM", white, 12);
+sign(584, 160, "GYM", white, 12);
 for (let a of [544, 606]) {
   box(a, 168, 19, 22, "#447589");
   r(a + 2, 170, 15, 6, "#96d4db");
@@ -1402,7 +1408,7 @@ function go(x, y, forced = -1, mode = "") {
       return;
     }
   }
-  if (!mode && forced < 0 && sceneOf(me) === "coupa") {
+  if (!mode && forced < 0 && isCafe(sceneOf(me))) {
     const seat = cafeSeatAt(x, y);
     if (seat >= 20) { showCafeMeetings(seat); return; }
   }
@@ -1454,8 +1460,8 @@ function go(x, y, forced = -1, mode = "") {
       showActions(bed);
       return;
     }
-    if (sceneOf(me) === "coupa" && cafeSeats.some((seat) => seat.id === goal)) {
-      const seat = cafeSeats.find((seat) => seat.id === goal);
+    if (isCafe(sceneOf(me)) && currentShop().seats.some((seat) => seat.id === goal)) {
+      const seat = currentShop().seats.find((seat) => seat.id === goal);
       [x, y] = [seat.x, seat.y];
     } else if (goal >= 15 && goal <= 16) {
       [x, y] = gymSpots[goal - 15];
@@ -1543,6 +1549,72 @@ function leaveSeat() {
   me.seat = -1;
 }
 let scale, ox, oy;
+const textLayer = $("worldText"), lettering = textLayer.getContext("2d");
+let lastTextFrame = "";
+// Use CSS pixels for readable bubbles, independent of the pixel-art camera zoom.
+function drawWorldText(background, labels, now) {
+  const bubbles = [];
+  for (const [x, y, p] of labels) {
+    if (x + ox < -12 || x + ox > world.width + 12) continue;
+    const chat = Boolean(p.said && p.until > now && !p.away);
+    const focus = typeof focusFor === "function" && focusFor(p);
+    const text = chat ? p.said : p.name + (p.away ? " · 다른 탭에 가 있는 중이에요" : "")
+      + (focus ? " · 🍅 " + clockText(timeLeft(focus)) : "");
+    bubbles.push({ x, y, chat, text });
+  }
+  const key = JSON.stringify([sceneOf(me), ox, oy, bubbles]);
+  if (lastTextFrame === key) return;
+  lastTextFrame = key;
+  const ctx = lettering, sy = innerHeight / world.height;
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  for (const { x, y, text, color, size, weight } of sceneSigns.get(background) || []) {
+    ctx.font = weight + " " + Math.round(size * sy) + "px system-ui, sans-serif";
+    ctx.fillStyle = color;
+    ctx.fillText(text, Math.round((ox + x) * scale), Math.round((oy + y) * sy));
+  }
+  const occupied = [];
+  const font = innerWidth < 600 ? 14 : 16, lineHeight = font + 5;
+  ctx.textBaseline = "middle";
+  for (const bubble of bubbles) {
+    const { x, y, text, chat } = bubble;
+    const pin = Math.round((ox + x) * scale);
+    ctx.font = "700 " + font + 'px system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const lines = [""];
+    const limit = Math.min(280, innerWidth * 0.73);
+    if (ctx.measureText(text).width <= limit) lines[0] = text;
+    else for (const char of text) {
+      if (ctx.measureText(lines.at(-1) + char).width > limit) lines.push("");
+      lines[lines.length - 1] += char;
+    }
+    const width = Math.ceil(Math.max(...lines.map(line => ctx.measureText(line).width))) + 20;
+    const height = lines.length * lineHeight + 8;
+    const left = Math.max(3, Math.min(innerWidth - width - 3, Math.round(pin - width / 2)));
+    let top = Math.round((oy + y + 8) * sy) - height - 4;
+    for (const rect of occupied) {
+      if (left < rect.right && left + width > rect.left && top < rect.bottom && top + height > rect.top)
+        top = rect.top - height - 5;
+    }
+    top = Math.max(3, top);
+    occupied.push({ left, top, right: left + width, bottom: top + height });
+    occupied.sort((a, b) => b.top - a.top);
+    const tip = Math.min(left + width - 10, Math.max(left + 10, pin));
+    ctx.fillStyle = "#36242c";
+    ctx.fillRect(left + 3, top, width - 6, height);
+    ctx.fillRect(left, top + 3, width, height - 6);
+    ctx.fillRect(tip - 5, top + height, 10, 3);
+    ctx.fillRect(tip - 2, top + height + 3, 4, 3);
+    if (chat) {
+      ctx.fillStyle = "#fffbee";
+      ctx.fillRect(left + 4, top + 2, width - 8, height - 4);
+      ctx.fillRect(left + 2, top + 4, width - 4, height - 8);
+      ctx.fillRect(tip - 3, top + height - 2, 6, 3);
+    }
+    ctx.fillStyle = chat ? "#2e2026" : "#fffdf6";
+    lines.forEach((line, i) => ctx.fillText(line, Math.round(left + width / 2), top + 5 + (i + 0.5) * lineHeight));
+  }
+}
 function resize() {
   let ratio = innerWidth / innerHeight;
   world.width =
@@ -1551,6 +1623,11 @@ function resize() {
   world.style.width = innerWidth + "px";
   world.style.height = innerHeight + "px";
   scale = innerWidth / world.width;
+  const density = window.devicePixelRatio || 1;
+  textLayer.width = Math.round(innerWidth * density);
+  textLayer.height = Math.round(innerHeight * density);
+  lettering.setTransform(textLayer.width / innerWidth, 0, 0, textLayer.height / innerHeight, 0, 0);
+  lastTextFrame = "";
   c.imageSmoothingEnabled = false;
 }
 onresize = resize;
@@ -1632,8 +1709,9 @@ function frame(t) {
   oy = Math.round(world.height / 2 - 180);
   c.save();
   c.translate(ox, oy);
-  c.drawImage(sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me)), -180, -120);
-  if ((goal >= 15 && goal <= 16) || (sceneOf(me) === "coupa" && goal >= 20)) {
+  const background = sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me));
+  c.drawImage(background, -180, -120);
+  if ((goal >= 15 && goal <= 16) || (isCafe(sceneOf(me)) && goal >= 20)) {
     for (let i = 0; i < route.length; i += 3) {
       let [x, y] = route[i];
       e(x, y, 2, 2, "#873e32");
@@ -1698,36 +1776,12 @@ function frame(t) {
       else if (p.activity === "reels" || p.activity === "work")
         gadget(p.activity, x + (p.activity === "reels" ? 7 : 0), y + (bed ? 5 : 0), t);
       else if (p.activity === "photo") drawCampusGadget(p.activity, x, y, t);
-      else if (sceneOf(p) === "coupa" && (p.cafeItem || p.activity === "coffee")) drawCampusGadget("coffee", x, y, t, p.cafeItem || "americano");
+      else if (isCafe(sceneOf(p)) && (p.cafeItem || p.activity === "coffee")) drawCampusGadget("coffee", x, y, t, p.cafeItem || "americano");
       else if (!bed && p.seat >= 0) book(x, y - 5);
       labels.push([x, y - characterLabelHeight(p), p]);
     }
   c.restore();
-  for (let [x, y, p] of labels) {
-    let txt = (p.away ? p.name + " · 다른 탭에 가 있는 중이에요" : p.name) + (typeof focusLabel === "function" && focusFor(p) ? " · 🍅 " + clockText(timeLeft(focusFor(p))) : ""),
-      chat = p.said && p.until > t && !p.away;
-    if (chat) txt = p.said;
-    let z = Math.min(2, Math.max(1, scale / 1.8)),
-      font = Math.max(8, Math.round(14 / scale)),
-      lines = [""];
-    c.font = "bold " + font + "px sans-serif";
-    for (let ch of txt) {
-      if (c.measureText(lines.at(-1) + ch).width > Math.min(128, world.width * 0.7)) lines.push("");
-      lines[lines.length - 1] += ch;
-    }
-    let w = Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + 10,
-      h = lines.length * (font + 2) + 3,
-      X = Math.min(world.width - w - 1, Math.max(1, Math.round(ox + x - w / 2))),
-      Y = oy + y - h + 9;
-    let k = chat ? white : "#49303a";
-    box(X, Y, w, h, k);
-    r(X + 2, Y, w - 4, h, k);
-    r(ox + x - 2, Y + h, 5, 2, k);
-    r(ox + x - 1, Y + h + 2, 3, 1, k);
-    c.fillStyle = chat ? dark : white;
-    c.textAlign = "center";
-    lines.forEach((l, i) => c.fillText(l, X + w / 2, Y + font + 1 + i * (font + 2)));
-  }
+  drawWorldText(background, labels, t);
   requestAnimationFrame(frame);
 }
 // 다른 사람, 채팅, 할 일을 서버와 맞춥니다.

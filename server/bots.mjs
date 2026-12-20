@@ -9,9 +9,12 @@ const WALLS = [
   ...[[148, 188], [215, 188], [148, 250], [215, 250]].map(([x, y]) => [x - 25, y - 19, x + 25, y + 2]),
   ...[202, 267].flatMap((y) => [427, 490].map((x) => [x - 18, y - 42, x + 18, y + 1])),
 ];
-const COUPA_BLOCKS = [[180, 128, 460, 183], [83, 128, 169, 180], [472, 128, 558, 180], [95, 233, 133, 256], [507, 233, 545, 256], [146, 298, 184, 321], [456, 298, 494, 321]];
-const PLACES = ['main', 'gym', 'oval', 'coupa'];
-const CAFE_ITEMS = ['americano', 'latte', 'mocha', 'arepa', 'taco'];
+const CAFE_BLOCKS = [[180, 128, 460, 183], [83, 128, 169, 180], [472, 128, 558, 180], [95, 233, 133, 256], [507, 233, 545, 256], [146, 298, 184, 321], [456, 298, 494, 321]];
+const PLACES = ['main', 'gym', 'oval', 'coupa', 'starbucks'];
+const CAFE_ITEMS = {
+  coupa: ['americano', 'latte', 'mocha', 'arepa', 'taco'],
+  starbucks: ['americano', 'latte', 'mocha', 'cookie', 'croissant', 'refresher'],
+};
 
 const BOTS = [
   {
@@ -23,6 +26,7 @@ const BOTS = [
       main: ['오늘은 논문 초고를 좀 볼까.', '세미나 자료는 여기서 읽지.', '루나도 쿠니도 밥은 먹었나.', '좋은 질문은 결과보다 오래 남지.', '데이터는 다시 보는 사람이 이긴다네.', '오늘은 리뷰어 코멘트부터 보지.', '캠퍼스가 조용하니 생각이 잘 나는군.', '학생들 발표 순서를 다시 짜 볼까.', '파일명이 최종_진짜최종_이번엔진짜.pptx더군.', '줌에서 나만 말하고 있었나.', '출석보다 질문이 더 반갑네.', '그 과제는 제출 버튼까지 눌러야 제출이지.'],
       gym: ['연구만큼 몸도 챙겨야지.', '잠깐 어깨를 풀고 가겠네.', '학회 전에 체력도 논문이지.', '오래 앉았더니 목이 굳었군.', '한 세트만 하고 다시 읽겠네.', '운동복 입고 오피스아워 하면 안 되겠지.', '오늘은 논문보다 계단이 더 힘드네.'],
       oval: ['Oval은 사진 남기기 좋은 날이군.', '학생들도 가끔은 햇빛을 봐야지.', '바람 쐬면 막힌 문장이 풀리지.', '오늘은 여기까지 걸어온 보람이 있군.', '잠깐 서서 하늘을 보는 것도 연구라네.', '여기서 와이파이 잡히면 메일 확인하지.', '사진보다 그림자가 더 잘 나왔군.'],
+      starbucks: ['북스토어 신간은 다 봤나?', '오늘은 커피 대신 리프레셔로 하지.', '크로아상 하나 나눠 먹겠나?'],
       coupa: ['아메리카노 하나 하지.', '오피스아워는 여기서 이어가지.', '커피가 식기 전에 질문을 받지.', '오늘은 미팅을 짧게 가져가세.', '여기 자리 괜찮으면 같이 보지.', '라떼는 학생들 거고 나는 아메리카노지.', '영수증은 연구비로 안 되지?'],
     },
     actLines: {
@@ -54,6 +58,7 @@ const BOTS = [
       main: ['마감이 내일인데 아직 서론이야...', '랩 가기 전에 과제만 보고 갈게.', '루나 밥은 내가 줄게.', '참고문헌 정리하다 하루가 갔네.', '오늘은 진짜 결과 그림만 뽑을게.', '코드가 어제는 됐는데 오늘은 왜 이러지.', '세미나 질문 받을까 봐 미리 읽어 둘게.', '커피 없으면 이 표는 못 끝내.', '제출 11시 59분까지가 오늘이야.', '팀플인데 나만 파일 올리고 있네.', '교수님 메일 왔는데 제목만 봐도 숨 막혀.', '오늘은 출석만 하고 도서관 가는 척할게.', '카톡 읽고 답장은 내일의 나에게.'],
       gym: ['논문 쓰다 허리 나가겠다.', '한 세트만 하고 다시 코딩.', '앉아만 있었더니 목이 굳었어.', '운동하고 가면 밤에 덜 졸리겠지.', '오늘은 하체만 하고 랩 갈게.', '헬스장 왔는데 노트북 생각이 나.', '운동은 출석이고 논문은 결석이야.'],
       oval: ['잠깐 바람 쐬고 다시 들어갈게.', '사진만 찍고 바로 랩.', '햇빛 보니까 눈이 좀 풀리네.', '여기서 오 분만 걷고 다시 쓸게.', '오늘 하늘 괜찮은데 바로 들어가야 해.', '산책이라고 해 놓고 결과는 안 나왔어.', '햇빛 충전하고 다시 밤샐게.'],
+      starbucks: ['책 사러 왔다가 쿠키만 샀어.', '리프레셔 마시고 다시 랩으로!', '크로아상 부스러기 키보드에 다 들어갔다…'],
       coupa: ['라떼 수혈하고 다시 코딩.', '교수님 아직 안 오셨지?', '여기 와이파이 되면 초고 고칠게.', '미팅 전에 슬라이드만 다시 볼게.', '오늘은 자리 나면 여기서 쓸래.', '아아 말고 라떼. 오늘은 버텨야 해.', '자리 맡기고 화장실 다녀와도 되지?'],
     },
     actLines: {
@@ -80,7 +85,7 @@ const BOTS = [
 
 function blocked(location, x, y) {
   if (x < 18 || x > 622 || y < 128 || y > 333) return true;
-  if (location === 'coupa') return COUPA_BLOCKS.some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom);
+  if (CAFE_ITEMS[location]) return CAFE_BLOCKS.some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom);
   if (location !== 'main') return false;
   return WALLS.some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom)
     || Math.hypot((x - 320) / 45, (y - 209) / 25) < 1
@@ -88,7 +93,7 @@ function blocked(location, x, y) {
 }
 
 function sceneOf(place) {
-  return place === 'oval' || place === 'coupa' ? place : 'main';
+  return place === 'gym' ? 'main' : place;
 }
 
 function pickLine(lines) {
@@ -164,12 +169,13 @@ export function startCampusBots({ db, publish, intervalMs = 450, actionMs = 8000
     } else if (action === 'photo') {
       bot.pendingAction = { action, seat: -1, x: 320, y: 244 };
     } else if (action === 'coffee') {
-      bot.cafeItem = CAFE_ITEMS[Math.floor(Math.random() * CAFE_ITEMS.length)];
+      bot.cafeItem = pickLine(CAFE_ITEMS[bot.place]);
       bot.pendingAction = { action, seat: -1, x: 320, y: 216, cafeItem: bot.cafeItem };
     } else if (action === 'sit' || action === 'meetingSerious' || action === 'meetingCasual') {
-      const seat = freeSeat(CAFE_SEATS.map((item) => item.id), bot.spec.id);
+      const offset = bot.place === 'starbucks' ? 10 : 0;
+      const seat = freeSeat(CAFE_SEATS.map((item) => item.id + offset), bot.spec.id);
       if (seat == null) return false;
-      const spot = CAFE_SEATS.find((item) => item.id === seat);
+      const spot = CAFE_SEATS.find((item) => item.id + offset === seat);
       bot.pendingAction = { action, seat, x: spot.x, y: spot.y };
     } else if (action === 'reels') {
       return beginStand(bot, 'reels');
@@ -257,7 +263,7 @@ export function startCampusBots({ db, publish, intervalMs = 450, actionMs = 8000
     bot.until = 0;
     if (nextLocation !== bot.location) {
       bot.location = nextLocation;
-      bot.x = bot.place === 'coupa' ? 300 : 250;
+      bot.x = CAFE_ITEMS[bot.place] ? 300 : 250;
       bot.y = 300;
     }
     bot.target = bot.place === 'gym' ? { x: 560, y: 250 } : { x: 280 + Math.random() * 80, y: 280 + Math.random() * 30 };
@@ -276,7 +282,7 @@ export function startCampusBots({ db, publish, intervalMs = 450, actionMs = 8000
         bot.until = 0;
         bot.seat = -1;
         bot.activity = '';
-        bot.cafeItem = bot.location === 'coupa' ? bot.cafeItem : '';
+        bot.cafeItem = CAFE_ITEMS[bot.location] ? bot.cafeItem : '';
         if (t >= bot.nextPlaceAt) goNextPlace(bot);
         else if (!beginAction(bot, chooseAction(bot))) bot.target = { x: 200 + Math.random() * 200, y: 250 + Math.random() * 50 };
       } else if (bot.target) {
@@ -295,7 +301,7 @@ export function startCampusBots({ db, publish, intervalMs = 450, actionMs = 8000
         seat: bot.seat,
         location: bot.location,
         activity: bot.activity,
-        cafeItem: bot.location === 'coupa' ? bot.cafeItem : '',
+        cafeItem: CAFE_ITEMS[bot.location] ? bot.cafeItem : '',
         msg,
       });
     }

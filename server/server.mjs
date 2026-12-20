@@ -23,6 +23,7 @@ const staticFiles = new Map([
   ['/campus.js', ['campus.js', 'text/javascript; charset=utf-8']],
   ['/cafe.js', ['cafe.js', 'text/javascript; charset=utf-8']],
   ['/campus-scenes.js', ['campus-scenes.js', 'text/javascript; charset=utf-8']],
+  ['/campus-map.svg', ['campus-map.svg', 'image/svg+xml']],
   ['/campus-map.png', ['campus-map.png', 'image/png']],
 ]);
 const OWNER_COOKIE = 'quadOwner';
@@ -202,7 +203,7 @@ export async function startServer({
       const pathname = new URL(req.url, 'http://localhost').pathname;
       isSync = pathname === '/sync' || pathname === '/study' || pathname.startsWith('/auth/');
       if (isSync) {
-        origin = allowedOrigin(req.headers.origin, server.address().port);
+        origin = allowedOrigin(req.headers.origin, req.socket.localPort);
         if (origin === null) {
           res.writeHead(403, { 'Cache-Control': 'no-store' });
           res.end('Forbidden');

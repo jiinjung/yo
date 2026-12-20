@@ -4,9 +4,10 @@ const campusPlaces = {
   gym: { name: "Gym", scene: "main", x: 560, y: 220, description: "ACSR 운동관이에요. 상체 조지기, 하체 조지기, 턱걸이 조지기 중에서 골라 함께 운동해요." },
   oval: { name: "Oval", scene: "oval", x: 320, y: 272, description: "나무로 둘러싸인 잔디 광장이에요. 친구들과 기념사진을 찍고 사진을 저장해 보세요." },
   coupa: { name: "Coupa", scene: "coupa", x: 320, y: 272, description: "음료와 간식을 주문하고 테이블에 앉아 미팅해요. 진지하게 얘기해도, 편하게 수다 떨어도 좋아요." },
+  starbucks: { name: "Starbucks", scene: "starbucks", x: 320, y: 274, description: "스탠포드 북스토어 옆 카페예요. 시원한 리프레셔와 크로아상을 주문하고 친구와 미팅해요." },
 };
 let selectedPlace = "main", campusSyncReady = false, campusMapJSON = "", currentPlaceLabel = "", sceneFriendsJSON = "";
-function sceneOf(p) { return ["oval", "coupa"].includes(p.location) ? p.location : "main"; }
+function sceneOf(p) { return p.location === "oval" || isCafe(p.location) ? p.location : "main"; }
 function sameScene(p) { return sceneOf(p) === sceneOf(me); }
 function locationOf(p) {
   const scene = sceneOf(p);
@@ -16,19 +17,20 @@ function locationOf(p) {
 }
 function campusBlocked(x, y) {
   if (x < 18 || x > 622 || y < 128 || y > 333) return true;
-  if (sceneOf(me) !== "coupa") return false;
-  return [[180, 128, 460, 183], [83, 128, 169, 180], [472, 128, 558, 180],
-    [95, 233, 133, 256], [507, 233, 545, 256], [146, 298, 184, 321], [456, 298, 494, 321]]
+  if (!currentShop()) return false;
+  return cafeTables.some(([tx, ty]) => Math.abs(x - tx) <= 19 && y >= ty - 18 && y <= ty + 5) ||
+    [[180, 128, 460, 183], [83, 128, 169, 180], [472, 128, 558, 180]]
     .some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom);
 }
 function campusHit(x, y) {
   return sceneOf(me) === "oval" ? dist(x, y, 320, 244) < 44 :
-    sceneOf(me) === "coupa" && x >= 240 && x <= 400 && y >= 100 && y <= 236;
+    !!currentShop() && ((x >= 180 && x <= 460 && y >= 65 && y <= 183) ||
+      (x >= 240 && x <= 400 && y > 183 && y <= 236));
 }
 function actionAtPlace(mode) {
   if (["todo", "reels", "nag", "shout"].includes(mode)) return true;
   if (mode === "photo") return sceneOf(me) === "oval";
-  if (mode === "coffee" || mode === "cafeSit") return sceneOf(me) === "coupa";
+  if (mode === "coffee" || mode === "cafeSit") return !!currentShop();
   return sceneOf(me) === "main";
 }
 function updatePlaceLabel() {
@@ -36,15 +38,16 @@ function updatePlaceLabel() {
   updateSceneFriends();
   if (place === currentPlaceLabel) return;
   currentPlaceLabel = place;
+  document.body.dataset.place = place;
   locationLabel.textContent = campusPlaces[place].name;
   placeAction.hidden = place === "main";
-  placeAction.textContent = { gym: "운동하기", oval: "사진 찍기", coupa: "메뉴 · 앉기" }[place] || "";
+  placeAction.textContent = { gym: "운동하기", oval: "사진 찍기", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 앉기" }[place] || "";
   if (campusMap.open) renderCampusMap();
 }
 function updateSceneFriends() {
   if (!sceneFriends) return;
   const scene = sceneOf(me);
-  if (scene !== "oval" && scene !== "coupa") {
+  if (scene === "main") {
     sceneFriends.hidden = true;
     sceneFriendsJSON = "";
     return;
@@ -56,7 +59,7 @@ function updateSceneFriends() {
   sceneFriendsJSON = signature;
   sceneFriends.replaceChildren();
   const title = document.createElement("strong");
-  title.textContent = (scene === "coupa" ? "Coupa" : "Oval") + " · " + present.length + "명";
+  title.textContent = campusPlaces[scene].name + " · " + present.length + "명";
   sceneFriends.append(title);
   for (const p of present) {
     const badge = document.createElement("span"), face = document.createElement("canvas");
@@ -119,7 +122,7 @@ function renderCampusMap() {
   const destination = campusPlaces[selectedPlace], present = players.filter(p => locationOf(p) === selectedPlace);
   mapPlaceTitle.textContent = destination.name;
   mapPlaceInfo.textContent = destination.description;
-  travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { gym: "운동 고르기", oval: "사진 찍으러 가기", coupa: "메뉴 · 앉기" }[selectedPlace] : destination.name + "로 이동";
+  travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { gym: "운동 고르기", oval: "사진 찍으러 가기", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 앉기" }[selectedPlace] : destination.name + "로 이동";
   mapFriends.replaceChildren();
   if (!present.length) {
     const empty = document.createElement("p"); empty.textContent = "아직 아무도 없어요. 먼저 가 볼까요?"; mapFriends.append(empty);
@@ -133,7 +136,7 @@ function renderCampusMap() {
     if (p !== me) { row.type = "button"; row.onclick = () => { campusMap.close(); showFriends("", friendKey(p)); }; }
     mapFriends.append(row);
   }
-  mapStatus.textContent = failures ? "재연결 중 · 친구 위치는 마지막 연결 기준이에요." : campusSyncReady ? "로컬 방의 친구 위치를 실시간으로 보여줘요. ●는 내가 있는 곳이에요." : "친구 위치를 연결하고 있어요. ●는 내가 있는 곳이에요.";
+  mapStatus.textContent = failures ? "재연결 중 · 친구 위치는 마지막 연결 기준이에요." : campusSyncReady ? "친구 위치를 실시간으로 보여줘요. ●는 내가 있는 곳이에요." : "친구 위치를 연결하고 있어요. ●는 내가 있는 곳이에요.";
 }
 function arrivalPoint(place) {
   const destination = campusPlaces[place];
@@ -142,7 +145,7 @@ function arrivalPoint(place) {
   for (let step = 0; step < 16; step++) {
     const x = destination.x + (((seed + step * 5) % 9) - 4) * 14;
     const y = destination.y + (((Math.floor(seed / 3) + step) % 5) - 2) * 10;
-    if (!campusBlocked(x, y)) return { x, y };
+    if (!campusBlocked(x, y) && !others.some(p => sameScene(p) && dist(p.tx ?? p.x, p.ty ?? p.y, x, y) < 33)) return { x, y };
   }
   return destination;
 }
@@ -168,18 +171,20 @@ function showPlaceMenu() {
   const place = locationOf(me);
   keys = {}; message.blur(); log.hidden = true;
   if (place === "gym") { doAction("gym"); return; }
-  if (place !== "oval" && place !== "coupa") return;
-  placeTitle.textContent = place === "oval" ? "Oval에서 추억 남기기" : "Coupa에서 잠깐 쉬기";
-  placeDescription.textContent = place === "oval" ? "잔디 광장에서 캐릭터와 친구들의 기념사진을 찍어요. 찍은 사진은 PNG로 저장할 수 있어요." : "아메리카노, 라떼, 모카, 아레빠, 타코를 골라요. 테이블의 빈자리에 앉아 미팅도 할 수 있어요.";
-  photoBtn.hidden = place !== "oval"; coffeeBtn.hidden = sitCafeBtn.hidden = place !== "coupa";
+  if (place !== "oval" && !isCafe(place)) return;
+  const shop = currentShop();
+  placeTitle.textContent = shop ? campusPlaces[place].name + "에서 잠깐 쉬기" : "Oval에서 추억 남기기";
+  placeDescription.textContent = shop
+    ? shop.menu.map(key => cafeProducts[key].name).join(" · ") + "\n빈자리에 앉아 친구와 미팅할 수 있어요."
+    : "잔디 광장에서 캐릭터와 친구들의 기념사진을 찍어요. 찍은 사진은 PNG로 저장할 수 있어요.";
+  photoBtn.hidden = !!shop; coffeeBtn.hidden = sitCafeBtn.hidden = !shop;
   placeMenu.showModal();
 }
 function startCampusAction(mode) {
   if (mode === "coffee") { showCafeOrder(); return; }
-  const place = mode === "photo" ? "oval" : "coupa";
-  if (sceneOf(me) !== place) { toast(campusPlaces[place].name + "로 먼저 이동해 주세요."); return; }
+  if (mode !== "photo" || sceneOf(me) !== "oval") { toast("Oval로 먼저 이동해 주세요."); return; }
   placeMenu.close();
-  go(320, mode === "photo" ? 244 : 216, -1, mode);
+  go(320, 244, -1, mode);
 }
 function onCampusArrival(mode) {
   if (mode === "coffee" && pendingCafeItem) {
@@ -197,6 +202,8 @@ function onCampusArrival(mode) {
     const ctx = photo.getContext("2d"); ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#fff7dd"; ctx.fillRect(0, 0, photo.width, photo.height);
     ctx.drawImage(world, 0, 0, world.width * zoom, world.height * zoom);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(textLayer, 0, 0, world.width * zoom, world.height * zoom);
     ctx.fillStyle = "#522f34"; ctx.textAlign = "center"; ctx.font = "bold 18px system-ui";
     ctx.fillText("THE OVAL · " + new Date().toLocaleDateString("ko-KR"), photo.width / 2, photo.height - 20);
     const png = photo.toDataURL("image/png");
@@ -234,12 +241,14 @@ const CAMPUS_VISITORS = [
       main: ["오늘은 논문 초고를 좀 볼까.", "세미나 자료는 여기서 읽지.", "좋은 질문은 결과보다 오래 남지.", "파일명이 최종_진짜최종_이번엔진짜.pptx더군.", "줌에서 나만 말하고 있었나.", "그 과제는 제출 버튼까지 눌러야 제출이지."],
       gym: ["연구만큼 몸도 챙겨야지.", "잠깐 어깨를 풀고 가겠네.", "학회 전에 체력도 논문이지.", "운동복 입고 오피스아워 하면 안 되겠지."],
       oval: ["Oval은 사진 남기기 좋은 날이군.", "학생들도 가끔은 햇빛을 봐야지.", "바람 쐬면 막힌 문장이 풀리지.", "사진보다 그림자가 더 잘 나왔군."],
+      starbucks: ["북스토어 신간은 다 봤나?", "오늘은 리프레셔로 하지.", "쿠키 하나 나눠 먹겠나?"],
       coupa: ["아메리카노 하나 하지.", "오피스아워는 여기서 이어가지.", "라떼는 학생들 거고 나는 아메리카노지.", "영수증은 연구비로 안 되지?"],
     },
     spots: {
       main: { x: 148, y: 205, seat: 0, activity: "study" },
       gym: { x: 560, y: 278, seat: 15, activity: "pullup" },
       oval: { x: 320, y: 244, seat: -1, activity: "photo" },
+      starbucks: { x: 291, y: 210, seat: -1, activity: "coffee", cafeItem: "refresher" },
       coupa: { x: 320, y: 216, seat: -1, activity: "coffee", cafeItem: "americano" },
     },
   },
@@ -252,24 +261,26 @@ const CAMPUS_VISITORS = [
       main: ["마감이 내일인데 아직 서론이야...", "랩 가기 전에 과제만 보고 갈게.", "제출 11시 59분까지가 오늘이야.", "팀플인데 나만 파일 올리고 있네.", "교수님 메일 왔는데 제목만 봐도 숨 막혀.", "카톡 읽고 답장은 내일의 나에게."],
       gym: ["논문 쓰다 허리 나가겠다.", "한 세트만 하고 다시 코딩.", "헬스장 왔는데 노트북 생각이 나.", "운동은 출석이고 논문은 결석이야."],
       oval: ["잠깐 바람 쐬고 다시 들어갈게.", "사진만 찍고 바로 랩.", "산책이라고 해 놓고 결과는 안 나왔어.", "햇빛 충전하고 다시 밤샐게."],
+      starbucks: ["책 사러 왔다가 쿠키만 샀어.", "딸기 리프레셔 마시고 다시 랩으로!", "크로아상 부스러기가 키보드에…"],
       coupa: ["라떼 수혈하고 다시 코딩.", "교수님 아직 안 오셨지?", "아아 말고 라떼. 오늘은 버텨야 해.", "자리 맡기고 화장실 다녀와도 되지?"],
     },
     spots: {
       main: { x: 215, y: 205, seat: 1, activity: "study" },
       gym: { x: 608, y: 278, seat: 16, activity: "lower" },
       oval: { x: 360, y: 250, seat: -1, activity: "photo" },
+      starbucks: { x: 349, y: 210, seat: -1, activity: "coffee", cafeItem: "cookie" },
       coupa: { x: 320, y: 216, seat: -1, activity: "coffee", cafeItem: "latte" },
     },
   },
 ];
-const VISITOR_PLACES = ["main", "gym", "oval", "coupa"];
+const VISITOR_PLACES = Object.keys(campusPlaces);
 const VISITOR_STAY = 24000;
 function campusVisitorState(spec, now) {
   const elapsed = now + spec.offset;
   const place = VISITOR_PLACES[Math.floor(elapsed / VISITOR_STAY) % VISITOR_PLACES.length];
   const local = elapsed % VISITOR_STAY;
   const spot = spec.spots[place];
-  const arrive = place === "coupa" ? [300, 300] : place === "gym" ? [500, 280] : [250, 300];
+  const arrive = isCafe(place) ? [300, 300] : place === "gym" ? [500, 280] : [250, 300];
   let x = spot.x, y = spot.y, seat = spot.seat, activity = spot.activity, cafeItem = spot.cafeItem || "";
   if (local < 5000) {
     const f = local / 5000;
@@ -296,7 +307,7 @@ function campusVisitorState(spec, now) {
     seat,
     activity,
     cafeItem,
-    location: place === "oval" || place === "coupa" ? place : "main",
+    location: campusPlaces[place].scene,
     said: talking ? spec.lines[place][Math.floor(elapsed / 8000) % spec.lines[place].length] : "",
     until: talking ? performance.now() + 250 : 0,
     visitor: true,

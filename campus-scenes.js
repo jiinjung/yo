@@ -12,9 +12,12 @@ function makeCampusBackground(place) {
   c.translate(180, 120);
   seed = place === "oval" ? 918 : 1547;
   try {
-    campusSky();
-    if (place === "oval") campusOval();
-    else campusCoupa();
+    if (place === "starbucks") campusStarbucks();
+    else {
+      campusSky();
+      if (place === "oval") campusOval();
+      else campusCoupa();
+    }
     campusBackgrounds.set(place, canvas);
   } finally {
     c = previousContext;
@@ -153,8 +156,8 @@ function campusOval() {
   // Low signs sit beyond the avatar's photo spot and keep the lawn open.
   box(281, 350, 79, 22, "#35634d");
   r(283, 352, 75, 1, "#a2be73");
-  label(320, 360, "THE OVAL", "#fff0c7", 9);
-  label(320, 368, "PHOTO SPOT", "#c5d99a", 6);
+  sign(320, 360, "THE OVAL", "#fff0c7", 9);
+  sign(320, 368, "PHOTO SPOT", "#c5d99a", 6);
   for (const x of [286, 350]) box(x, 372, 4, 13, "#a26d41");
   path(-180, 400, 1000, 28);
   for (let x = -155; x < 820; x += 65) {
@@ -269,7 +272,7 @@ function campusCoupa() {
   box(179, 142, 282, 7, "#edc58c", "#785241");
   r(181, 143, 278, 2, "#ffe1a4");
   box(286, 154, 68, 17, "#3c6656", "#684b3b");
-  label(320, 165, "PICK UP", "#fff3c5", 8);
+  sign(320, 165, "PICK UP", "#fff3c5", 8);
   // Broad striped awning and signature red wordmark.
   roof(194, 65, 252, 9);
   box(179, 78, 282, 23, "#a34b3d", "#713d35");
@@ -280,7 +283,7 @@ function campusCoupa() {
   }
   box(272, 68, 96, 25, "#8f3d36", "#63372f");
   r(274, 70, 92, 1, "#dc9671");
-  label(320, 84, "COUPA", "#fff2cc", 15);
+  sign(320, 84, "COUPA", "#fff2cc", 15);
   for (const x of [183, 454]) {
     box(x, 99, 5, 82, "#bb8856", "#78513e");
     r(x + 1, 101, 1, 78, "#f1c583");
@@ -308,8 +311,8 @@ function campusCoupa() {
   }
   // A small pavement sign makes the available action readable in the scene.
   box(279, 353, 83, 20, "#3c6656", "#74513e");
-  label(320, 362, "COFFEE & BITES", "#fff0c7", 7);
-  label(320, 369, "SIP · MEET · STAY", "#bfce9d", 5);
+  sign(320, 362, "COFFEE & BITES", "#fff0c7", 7);
+  sign(320, 369, "SIP · MEET · STAY", "#bfce9d", 5);
   for (const x of [283, 355]) box(x, 373, 4, 11, "#a26d41");
   for (let x = -145; x < 820; x += 70) {
     if (Math.abs(x - 320) > 52) {
@@ -320,10 +323,394 @@ function campusCoupa() {
   path(-180, 425, 1000, 26);
 }
 
-// All five cafe orders use the same small footprint so they fit in a hand or on a table.
+// Starbucks at the bookstore. The artwork is cached once in world coordinates.
+function cafeGlow(x, y, w, h, color) {
+  c.save();
+  c.translate(x, y);
+  c.scale(w, h);
+  const light = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  light.addColorStop(0, color);
+  light.addColorStop(1, "transparent");
+  c.fillStyle = light;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+
+function walnutFloor() {
+  const planks = ["#76432e", "#814c34", "#78452f", "#713d2b", "#75412f"];
+  r(-180, 170, 1000, 310, "#502a20");
+  for (let y = 170; y < 480; y += 12) {
+    for (let x = -180 - R(84); x < 820; x += 86) {
+      r(x, y, 85, 11, planks[R(planks.length)]);
+      r(x, y, 85, 1, "#e8ab6f42");
+      r(x + 1, y + 1, 1, 9, "#ffda981e");
+      for (let i = 0; i < 5; i++)
+        r(x + 2 + R(61), y + 2 + R(8), 3 + R(17), 1, i % 2 ? "#351b142b" : "#f7a76020");
+    }
+  }
+  r(-180, 170, 1000, 13, "#22100e47");
+  for (const side of [0, 640]) {
+    // Warm panes reflected across the boards, angled towards the room.
+    at(side, 0, () => {
+      if (side) c.scale(-1, 1);
+      for (let i = 0; i < 3; i++) {
+        const x = 12 + 22 * i;
+        pixelShape([[x,179],[x+18,179],[x+95,285],[x+74,285]], "#ffc6711a");
+        pixelShape([[x+77,290],[x+99,290],[x+134,338],[x+109,338]], "#ffc67110");
+      }
+    });
+  }
+  cafeGlow(320, 235, 235, 128, "#ffbc653b");
+  // Woven runner in front of the pick-up counter.
+  box(244, 186, 153, 44, "#214439", "#371f1b");
+  for (let x = 246; x < 396; x += 3) r(x, 230, 1, 2, "#c89b5f");
+  box(247, 189, 147, 38, "#2c5140", "#c3965a");
+  for (const x of [251, 389]) for (let y = 195; y < 226; y += 8)
+    pixelShape([[x,y-3],[x+3,y],[x,y+3],[x-3,y]], "#c3965a");
+  for (const x of [268, 290, 350, 372]) {
+    r(x - 5, 207, 11, 1, "#b78d54");
+    r(x - 1, 206, 3, 3, "#d3ac70");
+  }
+  oval(320, 207, 16, 11, "#183a30", "#cda463");
+  r(315,204,10,7,"#ebce91");
+  box(324,205,4,5,"#183a30","#ebce91");
+  r(313,212,14,1,"#ebce91");
+  // The front edge of the room is below the walkable area.
+  r(-180, 353, 1000, 127, "#392220");
+  for (let x = -180; x < 820; x += 24) box(x, 355, 24, 125, "#543023", "#32191a");
+  box(-180, 349, 1000, 9, "#693b25", "#291715");
+  r(-180, 350, 1000, 2, "#bb7b4f");
+}
+
+function cafeWindow(x) {
+  // A recessed arch looks out over campus at dusk.
+  const edge = "#251918";
+  at(x, 0, () => {
+    oval(0, 82, 37, 37, "#9a6038", edge);
+    box(-37, 82, 75, 67, "#9a6038", edge);
+    e(0, 82, 34, 34, edge);
+    r(-34, 82, 69, 64, edge);
+    c.save();
+    c.beginPath();
+    c.arc(0, 82, 31, Math.PI, 2 * Math.PI);
+    c.lineTo(31, 143);
+    c.lineTo(-31, 143);
+    c.closePath();
+    c.clip();
+    const sky = ["#495171", "#626185", "#8d7390", "#b9898c", "#e1a07f", "#ffbd7a", "#ffcf8e"];
+    sky.forEach((k, i) => r(-32, 50 + i * 10, 64, 10, k));
+    for (let i = 0; i < 17; i++) r(R(60)-30, 63+R(44), 2+R(10), 1, "#ffd7ae61");
+    for (let i = -32; i < 35; i += 7) e(i, 119, 9, 5+R(10), "#514055");
+    const roofY = 114 + R(10);
+    r(-32, roofY, 64, 30, "#322d40");
+    r(-32, roofY, 64, 2, "#6d4142");
+    for (let i = -29; i < 32; i += 7) {
+      if (R(3)) r(i, roofY + 5, 3, 5, "#ffc66e");
+      if (R(3)) r(i, roofY + 13, 3, 5, "#dc8d4c");
+    }
+    const tree = R(2) ? 18 : -20;
+    r(tree, 96, 2, 48, "#28212f");
+    for (let i = 0; i < 21; i++) e(tree+R(21)-10, 94+R(19), 4, 5, "#30313e");
+    pixelShape([[-30,50],[18,50],[-31,122]], "#fff2c513");
+    c.restore();
+    for (const dx of [-11, 10]) r(dx, 52, 3, 92, edge);
+    for (const y of [80, 113]) r(-32, y, 65, 3, edge);
+    box(-39, 145, 79, 6, "#73422a", edge);
+    r(-37, 146, 75, 1, "#df9d64");
+  });
+}
+
+function cafeBookcase(x) {
+  at(x, 0, () => {
+    const shadow = "#271716", wood = "#704029", edge = "#bd7e46";
+    const books = ["#c97045", "#8c4140", "#d4a667", "#3e7860", "#5c9293", "#b49171"];
+    box(-43, 62, 87, 116, wood, shadow);
+    box(-40, 65, 81, 84, shadow, edge);
+    for (const y of [84, 104, 124, 144]) {
+      r(-38, y-17, 77, 16, "#3c231d");
+      for (const side of [-36, 4]) {
+        if (y === 104 && side === 4 || y === 144 && side < 0) {
+          for (const dx of [0, 11, 22]) {
+            box(side+dx, y-13, 9, 14, dx ? "#265547" : "#b57640", shadow);
+            r(side+dx+1, y-11, 7, 1, "#dfbc80");
+            r(side+dx+3, y-7, 3, 4, "#ffdfa4");
+          }
+        } else {
+          for (let dx = 0; dx < 30; dx += 5) {
+            const h = 8 + R(8);
+            r(side+dx, y-h, 4, h, books[R(books.length)]);
+            r(side+dx, y-h, 1, h, "#ffce8b46");
+            r(side+dx, y-3, 4, 1, "#f6cc88");
+          }
+        }
+      }
+      r(-39, y, 79, 4, wood); r(-39, y, 79, 1, edge);
+    }
+    r(-2, 66, 5, 82, wood);
+    r(-2, 66, 1, 82, edge);
+    for (const dx of [-38, 1]) {
+      box(dx, 151, 38, 22, "#4b271d", shadow);
+      box(dx+3, 154, 32, 16, wood, "#965833");
+      r(dx+17, 157, 5, 2, "#e8b96a");
+    }
+    box(-45, 58, 91, 7, wood, shadow); r(-44, 59, 89, 1, edge);
+    box(-44, 174, 89, 5, "#4b2820", shadow);
+  });
+}
+
+function cafePendant(x, y) {
+  at(x, y, () => {
+    cafeGlow(0, 12, 48, 54, "#ffac424d");
+    r(-1, -160, 2, 150, "#241719");
+    box(-4, -13, 9, 7, "#bc7a34", "#241719");
+    e(0, 2, 6, 5, "#ffcb6d");
+    e(0, 2, 4, 4, "#fff4b2");
+    pixelShape([[-6,-9],[6,-9],[15,1],[-15,1]], "#1d211e");
+    pixelShape([[-5,-8],[5,-8],[12,0],[-12,0]], "#225144");
+    pixelShape([[-4,-8],[-1,-8],[-4,0],[-10,0]], "#477660");
+    r(-14, 0, 29, 2, "#d1964d");
+    r(-11, 2, 23, 1, "#ffda76");
+    cafeGlow(0, 5, 25, 22, "#ffc04455");
+  });
+}
+
+function cafePlanter(x, y) {
+  at(x, y, () => {
+    e(0, 1, 15, 4, "#25141577");
+    box(-9, -17, 19, 18, "#a25932", "#301b19");
+    box(-11, -19, 23, 5, "#bb7642", "#371d1a");
+    r(-7,-14,3,12,"#ce8c50"); r(4,-14,4,14,"#693322");
+    for (const [dx,dy] of [[-13,-32],[13,-33],[1,-49],[-8,-43],[9,-41],[-6,-29],[6,-30]]) {
+      pixelShape([[0,-16],[dx-2,dy],[dx+2,dy]], "#273e2e");
+      oval(dx, dy, 6, 9, "#21503a", "#192e25");
+      e(dx-1, dy-2, 4, 6, "#427049");
+      r(dx-3,dy-6,2,6,"#87a35d"); r(dx,dy-1,1,8,"#678346");
+    }
+  });
+}
+
+function walnutTable(x, y) {
+  // The chair centers and tabletop footprint match the café's existing hit areas.
+  at(x, y, () => {
+    const ink = "#281715", trim = "#cd8951";
+    cafeGlow(0, -6, 68, 41, "#ffb45133");
+    e(1, 7, 39, 8, "#240e0d59");
+    for (const side of [-1, 1]) {
+      const center = side * 26;
+      for (const dx of [-7, 5]) box(center + dx, -2, 4, 13, "#75452a", ink);
+      box(center - 9, -20, 19, 22, "#623323", ink);
+      box(center - 7, -18, 15, 14, "#225846", ink);
+      r(center - 6, -17, 13, 2, "#4e8770");
+      r(center - 1, -12, 3, 2, "#153b30");
+      box(center - 9, -5, 19, 10, "#386a50", ink);
+      r(center - 8, -4, 17, 2, "#77a27b");
+      r(center - 7, 2, 15, 2, "#214034");
+      box(side * 14 - 2, -5, 5, 16, "#4c251b", ink);
+      r(side * 14 - 1, 0, 1, 8, "#9b5935");
+      r(side * 14 - 1, 8, 3, 2, trim);
+    }
+    box(-19, -26, 39, 27, "#51281c", ink);
+    box(-19, -26, 39, 22, "#87482a", ink);
+    for (let i = 0; i < 4; i++) {
+      const yy = -25 + i * 5;
+      r(-18, yy, 37, 4, i % 2 ? "#96532f" : "#a65d35");
+      r(-17 + R(16), yy+2, 11+R(9), 1, "#774026");
+    }
+    r(-18, -25, 37, 1, "#edb06a"); r(-18, -6, 37, 1, trim);
+    r(-18, -4, 37, 1, "#67351f");
+    // A little brass reading lamp leaves both sides clear for drinks.
+    e(0,-21,5,2,"#41261c");
+    r(-3,-23,7,2,"#d19243"); r(-1,-30,3,7,"#643a1d");
+    r(-1,-30,1,7,"#ffd16d");
+    pixelShape([[-4,-36],[5,-36],[8,-28],[-7,-28]], ink);
+    pixelShape([[-3,-35],[4,-35],[7,-29],[-6,-29]], "#ffd57a");
+    r(-3,-34,3,5,"#fff3ac"); r(-6,-29,13,1,"#ffe296");
+    cafeGlow(0, -26, 21, 20, "#ffbb414d");
+  });
+}
+
+function campusStarbucks() {
+  const ink = "#241718", green = "#00754a", pine = "#153d32";
+  const cream = "#fff6dc", brass = "#e9bc73";
+  r(-180, -120, 1000, 600, "#311c19");
+  // Panelled walls, overhead beams and deep skirting.
+  for (let x = -184; x < 820; x += 12) {
+    r(x, -120, 11, 290, ["#552d22", "#62372a", "#5c3125"][R(3)]);
+    r(x, -120, 1, 290, "#895038");
+  }
+  for (let y = -112; y < 38; y += 18) {
+    box(-180, y, 1000, 18, "#40221c", ink);
+    r(-180, y + 1, 1000, 2, "#603324");
+  }
+  for (let x = -135; x < 820; x += 91) {
+    const shift = (x - 320) * .46;
+    pixelShape([[x-9,38],[x+9,38],[x+shift+13,-120],[x+shift-13,-120]], "#241416");
+  }
+  box(-180, 30, 1000, 13, "#49261d", ink);
+  r(-180, 31, 1000, 2, "#945936");
+  r(-180, 41, 1000, 1, "#b07441");
+  r(-180, 159, 1000, 12, "#2c1817");
+  r(-180, 160, 1000, 2, "#965531");
+  walnutFloor();
+  for (const x of [-133,-46,41,599,686,773]) cafeWindow(x);
+  for (const x of [126, 514]) {
+    e(x, 179, 49, 5, "#190f0f66");
+    cafeBookcase(x);
+    cafePendant(x, 49);
+  }
+  for (const x of [-2, 642]) {
+    for (const y of [199, 289, 364]) cafePlanter(x, y);
+  }
+  // Espresso bar with a recessed back wall and a softly lit pastry case.
+  e(320, 181, 150, 9, "#190f0f55");
+  box(179, 43, 282, 139, "#49261d", ink);
+  box(185, 48, 270, 101, "#211a18", "#8b4a2e");
+  for (let x = 187; x < 453; x += 6) {
+    r(x, 50, 5, 95, "#46281e"); r(x, 50, 1, 95, "#613a27");
+  }
+  for (const x of [183, 451]) {
+    box(x, 44, 6, 136, "#71412b", ink);
+    r(x + 1, 46, 1, 133, "#b26c3c");
+  }
+  r(189, 93, 262, 4, "#271916");
+  r(192, 96, 256, 1, "#ffc565");
+  cafeGlow(320, 99, 154, 57, "#ffbd533d");
+  for (const x of [202, 229, 256]) {
+    box(x, 102, 25, 23, brass, "#311f1d");
+    r(x + 2, 104, 21, 19, ink);
+    r(x + 8, 106, 9, 2, brass);
+    for (let i = 0; i < 4; i++) {
+      r(x + 4, 111 + 3*i, 8 + R(5), 1, cream);
+      r(x + 18, 111 + 3*i, 3, 1, "#b1d9b4");
+    }
+  }
+  for (let x = 204; x < 273; x += 11) {
+    box(x, 132, 8, 12, x % 2 ? brass : green, ink);
+    r(x + 1, 134, 6, 2, "#e6dfc2"); r(x + 3, 138, 2, 3, cream);
+  }
+  box(292, 116, 48, 29, "#98b7ad", ink);
+  r(294, 118, 44, 3, cream);
+  box(296, 124, 40, 18, "#28493f", "#638778");
+  for (const x of [302, 321]) {
+    r(x + 2, 125, 3, 8, brass); mug(x + 3, 141);
+    r(x + 5, 129, 7, 2, "#292424");
+  }
+  for (const x of [298,308,318,328]) mug(x,114);
+  box(345, 125, 13, 20, "#567a68", ink);
+  box(346, 113, 11, 13, "#ad683b", ink);
+  r(348, 114, 2, 9, brass);
+  // Bakery case, glass highlights and pendant lamps.
+  box(373, 119, 65, 26, "#8fbbad", ink);
+  r(375, 121, 61, 21, "#645243");
+  for (const [i, item] of ["cookie", "croissant", "cookie"].entries())
+    at(385 + 20 * i, 138, () => bakeryItem(item), .76);
+  r(375, 139, 61, 2, cream);
+  pixelShape([[380,121],[392,121],[382,142],[375,142]], "#fffde744");
+  r(375, 122, 61, 2, "#fffde788");
+  for (const x of [198, 285, 365, 442]) {
+    r(x, 95, 1, 16, ink);
+    e(x, 113, 10, 9, "#ffda772b");
+    e(x, 111, 5, 4, "#ffe8a4");
+    r(x-5, 108, 11, 3, brass);
+    r(x-2, 106, 5, 2, "#d88c39");
+    r(x-2, 112, 5, 2, cream);
+  }
+  box(179, 145, 282, 38, "#482119", ink);
+  for (let x = 182; x < 457; x += 6) {
+    r(x, 151, 5, 27, "#6d3822"); r(x, 151, 1, 27, "#985632");
+  }
+  box(177, 143, 286, 7, "#985430", "#331916");
+  r(179, 144, 282, 2, "#d39557"); r(182, 179, 276, 1, "#bb8145");
+  box(282, 154, 77, 19, pine, brass);
+  sign(320, 167, "PICK UP", cream, 10);
+  for (const x of [174, 466]) cafePlanter(x, 188);
+  for (const x of [211,429]) cafePendant(x, 75);
+  cafeGlow(320, 72, 115, 38, "#ffcb753b");
+  box(234, 54, 173, 36, "#2b170d", "#190f0d");
+  box(236, 56, 169, 32, pine, "#d5a456");
+  sign(335, 78, "STARBUCKS", cream, 17, 900);
+  oval(256, 72, 19, 19, cream, ink);
+  e(256, 72, 16, 16, green);
+  at(256, 72, () => {
+    r(-7,-3,14,8,cream); r(-5,5,10,2,cream);
+    r(6,-2,5,6,cream); r(7,0,2,2,green);
+    r(-8,8,17,1,cream);
+    for (const x of [-4,0,4]) {
+      r(x,-10,1,3,cream); r(x-1,-7,1,2,cream);
+    }
+  });
+  for (const [x, y] of cafeTables) walnutTable(x, y);
+}
+
+// The same miniature goes on the menu, into the player's hand and onto the table.
+function bakeryItem(item) {
+  if (item === "cookie") {
+    oval(0, -4, 10, 7, "#a9552a", "#623828");
+    e(0, -6, 9, 6, "#de8c38");
+    e(-1, -7, 8, 5, "#ffc267");
+    r(-5, -11, 6, 1, "#ffe7a1");
+    for (const [xx, yy] of [[-6,-7], [-2,-10], [3,-8], [-3,-5], [5,-5], [0,-3]]) {
+      r(xx, yy, 3, 2, "#693325"); r(xx, yy, 2, 1, "#965035");
+    }
+  } else {
+    // Tapered horns and nested folded pastry layers.
+    for (const side of [-1, 1]) {
+      oval(side * 9, -2, 3, 3, "#b76126", "#753720");
+      oval(side * 7, -5, 4, 4, "#d87622", "#843a20");
+      e(side * 7, -6, 3, 2, "#ffb642");
+      oval(side * 4, -7, 4, 5, "#ee9128", "#97461b");
+      e(side * 4, -8, 3, 3, "#ffc251");
+      r(side * 6 - 1, -10, 2, 2, "#fff0a2");
+      r(side * 9 - 1, -5, 2, 2, "#ffda78");
+    }
+    oval(0, -8, 4, 6, "#dc7d1c", "#924420");
+    e(0, -9, 3, 4, "#ffc448");
+    r(-2, -12, 5, 2, "#fff2a6");
+    r(-1, -7, 3, 1, "#ffe68a");
+  }
+}
+function starbucksCup(item, t, steam) {
+  const iced = item === "refresher", mocha = item === "mocha", latte = item === "latte";
+  const line = "#294038";
+  const fill = iced ? "#ef5475" : latte ? "#efc289" : mocha ? "#9c6041" : "#fff9ea";
+  box(-5, -9, 11, 11, fill, line);
+  box(-6, -14, 13, 9, fill, line);
+  r(-4, -8, 9, 4, fill);
+  r(-4, -12, 2, 9, "#ffffff8c");
+  if (iced) {
+    r(2, -22, 2, 10, "#005a3d");
+    r(3, -22, 1, 9, "#29b077");
+    box(-7, -15, 15, 3, "#ffefe6", line);
+    for (const [x, y] of [[-4,-12], [0,-11], [3,-9], [-3,-4], [2,-2]]) {
+      r(x, y, 3, 2, "#ffb6b9"); r(x, y, 1, 1, white);
+    }
+    r(3, -12, 2, 2, "#a42153");
+    r(-4, -7, 3, 2, "#ad1742");
+  } else {
+    if (mocha) {
+      oval(0, -15, 5, 3, "#ffefd7", "#633d31");
+      e(-1, -18, 3, 2, "#fffbec");
+      r(-3, -16, 2, 1, "#93442f"); r(1, -18, 2, 1, "#93442f");
+    } else {
+      box(-6, -17, 13, 4, latte ? "#fffdf2" : "#3c5148", line);
+      r(-4, -16, 7, 1, latte ? "#c3d6bd" : "#94a89d");
+    }
+    box(-7, -14, 15, 3, "#f6f5e5", line);
+    if (steam) for (let i = 0; i < 2; i++) {
+      r(-3 + i * 5 + Math.sin(t / 220 + i), -19 - (t / 120 + i * 5) % 10, 1, 3, "#fff8e7bd");
+    }
+  }
+  oval(0, -6, 4, 4, "#00754a", "#fff9e7");
+  r(-2, -7, 5, 1, white);
+  r(-1, -6, 3, 2, white);
+  r(0, -9, 1, 2, white);
+}
+
 function drawCafeItem(item, x, y, t, steam = true) {
   at(x, y, () => {
-    if (item === "arepa") {
+    if (item === "cookie" || item === "croissant") bakeryItem(item);
+    else if (sceneOf(me) === "starbucks") starbucksCup(item, t, steam);
+    else if (item === "arepa") {
       oval(0, -4, 9, 5, "#d79736", "#845033");
       e(0, -6, 8, 4, "#ffe38a");
       r(-7, -3, 15, 3, "#7b422c");
