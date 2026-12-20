@@ -1093,3 +1093,56 @@ button:focus-visible,
   .cafe-product { padding: 4px 9px; min-height: 59px; }
   .cafe-product canvas { width: 54px; height: 46px; }
 }
+
+/* 계정과 함께 쓰는 할 일 */
+[hidden] { display: none !important; }
+button:disabled { cursor: default; opacity: .55; transform: none; }
+button:focus-visible, input:focus-visible { outline: 3px solid #437669; outline-offset: 3px; }
+#board { width: min(700px, 94vw); padding: 24px; }
+#board h2 { margin-bottom: 8px; }
+#board > p { margin: 8px 0 14px; }
+.board-account { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 13px; background: #f6e7c9; padding: 10px 12px; border-radius: 7px; margin-bottom: 14px; }
+#boardLogin, .account-link { text-decoration: underline; text-underline-offset: 3px; color: #8c343a; font-size: 13px; padding: 8px; }
+#boardLogin { white-space: nowrap; }
+#taskInput { flex: 1; min-width: 0; }
+#taskList { max-height: 48dvh; }
+#taskStatus { min-height: 18px; }
+.study-person { border: 2px solid #d9b78b; background: #fffdf3; border-radius: 9px; overflow: hidden; margin-bottom: 14px; }
+.study-person-heading { display: flex; align-items: center; gap: 10px; padding: 12px; background: #f7e5be; }
+.study-person-heading canvas { width: 40px; height: 40px; flex-shrink: 0; }
+.study-person h3 { font-size: 16px; margin: 0 0 3px; }
+.study-person small { font-size: 11px; color: #89654c; }
+#board .study-empty { margin: 16px; color: #89654c; font-size: 13px; }
+.study-task { padding: 13px; border-top: 1px solid #e5cba5; }
+.study-task.is-focusing { background: #f0f6df; border-left: 4px solid #6b8b52; padding-left: 9px; }
+.study-task-line { display: flex; gap: 10px; align-items: flex-start; }
+.study-task-body { padding-top: 2px; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
+.study-check { width: 24px; height: 24px; flex-shrink: 0; border: 2px solid #785041; border-radius: 5px; background: white; padding: 0; }
+.is-done .study-check { background: #3f7550; color: white; }
+.is-done .study-task-body { text-decoration: line-through; color: #8d8175; }
+.study-timer-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 9px 0 0 34px; }
+.study-timer { font-size: 12px; color: #527048; font-variant-numeric: tabular-nums; margin-right: auto; }
+.study-timer-row button { padding: 5px 8px; background: #f6e7cb; border: 1px solid #c7a77d; border-radius: 5px; font-size: 11px; }
+.study-timer-row .study-delete { background: transparent; border-color: transparent; color: #99544e; }
+#authDialog { max-height: 92dvh; overflow: auto; }
+#authDialog h2 { font-size: 22px; }
+#authForm { display: grid; gap: 14px; height: auto; align-items: stretch; }
+#authForm label { display: grid; text-align: left; gap: 6px; font-size: 14px; }
+#authForm input { width: 100%; padding: 12px; background: #fffdfa; border: 2px solid #784e40; border-radius: 6px; }
+#authHint, #authStatus, #accountDetails p { font-size: 13px; line-height: 1.6; }
+#authHint { margin: 0 0 4px; color: #835c48; }
+#authStatus { color: #a93636; }
+#closeAuth, #logoutAccount { width: 100%; }
+#authSwitch { margin: 10px auto; }
+#editAccount { margin: 0 auto 12px; }
+#focusPill { position: fixed; bottom: 115px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 85vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; padding: 8px 14px; border-width: 2px; background: #f1f6de; font-size: 13px; font-variant-numeric: tabular-nums; }
+#focusPill:hover { transform: translateX(-50%); }
+#accountBtn { max-width: 155px; font-size: 13px; }
+@media (max-width: 760px) {
+  header { gap: 5px; flex-wrap: wrap; }
+  #accountBtn { padding: 6px 8px; max-width: 105px; font-size: 11px; }
+  #board { padding: 16px; }
+  .board-account { align-items: flex-start; flex-direction: column; gap: 2px; }
+  #boardLogin { padding-left: 0; }
+  #focusPill { bottom: 130px; font-size: 11px; }
+}

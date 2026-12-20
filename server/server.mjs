@@ -19,6 +19,7 @@ const staticFiles = new Map([
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/study.js', ['study.js', 'text/javascript; charset=utf-8']],
   ['/campus.js', ['campus.js', 'text/javascript; charset=utf-8']],
   ['/cafe.js', ['cafe.js', 'text/javascript; charset=utf-8']],
   ['/campus-scenes.js', ['campus-scenes.js', 'text/javascript; charset=utf-8']],
@@ -48,7 +49,7 @@ function allowedOrigin(origin, serverPort) {
 
 function corsHeaders(origin) {
   const headers = {
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Cache-Control': 'no-store',
   };
@@ -199,7 +200,7 @@ export async function startServer({
     let origin = '';
     try {
       const pathname = new URL(req.url, 'http://localhost').pathname;
-      isSync = pathname === '/sync';
+      isSync = pathname === '/sync' || pathname === '/study' || pathname.startsWith('/auth/');
       if (isSync) {
         origin = allowedOrigin(req.headers.origin, server.address().port);
         if (origin === null) {
@@ -212,9 +213,9 @@ export async function startServer({
         let owner = '';
         if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS' && body.length) {
           try { payload = JSON.parse(body.toString('utf8')); } catch { payload = null; }
-          if (payload && typeof payload === 'object') owner = bindTaskOwner(db, req, payload);
+          if (pathname === '/sync' && payload && typeof payload === 'object') owner = bindTaskOwner(db, req, payload);
         }
-        const response = await syncWorker.fetch(new Request('http://localhost/sync', {
+        const response = await syncWorker.fetch(new Request('https://' + req.headers.host + pathname, {
           method: req.method,
           headers: req.headers,
           body: req.method === 'GET' || req.method === 'HEAD' ? undefined : payload ? JSON.stringify(payload) : body,

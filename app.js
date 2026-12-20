@@ -955,6 +955,7 @@ save.onclick = () => {
   document.body.classList.remove("waiting");
   profileView();
   edit.close();
+  saveAccountProfile();
   sync();
 };
 nick.onkeydown = (e) => {
@@ -1027,87 +1028,6 @@ let joined = false,
   playmate,
   selectedFriend = "",
   friendJSON = "";
-let owner = crypto.randomUUID?.() || id,
-  pendingTask = null,
-  taskJSON = "";
-try {
-  owner = localStorage.quadOwner || owner;
-  if (!isLocalRoomHost(location.hostname)) localStorage.quadOwner = owner;
-} catch {}
-// 할 일 게시판을 열고 목록을 그립니다.
-function showBoard() {
-  keys = {};
-  log.hidden = true;
-  board.showModal();
-  taskInput.focus();
-  sync();
-}
-function sendTask(op, taskId, body) {
-  if (pendingTask) return;
-  pendingTask = { op, id: taskId, body };
-  postTask.disabled = true;
-  taskInput.readOnly = true;
-  taskStatus.textContent = "저장 중…";
-  sync();
-}
-postTask.onclick = () => {
-  const body = taskInput.value.trim();
-  if (!body) {
-    taskInput.focus();
-    return;
-  }
-  let key =
-    crypto.randomUUID?.() ||
-    Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) =>
-      b.toString(16).padStart(2, "0"),
-    ).join("");
-  sendTask("add", key, body);
-};
-taskInput.onkeydown = (e) => {
-  if (e.key === "Enter" && !e.isComposing) postTask.click();
-};
-function renderTasks(list, op) {
-  if (op) {
-    pendingTask = null;
-    postTask.disabled = false;
-    taskInput.readOnly = false;
-    const found = list.some((item) => item.id === op.id);
-    taskStatus.textContent =
-      op.op === "add" && !found ? "등록하지 못했어요. 한 번에 10개까지 올릴 수 있어요." : "";
-    if (op.op === "add" && found) taskInput.value = "";
-  }
-  let json = JSON.stringify(list);
-  if (json === taskJSON) return;
-  taskJSON = json;
-  taskList.replaceChildren();
-  if (!list.length) taskList.textContent = "첫 번째 할 일을 올려 보세요.";
-  for (let item of list) {
-    let row = document.createElement("div"),
-      check = document.createElement("button"),
-      line = document.createElement("div"),
-      name = document.createElement("small"),
-      body = document.createElement("span");
-    row.className = "taskRow" + (item.done ? " finished" : "");
-    check.textContent = item.done ? "✓" : "";
-    check.disabled = !item.mine;
-    check.setAttribute("aria-label", (item.done ? "완료 취소 " : "완료 ") + item.body);
-    check.onclick = () => sendTask(item.done ? "undo" : "done", item.id);
-    name.textContent = item.name + (item.mine ? " · 나" : "");
-    body.textContent = item.body;
-    line.append(name, body);
-    row.append(check, line);
-    if (item.mine) {
-      let del = document.createElement("button");
-      del.textContent = "삭제";
-      del.onclick = () => {
-        if (confirm("이 할 일을 삭제할까요?")) sendTask("remove", item.id);
-      };
-      row.append(del);
-    }
-    taskList.append(row);
-  }
-}
-taskBtn.onclick = showBoard;
 // 공부, 잠, 운동, 루나 놀아주기 같은 행동을 처리합니다.
 const actionsList = [
   "미친듯이 공부하기",
@@ -1408,7 +1328,7 @@ playLuna.onclick = () => doAction("play");
 const friendKey = (p) => p.uid || p.id;
 function renderFriends() {
   if (!others.some((p) => friendKey(p) === selectedFriend)) selectedFriend = "";
-  const json = JSON.stringify([others.map((p) => [friendKey(p), p.name, p.kind]), selectedFriend]);
+  const json = JSON.stringify([others.map((p) => [friendKey(p), p.name, p.kind, p.away]), selectedFriend]);
   if (json === friendJSON) return;
   friendJSON = json;
   friendList.replaceChildren();
@@ -1416,7 +1336,7 @@ function renderFriends() {
   for (const p of others) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = p.name + " · " + characterName(p);
+    button.textContent = p.name + " · " + characterName(p) + (p.away ? " · 다른 탭에 가 있는 중이에요" : "");
     button.setAttribute("aria-pressed", friendKey(p) === selectedFriend);
     button.onclick = () => {
       selectedFriend = friendKey(p);
@@ -1784,8 +1704,8 @@ function frame(t) {
     }
   c.restore();
   for (let [x, y, p] of labels) {
-    let txt = p.name,
-      chat = p.said && p.until > t;
+    let txt = (p.away ? p.name + " · 다른 탭에 가 있는 중이에요" : p.name) + (typeof focusLabel === "function" && focusFor(p) ? " · 🍅 " + clockText(timeLeft(focusFor(p))) : ""),
+      chat = p.said && p.until > t && !p.away;
     if (chat) txt = p.said;
     let z = Math.min(2, Math.max(1, scale / 1.8)),
       font = Math.max(8, Math.round(14 / scale)),
@@ -1822,7 +1742,8 @@ function isLocalRoomHost(hostname) {
 const localHost = isLocalRoomHost(location.hostname);
 const ENDPOINT = localHost
   ? location.port === "5500" ? "https://" + location.hostname + ":5501/sync" : "/sync"
-  : "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync";
+  : "/sync";
+let presenceSequence = Date.now() * 1000;
 let seenChat = 0,
   started = false,
   failures = 0,
@@ -1838,23 +1759,19 @@ async function sync() {
   busy = true;
   let s = me.seat,
     sentLocation = sceneOf(me),
-    msg = queue[0],
-    job = pendingTask;
+    sentAway = document.hidden,
+    msg = queue[0];
   try {
     let res = await fetch(ENDPOINT, {
       method: "POST",
-      credentials: localHost ? "include" : "omit",
-      body: JSON.stringify({ ...me, ...(localHost && !owner ? {} : { owner }), job, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      credentials: "include",
+      keepalive: true,
+      body: JSON.stringify({ ...me, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) throw new Error("Sync failed: " + res.status);
-    let { g, c, t, tasks } = await res.json();
+    let { g, c, t } = await res.json();
     campusSyncReady = typeof g.find((p) => p.self)?.location === "string";
-    if (tasks) renderTasks(tasks, job);
-    if (localHost) {
-      owner = "";
-      try { localStorage.removeItem("quadOwner"); } catch {}
-    }
     failures = 0;
     direct.hidden = true;
     if (msg) queue.shift();
@@ -1904,6 +1821,7 @@ async function sync() {
       }),
     );
     if (friendMenu.open) renderFriends();
+    if (document.hidden !== sentAway) syncQueued = true;
     if (campusMap.open) renderCampusMap();
     if (cafeMeetingMenu.open) renderCafeSeats();
     if (c.at(-1)?.id !== seenChat || !started) {
@@ -1929,7 +1847,6 @@ async function sync() {
       started = true;
     }
   } catch {
-    if (pendingTask) taskStatus.textContent = "재연결 후 다시 저장할게요.";
     online.textContent = "재연결 중";
     if (++failures >= 2) direct.hidden = localHost;
     if (campusMap.open) renderCampusMap();
@@ -1980,7 +1897,7 @@ document.querySelector("form").onsubmit = (ev) => {
 onpagehide = () => {
   if (!joined) return;
   active = false;
-  navigator.sendBeacon(ENDPOINT, JSON.stringify({ ...me, x: 0, y: 150, leave: true }));
+  navigator.sendBeacon(ENDPOINT, JSON.stringify({ ...me, seq: ++presenceSequence, x: 0, y: 150, leave: true }));
 };
 onpageshow = () => {
   active = joined;
@@ -1990,5 +1907,9 @@ onpageshow = () => {
 // can miss throttled timers repeatedly, leaving a friend's old scene cached.
 setInterval(sync, 650);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) sync();
+  if (joined && active && document.hidden) {
+    leaveSeat();
+    navigator.sendBeacon(ENDPOINT, JSON.stringify({ ...me, seq: ++presenceSequence, away: true, x: Math.round(me.x), y: Math.round(me.y) }));
+  }
+  sync();
 });

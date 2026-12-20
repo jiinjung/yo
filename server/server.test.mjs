@@ -29,6 +29,41 @@ function fixture(t) {
   return { db, DB, visit };
 }
 
+test('switching tabs marks a guest away, preserves their place, and clears the status on return', async (t) => {
+  const { visit, db } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  await visit(a, { location: 'coupa', seat: 20, activity: 'meetingCasual' });
+  const hidden = await visit(a, { location: 'coupa', seat: 20, activity: 'meetingCasual', away: true });
+  assert.equal(hidden.self.away, 1);
+  assert.equal(hidden.self.seat, null);
+  assert.equal(hidden.self.activity, '');
+  const peer = await visit(b, { location: 'coupa', seat: 20, activity: 'sit' });
+  assert.equal(peer.self.seat, 20);
+  assert.equal(peer.state.g.find(p => p.uid === a.slice(0, 10)).away, 1);
+  db.prepare('UPDATE guests SET t = ? WHERE id = ?').run(Date.now() - 120000, 'pub:' + a);
+  assert.equal((await visit(b)).state.g.find(p => p.uid === a.slice(0, 10)).away, 1);
+  const returned = await visit(a, { location: 'coupa', away: false });
+  assert.equal(returned.self.away, 0);
+  assert.equal(returned.self.location, 'coupa');
+  for (const away of [1, 'true', null]) assert.equal((await visit(a, { away })).response.status, 400);
+});
+
+test('late background requests cannot undo a return, departure or scene change', async (t) => {
+  const { visit } = fixture(t);
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  await visit(a, { seq: 1, location: 'oval', away: true });
+  await visit(a, { seq: 3, location: 'coupa', away: false });
+  await visit(a, { seq: 2, location: 'oval', away: true });
+  let peer = (await visit(b)).state.g.find(p => p.uid === a.slice(0, 10));
+  assert.equal(peer.away, 0); assert.equal(peer.location, 'coupa');
+  await visit(a, { seq: 4, leave: true });
+  await visit(a, { seq: 3, location: 'oval', away: true });
+  assert.equal((await visit(b)).state.g.some(p => p.uid === a.slice(0, 10)), false);
+  await visit(a, { seq: 6, location: 'coupa' });
+  await visit(a, { seq: 5, leave: true });
+  assert.equal((await visit(b)).state.g.find(p => p.uid === a.slice(0, 10)).location, 'coupa');
+});
+
 test('Mew and Ditto stay selected across scenes and are visible to peers', async (t) => {
   const { visit, db } = fixture(t);
   const mew = crypto.randomUUID(), ditto = crypto.randomUUID();
@@ -274,9 +309,10 @@ test('schema upgrade preserves old rows and local migrations can run repeatedly'
   assert.equal(db.prepare('SELECT location FROM guests WHERE id = ?').get('old-guest').location, 'main');
   assert.equal(db.prepare('SELECT count(*) AS n FROM guests').get().n, 1);
   assert.equal(db.prepare('SELECT cafeItem FROM guests WHERE id = ?').get('old-guest').cafeItem, '');
-  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 6);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 8);
   assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'location'").get().n, 1);
   assert.equal(db.prepare("SELECT count(*) AS n FROM pragma_table_info('guests') WHERE name = 'cafeItem'").get().n, 1);
+  assert.equal(db.prepare('SELECT away FROM guests WHERE id = ?').get('old-guest').away, 0);
 });
 
 test('upgrading the current campus database preserves location and adds a default cafe item', async (t) => {

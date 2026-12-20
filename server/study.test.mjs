@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import worker from './sync-worker.mjs';
+import { migrate, databaseBinding } from './migrate.mjs';
+
+function fixture(t) {
+  const db = new DatabaseSync(':memory:'); migrate(db); t.after(() => db.close());
+  const DB = databaseBinding(db);
+  async function call(path, data, cookie = '', extra = {}) {
+    const response = await worker.fetch(new Request('https://room.test' + path, {
+      method: data === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://room.test', Cookie: cookie, ...extra },
+      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+    }), { DB });
+    return { status: response.status, data: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0], headers: response.headers };
+  }
+  const signup = username => call('/auth/signup', { username, password: 'a test passphrase 123', name: '같은 이름', kind: 3 });
+  return { db, call, signup };
+}
+
+test('username/password accounts use private sessions, survive login and reject foreign origins', async t => {
+  const { db, call, signup } = fixture(t);
+  const first = await signup('friend_one');
+  assert.equal(first.status, 200);
+  assert.match(first.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Lax/);
+  assert.deepEqual(Object.keys(first.data.account).sort(), ['id', 'kind', 'name', 'username']);
+  const stored = db.prepare('SELECT * FROM accounts').get();
+  assert.notEqual(stored.password_hash, 'a test passphrase 123');
+  assert.equal(stored.password_hash.length, 64);
+  assert.equal(db.prepare('SELECT token_hash FROM account_sessions').get().token_hash.includes(first.cookie.slice(12)), false);
+  assert.equal((await call('/auth/me', undefined, first.cookie)).data.account.id, stored.id);
+  assert.equal((await signup('friend_one')).status, 409);
+  assert.equal((await call('/auth/login', { username: 'friend_one', password: 'incorrect password' })).status, 401);
+  assert.equal((await call('/auth/profile', { name: '위조', kind: 0 }, first.cookie, { Origin: 'https://evil.test' })).status, 403);
+  assert.equal((await call('/auth/profile', { name: '위조', kind: 0 }, first.cookie, { 'Content-Type': 'text/plain' })).status, 415);
+  assert.equal((await call('/auth/profile', { name: '새 이름', kind: 4 }, first.cookie)).data.account.name, '새 이름');
+  const second = await call('/auth/login', { username: 'FRIEND_ONE', password: 'a test passphrase 123' }, first.cookie);
+  assert.equal(second.data.account.id, first.data.account.id);
+  assert.equal((await call('/auth/me', undefined, first.cookie)).data.account, null);
+  assert.equal((await call('/auth/logout', {}, second.cookie)).status, 200);
+  assert.equal((await call('/auth/me', undefined, second.cookie)).data.account, null);
+  const start = Date.now() - Date.now() % 300000;
+  db.prepare('INSERT OR REPLACE INTO auth_limits VALUES(?,?,?)').run('user:friend_one', start, 10);
+  assert.equal((await call('/auth/login', { username: 'friend_one', password: 'a test passphrase 123' })).status, 429);
+});
+
+test('shared lists have stable account ownership and a single persistent 25 minute timer', async t => {
+  const { db, call, signup } = fixture(t);
+  const a = await signup('friend_a'), b = await signup('friend_b');
+  const id = crypto.randomUUID(), other = crypto.randomUUID();
+  assert.equal((await call('/study', { op: 'add', id, body: '공부하기' })).status, 401);
+  let result = await call('/study', { op: 'add', id, body: '공부하기', account_id: b.data.account.id }, a.cookie);
+  assert.equal(result.data.tasks[0].account_id, a.data.account.id);
+  assert.equal((await call('/study', { op: 'add', id: other, body: '책 읽기' }, b.cookie)).status, 200);
+  let peer = (await call('/study', undefined, b.cookie)).data;
+  assert.equal(peer.members.length, 2);
+  assert.equal(peer.tasks.find(task => task.id === id).mine, 0);
+  for (const op of ['done', 'undo', 'remove', 'start', 'pause', 'reset']) assert.equal((await call('/study', { op, id }, b.cookie)).status, 403);
+  result = await call('/study', { op: 'start', id }, a.cookie);
+  let task = result.data.tasks.find(task => task.id === id);
+  assert.equal(task.timer_state, 'running');
+  assert.ok(Math.abs(task.ends_at - result.data.t - 1500000) < 100);
+  const end = task.ends_at;
+  task = (await call('/study', { op: 'start', id }, a.cookie)).data.tasks.find(task => task.id === id);
+  assert.equal(task.ends_at, end, 'retries must not extend timers');
+  await call('/auth/logout', {}, a.cookie);
+  assert.equal((await call('/study', undefined, b.cookie)).data.tasks.find(task => task.id === id).ends_at, end);
+  a.cookie = (await call('/auth/login', { username: 'friend_a', password: 'a test passphrase 123' })).cookie;
+  db.prepare('UPDATE tasks SET ends_at=? WHERE id=?').run(Date.now() + 900000, id);
+  task = (await call('/study', { op: 'pause', id }, a.cookie)).data.tasks.find(task => task.id === id);
+  assert.equal(task.timer_state, 'paused'); assert.ok(task.remaining_ms <= 900000 && task.remaining_ms > 899000);
+  task = (await call('/study', { op: 'start', id }, a.cookie)).data.tasks.find(task => task.id === id);
+  assert.ok(task.ends_at - Date.now() <= 900000);
+  const next = crypto.randomUUID();
+  await call('/study', { op: 'add', id: next, body: '다음 할 일' }, a.cookie);
+  result = await call('/study', { op: 'start', id: next }, a.cookie);
+  assert.equal(result.data.tasks.find(task => task.id === id).timer_state, 'paused');
+  assert.equal(result.data.tasks.filter(task => task.account_id === a.data.account.id && task.timer_state === 'running').length, 1);
+  db.prepare('UPDATE tasks SET ends_at=? WHERE id=?').run(Date.now() - 1, next);
+  task = (await call('/study', undefined, b.cookie)).data.tasks.find(task => task.id === next);
+  assert.equal(task.timer_state, 'finished'); assert.equal(task.sessions, 1); assert.equal(task.done, 0);
+  assert.equal((await call('/study', undefined, b.cookie)).data.tasks.find(task => task.id === next).sessions, 1);
+  await call('/study', { op: 'done', id: next }, a.cookie);
+  assert.equal((await call('/study', { op: 'start', id: next }, a.cookie)).status, 400);
+  db.prepare('UPDATE tasks SET t=? WHERE account_id=?').run(Date.now() - 10 * 86400000, a.data.account.id);
+  assert.equal((await call('/study', undefined, a.cookie)).data.tasks.filter(task => task.mine).length, 2);
+  const guest = crypto.randomUUID();
+  const state = await call('/sync', { id: guest, name: '친구', kind: 3, x: 320, y: 270, seat: -1, location: 'oval', owner: a.data.account.id, account_id: b.data.account.id, job: { op: 'remove', id } }, a.cookie);
+  assert.equal(state.data.g.find(p => p.self).account_id, a.data.account.id);
+  assert.ok(db.prepare('SELECT id FROM tasks WHERE id=?').get(id));
+});

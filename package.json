@@ -4,12 +4,15 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "node server/server.mjs",
-    "test": "node --test server/server.test.mjs"
+    "test": "node --test server/*.test.mjs"
   },
   "devDependencies": {
     "serve": "^14.2.5"
   },
   "engines": {
     "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1"
   }
 }

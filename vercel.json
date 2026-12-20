@@ -1,5 +1,19 @@
 {
   "framework": null,
   "buildCommand": "",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/sync",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync"
+    },
+    {
+      "source": "/study",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/study"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/auth/:path*"
+    }
+  ]
 }

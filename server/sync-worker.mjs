@@ -1,6 +1,10 @@
+import { studyRoute, currentAccount } from './study.mjs';
 export default {async fetch(req,{DB}){
+ const studyResponse=await studyRoute(req,DB); if(studyResponse)return studyResponse;
  if(new URL(req.url).pathname!='/sync')return new Response('Not found',{status:404})
  const headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}
+ const requestOrigin=req.headers.get('origin');
+ if(requestOrigin && [new URL(req.url).origin,'https://yoyoyo-one.vercel.app'].includes(requestOrigin))Object.assign(headers,{'Access-Control-Allow-Origin':requestOrigin,'Access-Control-Allow-Credentials':'true','Vary':'Origin'});
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
  const bad=()=>new Response('Bad request',{status:400,headers})
  if(req.method!=='POST'||Number(req.headers.get('content-length'))>4096)return bad()
@@ -17,36 +21,47 @@ export default {async fetch(req,{DB}){
  const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:['','coffee','reels','sit','meetingSerious','meetingCasual']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
+ if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
+ const away=data.away===true?1:0
+ const seq=data.seq===undefined?null:data.seq;
+ if(seq!==null&&(!Number.isSafeInteger(seq)||seq<0))return bad();
  const requestedCafeItem=data.cafeItem===undefined?'':data.cafeItem
  if(typeof requestedCafeItem!=='string'||!['','americano','latte','mocha','arepa','taco'].includes(requestedCafeItem))return bad()
  const cafeItem=location==='coupa'?requestedCafeItem:''
- const assignedSeat=location==='main'&&seat>=0&&seat<=16||location==='coupa'&&seat>=20&&seat<=27?seat:null
+ const assignedSeat=away?null:location==='main'&&seat>=0&&seat<=16||location==='coupa'&&seat>=20&&seat<=27?seat:null
  const seatedCafeActivities=['sit','meetingSerious','meetingCasual']
- const activity=location==='coupa'?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
+ const activity=away?'':location==='coupa'?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
   assignedSeat>=15?(['upper','lower','pullup'].includes(requestedActivity)?requestedActivity:'gym'):
   assignedSeat!==null&&assignedSeat<10&&requestedActivity==='study'?'study':
   assignedSeat===14?'play':requestedActivity==='reels'?'reels':
   assignedSeat>=10?(requestedActivity==='work'?'work':'sleep'):
   ['feedLuna','feedKuni'].includes(requestedActivity)?requestedActivity:''
+ const account=await currentAccount(req,DB);
  const id='pub:'+token,uid='p:'+token.slice(0,10)
  let t=Date.now(),n=name.trim().slice(0,16)||'손님',q=(sql,...args)=>DB.prepare(sql).bind(...args)
- if(leave){await DB.batch([q('delete from guests where id=?',id)]);return Response.json({},{headers})}
- let batch=[q('delete from guests where t<?',t-18000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem) values(?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?)',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem),
+ const fresh = 'NOT EXISTS(SELECT 1 FROM presence_receipts WHERE id=? AND seq>?)';
+ const remember = () => q('INSERT INTO presence_receipts(id,seq,t) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET seq=MAX(seq,excluded.seq),t=excluded.t',id,seq,t);
+ if(leave){
+  await DB.batch(seq===null?[q('delete from guests where id=?',id)]:[q('DELETE FROM guests WHERE id=? AND '+fresh,id,id,seq),remember()]);
+  return Response.json({},{headers});
+ }
+ let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,seq,id,seq),
   // A requested seat may belong to someone else. Never broadcast a seated
   // activity until this same transaction has successfully reserved its seat.
   q("update guests set activity='' where id=? and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','meetingSerious','meetingCasual')",id)]
+ if(seq!==null)batch.push(remember(),q('DELETE FROM presence_receipts WHERE t<?',t-300000));
  if(msg)batch.push(q('insert into chat(uid,name,kind,msg,t) select ?,?,?,?,? where not exists(select 1 from chat where uid=? and t>?)',uid,n,kind,msg.slice(0,100),t,uid,t-650))
  const guestIndex=batch.length+1
- batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where uid like 'p:%' order by id desc limit 40"))
+ batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where uid like 'p:%' order by id desc limit 40"))
  const owner=typeof data.owner==='string'&&/^[a-f0-9-]{36}$/.test(data.owner)?data.owner:token
  const job=data.job
- batch.push(q('delete from tasks where t<?',t-86400000))
+ batch.push(q('delete from tasks where account_id is null and t<?',t-86400000))
  if(job&&typeof job.id==='string'&&/^[a-f0-9-]{36}$/.test(job.id)){
  if(job.op==='add'&&typeof job.body==='string'&&job.body.trim())batch.push(q('insert or ignore into tasks(id,owner,name,body,t) select ?,?,?,?,? where (select count(*) from tasks where owner=?)<10',job.id,owner,n,job.body.trim().slice(0,90),t,owner))
- if(job.op==='remove')batch.push(q('delete from tasks where owner=? and id=?',owner,job.id))
- if(['done','undo'].includes(job.op))batch.push(q('update tasks set done=? where owner=? and id=?',job.op==='done'?1:0,owner,job.id))
+ if(job.op==='remove')batch.push(q('delete from tasks where account_id is null and owner=? and id=?',owner,job.id))
+ if(['done','undo'].includes(job.op))batch.push(q('update tasks set done=? where account_id is null and owner=? and id=?',job.op==='done'?1:0,owner,job.id))
  }
- batch.push(q('select id,name,body,done,owner=? as mine from tasks order by mine desc,t desc limit 100',owner))
+ batch.push(q('select id,name,body,done,owner=? as mine from tasks where account_id is null order by mine desc,t desc limit 100',owner))
  const results=await DB.batch(batch),[g,c]=results.slice(guestIndex),tasks=results.at(-1).results
  return Response.json({tasks,g:g.results,c:c.results.reverse(),t},{headers})
 }}

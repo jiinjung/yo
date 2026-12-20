@@ -50,7 +50,7 @@ function updateSceneFriends() {
     return;
   }
   const present = [me, ...others].filter((p) => sceneOf(p) === scene);
-  const signature = JSON.stringify([scene, present.map((p) => [friendKey(p), p.name, p.kind])]);
+  const signature = JSON.stringify([scene, present.map((p) => [friendKey(p), p.name, p.kind, p.away])]);
   sceneFriends.hidden = false;
   if (signature === sceneFriendsJSON) return;
   sceneFriendsJSON = signature;
@@ -62,7 +62,7 @@ function updateSceneFriends() {
     const badge = document.createElement("span"), face = document.createElement("canvas");
     face.width = face.height = 36;
     icon(face, appearanceOf(p));
-    badge.append(face, document.createTextNode(p === me ? p.name + " (나)" : p.name));
+    badge.append(face, document.createTextNode(p === me ? p.name + " (나)" : p.name + (p.away ? " · 다른 탭에 가 있는 중이에요" : "")));
     sceneFriends.append(badge);
   }
 }
@@ -83,6 +83,9 @@ function showCampusMap() {
   campusMap.showModal();
 }
 function activityLabel(p) {
+  const focus = typeof focusLabel === "function" ? focusLabel(p) : "";
+  if (p.away) return "다른 탭에 가 있는 중이에요" + (focus ? " · " + focus : "");
+  if (focus) return focus;
   if (p.activity === "coffee") return (cafeProducts[p.cafeItem]?.name || "커피") + (cafeProducts[p.cafeItem]?.food ? " 먹는 중" : " 마시는 중");
   if (p.activity === "meetingSerious") return "ㅈㄴ 진지한 미팅 중";
   if (p.activity === "meetingCasual") return "안진지한 미팅 중";
@@ -91,7 +94,7 @@ function activityLabel(p) {
 }
 function renderCampusMap() {
   const players = joined ? [me, ...others] : [];
-  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.name, p.kind, locationOf(p), p.activity, p.cafeItem])]);
+  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.name, p.kind, locationOf(p), p.activity, p.cafeItem, p.away, activityLabel(p)])]);
   if (signature === campusMapJSON) return;
   campusMapJSON = signature;
   for (const button of document.querySelectorAll(".map-place")) {
@@ -107,7 +110,7 @@ function renderCampusMap() {
     for (const p of guests.slice(0, 3)) {
       const cv = document.createElement("canvas");
       cv.width = cv.height = 36;
-      cv.title = p === me ? p.name + " (나)" : p.name;
+      cv.title = p === me ? p.name + " (나)" : p.name + (p.away ? " · 다른 탭에 가 있는 중이에요" : "");
       cv.setAttribute("aria-label", cv.title);
       icon(cv, appearanceOf(p));
       faces.append(cv);
