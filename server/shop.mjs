@@ -1,7 +1,10 @@
 import { catalog, shopNames, colorNames } from './catalog.mjs';
 
 // Credits are stored in whole dollars. Never round a debit or compare floating point amounts.
-export const balanceSQL = `(SELECT coalesce(sum(amount),0)*100 FROM bank_entries WHERE account_id=?)
+export const balanceSQL = `(SELECT coalesce(sum(amount),0)*100 FROM (
+    SELECT account_id,amount FROM bank_entries
+    UNION ALL SELECT account_id,amount FROM workout_rewards
+  ) WHERE account_id=?)
   - (SELECT coalesce(sum(cost_cents),0) FROM shop_orders WHERE account_id=?)`;
 export const variants = outfit => Object.entries(outfit).map(([item,color]) => item + ':' + color);
 export function ownedFor(account) {
@@ -58,7 +61,7 @@ export async function shopRoute(db, account, data, reply, error) {
   if (order && (order.store !== store || order.item !== item || order.cost_cents !== expectedCents))
     return error('이미 다른 주문에 사용된 번호예요.',409);
   if (!order && (cost !== 0 || expectedCents !== 0)) {
-    if (cost === expectedCents && state.balanceCents < cost) return error('잔액이 부족해요. 뽀모도로를 완료하고 다시 주문해 주세요.',409);
+    if (cost === expectedCents && state.balanceCents < cost) return error('잔액이 부족해요. 운동을 기록하거나 뽀모도로를 완료해 보세요.',409);
     return error('보유한 색상이나 가격이 바뀌었어요. 금액을 다시 확인해 주세요.',409);
   }
   return reply({balanceCents:state.balanceCents, owned:ownedFor(state), outfit:JSON.parse(state.outfit),

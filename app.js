@@ -956,7 +956,11 @@ function highlight() {
     b.setAttribute("aria-pressed", String(pick === i));
   });
 }
-profile.onclick = () => {
+profile.onclick = event => {
+  if (joined && account && !event.target.closest("svg")) return showPlayerCalendar(me);
+  editCharacter();
+};
+function editCharacter() {
   keys = {};
   editTitle.textContent = joined ? "캐릭터 선택" : "Palm Quad";
   save.textContent = joined ? "변경하기" : "입장하기";
@@ -1413,14 +1417,11 @@ edit.oncancel = (e) => {
 function go(x, y, forced = -1, mode = "") {
   if (!joined) return;
   if (!mode && forced < 0) {
-    const friend = [...others].reverse().find((p) =>
+    const target = [me,...others].filter(p =>
       sameScene(p) && Math.abs(x - p.x) <= ([3,5,6].includes(appearanceOf(p)) ? 24 : 18) &&
-      y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8,
-    );
-    if (friend) {
-      showFriends("", friendKey(friend));
-      return;
-    }
+      y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8
+    ).sort((a,b) => dist(x,y,a.x,a.y-13) - dist(x,y,b.x,b.y-13))[0];
+    if (target) { showPlayerCalendar(target); return; }
   }
   if (!mode && forced < 0 && isCafe(sceneOf(me))) {
     const seat = cafeSeatAt(x, y);
@@ -1886,15 +1887,13 @@ async function sync() {
     else online.textContent = g.length + "명 접속";
     people.replaceChildren(
       ...[me, ...others].map((p) => {
-        let a = document.createElement(p === me ? "div" : "button");
-        if (p !== me) {
-          a.type = "button";
-          a.className = "person";
-          a.onclick = () => {
-            roster.close();
-            showFriends("", friendKey(p));
-          };
-        }
+        const a = document.createElement("button");
+        a.type = "button";
+        a.className = "person";
+        a.onclick = () => {
+          roster.close();
+          showPlayerCalendar(p);
+        };
         a.textContent = p.name + " · " + campusPlaces[locationOf(p)].name + " · " + characterName(p) + " · " + activityLabel(p);
         return a;
       }),

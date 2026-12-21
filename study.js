@@ -21,6 +21,8 @@ function setAccount(value, restoreProfile = false) {
   $('editAccount').textContent = account ? account.username + ' · 계정' : '로그인 / 회원가입';
   $('boardAccount').textContent = account ? account.name + '의 할 일 · 모두에게 공유 중' : '로그인하면 내 할 일을 저장하고 뽀모도로를 시작할 수 있어요.';
   $('boardLogin').hidden = !!account;
+  $('boardCalendar').hidden = !account;
+  profile.title = account ? '내 달력 · 연필을 누르면 캐릭터 변경' : '캐릭터 변경';
   postTask.disabled = !account || studyBusy;
   taskInput.disabled = !account;
   if (!changed && account && JSON.stringify(me.outfit) !== JSON.stringify(account.outfit)) {
@@ -47,6 +49,7 @@ function receiveStudy(data) {
   studyClockOffset = data.t - Date.now();
   setAccount(data.account);
   phoneStatus = data.inbox;
+  phoneStatus.today = data.today;
   phoneStatus.owned = data.owned || [];
   document.dispatchEvent(new Event("palm-inbox"));
   studyTasks = data.tasks; studyMembers = data.members;
@@ -189,6 +192,16 @@ function renderStudy() {
     const title = document.createElement('h3'); title.textContent = group.name + '의 할 일' + (group.id === account?.id ? ' · 나' : '');
     const detail = document.createElement('small'); detail.textContent = group.legacy ? '이전 게시판 · 24시간 후 만료' : '@' + group.username + ' · ' + group.tasks.filter(t => t.done).length + '/' + group.tasks.length + ' 완료';
     const text = document.createElement('div'); text.append(title, detail); heading.append(avatar, text); section.append(heading);
+    if (!group.legacy) {
+      const calendarButton = document.createElement('button');
+      calendarButton.type = 'button'; calendarButton.className = 'task-calendar';
+      calendarButton.setAttribute('aria-label',group.name + '의 달력 보기');
+      calendarButton.append(avatar,text);
+      const label = document.createElement('span'); label.textContent = '달력 보기 ›';
+      calendarButton.append(label);
+      calendarButton.onclick = () => openCalendar(group.id);
+      heading.replaceChildren(calendarButton);
+    }
     if (!group.tasks.length) { const empty = document.createElement('p'); empty.className = 'study-empty'; empty.textContent = '아직 적어 둔 할 일이 없어요.'; section.append(empty); }
     for (const task of group.tasks) {
       const row = document.createElement('article'); row.className = 'study-task' + (task.done ? ' is-done' : '') + (task.timer_state === 'running' ? ' is-focusing' : ''); row.dataset.task = task.id;
@@ -206,7 +219,7 @@ function renderStudy() {
           toggle.disabled = studyBusy; toggle.onclick = () => sendTask(toggle.dataset.op, task.id); controls.append(toggle);
           if (task.timer_state !== 'idle') { const reset = document.createElement('button'); reset.textContent = '초기화'; reset.disabled = studyBusy; reset.onclick = () => sendTask('reset', task.id); controls.append(reset); }
         }
-        if (task.mine) { const remove = document.createElement('button'); remove.textContent = '삭제'; remove.className = 'study-delete'; remove.disabled = studyBusy; remove.onclick = () => { if (confirm('이 할 일을 삭제할까요?')) sendTask('remove', task.id); }; controls.append(remove); }
+        if (task.mine) { const remove = document.createElement('button'); remove.textContent = '삭제'; remove.className = 'study-delete'; remove.disabled = studyBusy; remove.onclick = () => { if (confirm('목록에서 뺄까요? 완료 기록과 지난 날짜의 기록은 달력에 남아요.')) sendTask('remove', task.id); }; controls.append(remove); }
         row.append(controls);
       }
       section.append(row);

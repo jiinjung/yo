@@ -57,7 +57,7 @@ function updateSceneFriends() {
     return;
   }
   const present = [me, ...others].filter((p) => sceneOf(p) === scene);
-  const signature = JSON.stringify([scene, present.map((p) => [friendKey(p), p.name, p.kind, p.outfit, p.away])]);
+  const signature = JSON.stringify([scene, present.map((p) => [friendKey(p), p.account_id, p.name, p.kind, p.outfit, p.away])]);
   sceneFriends.hidden = false;
   if (signature === sceneFriendsJSON) return;
   sceneFriendsJSON = signature;
@@ -66,7 +66,9 @@ function updateSceneFriends() {
   title.textContent = campusPlaces[scene].name + " · " + present.length + "명";
   sceneFriends.append(title);
   for (const p of present) {
-    const badge = document.createElement("span"), face = document.createElement("canvas");
+    const badge = document.createElement("button"), face = document.createElement("canvas");
+    badge.type = "button";
+    badge.onclick = () => showPlayerCalendar(p);
     face.width = face.height = 36;
     icon(face, appearanceOf(p), p.outfit);
     badge.append(face, document.createTextNode(p === me ? p.name + " (나)" : p.name + (p.away ? " · 다른 탭에 가 있는 중이에요" : "")));
@@ -101,7 +103,7 @@ function activityLabel(p) {
 }
 function renderCampusMap() {
   const players = joined ? [me, ...others] : [];
-  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.name, p.kind, p.outfit, locationOf(p), p.activity, p.cafeItem, p.away, activityLabel(p)])]);
+  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.account_id, p.name, p.kind, p.outfit, locationOf(p), p.activity, p.cafeItem, p.away, activityLabel(p)])]);
   if (signature === campusMapJSON) return;
   campusMapJSON = signature;
   for (const button of document.querySelectorAll(".map-place")) {
@@ -132,12 +134,12 @@ function renderCampusMap() {
     const empty = document.createElement("p"); empty.textContent = "아직 아무도 없어요. 먼저 가 볼까요?"; mapFriends.append(empty);
   }
   for (const p of present) {
-    const row = document.createElement(p === me ? "div" : "button"), cv = document.createElement("canvas"), text = document.createElement("span"), state = document.createElement("small");
+    const row = document.createElement("button"), cv = document.createElement("canvas"), text = document.createElement("span"), state = document.createElement("small");
     cv.width = cv.height = 36; icon(cv, appearanceOf(p), p.outfit);
     text.textContent = p.name + (p === me ? " (나)" : "");
     state.textContent = activityLabel(p); text.append(document.createElement("br"), state);
     row.append(cv, text);
-    if (p !== me) { row.type = "button"; row.onclick = () => { campusMap.close(); showFriends("", friendKey(p)); }; }
+    row.type = "button"; row.onclick = () => { campusMap.close(); showPlayerCalendar(p); };
     mapFriends.append(row);
   }
   mapStatus.textContent = failures ? "재연결 중 · 친구 위치는 마지막 연결 기준이에요." : campusSyncReady ? "친구 위치를 실시간으로 보여줘요. ●는 내가 있는 곳이에요." : "친구 위치를 연결하고 있어요. ●는 내가 있는 곳이에요.";

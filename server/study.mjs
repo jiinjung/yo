@@ -1,5 +1,6 @@
 import { scryptAsync } from '@noble/hashes/scrypt.js';
 
+import { calendarRoute, campusDay } from './calendar.mjs';
 import { shopRoute, variants, ownedFor } from './shop.mjs';
 import { photosRoute, photoLimit } from './photos.mjs';
 import { inboxRoute, inboxStatus, inboxSummary } from './inbox.mjs';
@@ -91,24 +92,28 @@ function settleTimers(DB, now) {
     query(DB, "UPDATE tasks SET timer_state='finished',ends_at=0,remaining_ms=0,sessions=sessions+1 WHERE timer_state='running' AND ends_at<=?", now),
   ];
 }
+// At campus midnight yesterday's completions leave the board without erasing their history.
+// Older completed tasks have no reliable finish time. They live in the calendar
+// under the creation date and no longer consume an active task slot.
+const onBoard = 'archived=0 AND (done=0 OR completed_on>=? OR account_id IS NULL)';
 export async function studyBoard(DB, account) {
-  const now = Date.now();
+  const now = Date.now(), today = campusDay(now);
   const [, , , tasks, members, status] = await DB.batch([
     ...settleTimers(DB, now),
     query(DB, 'DELETE FROM tasks WHERE account_id IS NULL AND t<?', now - 86400000),
     query(DB, `SELECT t.id,t.body,t.done,t.timer_state,t.ends_at,t.remaining_ms,t.sessions,t.account_id,
       COALESCE(a.name,t.name) AS name,COALESCE(a.kind,0) AS kind,a.username,
       CASE WHEN t.account_id=? THEN 1 ELSE 0 END AS mine
-      FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || ''),
-    query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
+      FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id WHERE ${onBoard} ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || '', today),
+    query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM workout_rewards w WHERE w.account_id=a.id) OR EXISTS(SELECT 1 FROM bank_entries b WHERE b.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
     ...(account ? [inboxStatus(DB, account.id)] : []),
   ]);
-  return { owned: account ? ownedFor(account) : [], inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
+  return { today, owned: account ? ownedFor(account) : [], inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
 }
 export async function studyRoute(req, DB, bucket) {
   const path = new URL(req.url).pathname;
   const photoPath = path.startsWith('/photos/');
-  if (!photoPath && path !== '/photos' && !path.startsWith('/auth/') && path !== '/study' && path !== '/inbox' && path !== '/shop') return null;
+  if (!photoPath && path !== '/photos' && !path.startsWith('/auth/') && path !== '/study' && path !== '/inbox' && path !== '/shop' && path !== '/calendar') return null;
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
   const reply = (body, status = 200, extra = {}) => Response.json(body, { status, headers: { ...headers, ...extra } });
   const error = (message, status = 400) => reply({ error: message }, status);
@@ -165,6 +170,10 @@ export async function studyRoute(req, DB, bucket) {
     return reply({ account: null }, 200, { 'Set-Cookie': sessionCookie('', 0) });
   }
   const account = await currentAccount(req, DB);
+  if (path === '/calendar') {
+    if (data.op === 'month') await DB.batch(settleTimers(DB, Date.now()));
+    return calendarRoute(DB, account, data, reply, error);
+  }
   if (!account) return error('먼저 로그인해 주세요.', 401);
   if (path === '/photos') return photosRoute(DB, bucket, account, data, null, headers, reply, error);
   if (path === '/inbox') return inboxRoute(DB, account, data, reply, error);
@@ -191,18 +200,18 @@ export async function studyRoute(req, DB, bucket) {
   if (path !== '/study') return error('찾을 수 없어요.', 404);
   const { op, id } = data;
   if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return error('할 일을 확인해 주세요.');
-  const now = Date.now();
+  const now = Date.now(), today = campusDay(now);
   await DB.batch(settleTimers(DB, now));
   if (op === 'add') {
     if (typeof data.body !== 'string' || !data.body.trim() || data.body.length > 90) return error('할 일을 1~90자로 적어 주세요.');
     const existing = (await rows(DB, 'SELECT id,account_id FROM tasks WHERE id=?', id))[0];
     if (existing && existing.account_id !== account.id) return error('저장하지 못했어요.', 409);
     if (!existing) {
-      const added = await rows(DB, 'INSERT INTO tasks(id,owner,name,body,t,account_id) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM tasks WHERE account_id=?)<50 RETURNING id', id, 'acct:' + account.id, account.name, data.body.trim(), now, account.id, account.id);
+      const added = await rows(DB, `INSERT INTO tasks(id,owner,name,body,t,account_id) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM tasks WHERE account_id=? AND ${onBoard})<50 RETURNING id`, id, 'acct:' + account.id, account.name, data.body.trim(), now, account.id, account.id, today);
       if (!added.length) return error('할 일은 한 사람당 50개까지 저장할 수 있어요.', 409);
     }
   } else {
-    const task = (await rows(DB, 'SELECT * FROM tasks WHERE id=? AND account_id=?', id, account.id))[0];
+    const task = (await rows(DB, `SELECT * FROM tasks WHERE id=? AND account_id=? AND ${onBoard}`, id, account.id, today))[0];
     if (!task) return error('내 할 일만 수정할 수 있어요.', 403);
     const q = (sql, ...args) => query(DB, sql, ...args);
     if (op === 'start') {
@@ -210,12 +219,21 @@ export async function studyRoute(req, DB, bucket) {
       // SQL uses the latest row state inside the batch, so retries do not extend a running timer.
       await DB.batch([
         q("UPDATE tasks SET remaining_ms=MAX(0,ends_at-?),ends_at=0,timer_state='paused' WHERE account_id=? AND timer_state='running' AND id<>?", now, account.id, id),
-        q("UPDATE tasks SET ends_at=?+CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,remaining_ms=CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,timer_state='running' WHERE id=? AND account_id=? AND timer_state<>'running' AND done=0", now, MINUTES_25, MINUTES_25, id, account.id),
+        q("UPDATE tasks SET ends_at=?+CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,remaining_ms=CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,timer_state='running' WHERE id=? AND account_id=? AND timer_state<>'running' AND done=0 AND archived=0", now, MINUTES_25, MINUTES_25, id, account.id),
       ]);
     } else if (op === 'pause') await rows(DB, "UPDATE tasks SET remaining_ms=MAX(0,ends_at-?),ends_at=0,timer_state='paused' WHERE id=? AND account_id=? AND timer_state='running'", now, id, account.id);
     else if (op === 'reset') await rows(DB, "UPDATE tasks SET remaining_ms=?,ends_at=0,timer_state='idle' WHERE id=? AND account_id=?", MINUTES_25, id, account.id);
-    else if (op === 'done' || op === 'undo') await rows(DB, "UPDATE tasks SET done=?,remaining_ms=?,ends_at=0,timer_state='idle' WHERE id=? AND account_id=?", op === 'done' ? 1 : 0, MINUTES_25, id, account.id);
-    else if (op === 'remove') await rows(DB, 'DELETE FROM tasks WHERE id=? AND account_id=?', id, account.id);
+    else if (op === 'done' || op === 'undo') {
+      const done = op === 'done';
+      await rows(DB, "UPDATE tasks SET done=?,completed_on=?,remaining_ms=?,ends_at=0,timer_state='idle' WHERE id=? AND account_id=? AND archived=0 AND done<>?",
+        done ? 1 : 0, done ? today : null, MINUTES_25, id, account.id, done ? 1 : 0);
+    } else if (op === 'remove') {
+      // Removing unfinished work created today cancels it. Historical days and completed work stay in the calendar.
+      await DB.batch([
+        q("UPDATE tasks SET archived=1,ends_at=0,timer_state='idle' WHERE id=? AND account_id=? AND (done=1 OR ?<>?)",id,account.id,campusDay(task.t),today),
+        q('DELETE FROM tasks WHERE id=? AND account_id=? AND archived=0',id,account.id)
+      ]);
+    }
     else return error('알 수 없는 동작이에요.');
   }
   return reply(await studyBoard(DB, account));

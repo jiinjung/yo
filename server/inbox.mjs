@@ -13,13 +13,14 @@ export function inboxStatus(db, id) {
     (${balanceSQL}) AS balanceCents,
     (SELECT count(*) FROM bank_entries WHERE account_id=? AND seen=0) AS bankUnread,
     (SELECT max(id) FROM bank_entries WHERE account_id=?) AS bankLast,
+    (SELECT max(day) FROM workout_rewards WHERE account_id=?) AS lastWorkout,
     (SELECT count(*) FROM accounts) AS directorySize,
     (SELECT release_id FROM update_receipts WHERE account_id=?) AS mailRead,
     (SELECT count(*) FROM direct_messages WHERE recipient_id=? AND seen=0) AS unread,
     (SELECT max(id) FROM direct_messages WHERE sender_id=?) AS sentId,
     (SELECT json_object('id',m.id,'name',a.name,'kind',a.kind,'seen',m.seen)
       FROM direct_messages m JOIN accounts a ON a.id=m.sender_id
-      WHERE m.recipient_id=? ORDER BY m.id DESC LIMIT 1) AS incoming`, id, id, id, id, id, id, id, id);
+      WHERE m.recipient_id=? ORDER BY m.id DESC LIMIT 1) AS incoming`, id, id, id, id, id, id, id, id, id);
 }
 export function inboxSummary(status) {
   const {sentId, incoming, ...badges} = status || {};
@@ -37,11 +38,12 @@ export async function inboxRoute(db, account, data, reply, error) {
   if (data.op === 'bank') {
     const before = data.before ?? {time:Number.MAX_SAFE_INTEGER,id:Number.MAX_SAFE_INTEGER};
     if (!Number.isSafeInteger(before.time) || !Number.isSafeInteger(before.id)) return error('거래 위치를 확인해 주세요.');
-    // Signed IDs break ties when purchases and deposits have the same timestamp.
+    // Keep deposit IDs for read receipts. Purchases and workouts get distinct negative pagination IDs.
     const [page, totals] = await db.batch([query(db, `SELECT * FROM (
       SELECT id,title,amount,earned_at FROM bank_entries WHERE account_id=?
-      UNION ALL SELECT -id,title,-cost_cents/100.0,purchased_at FROM shop_orders WHERE account_id=?
-    ) WHERE (earned_at,id)<(?,?) ORDER BY earned_at DESC,id DESC LIMIT 21`, me,me,before.time,before.id),
+      UNION ALL SELECT -2*id,title,-cost_cents/100.0,purchased_at FROM shop_orders WHERE account_id=?
+      UNION ALL SELECT 1-2*id,'오늘 운동 완료',amount,earned_at FROM workout_rewards WHERE account_id=?
+    ) WHERE (earned_at,id)<(?,?) ORDER BY earned_at DESC,id DESC LIMIT 21`, me,me,me,before.time,before.id),
       inboxStatus(db,me)]);
     const {balanceCents,bankLast} = totals.results[0];
     return reply({history:page.results.slice(0,20), more:page.results.length>20, balance:balanceCents/100, bankLast});

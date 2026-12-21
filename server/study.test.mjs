@@ -387,3 +387,87 @@ test('each cafe order has a receipt, cents are exact, and mixed bank pages prese
   assert.equal(ledger.bankLast,combined.find(e=>e.amount===250).id);
   assert.equal((await call('/study',undefined,user.cookie)).data.inbox.bankUnread,1);
 });
+
+test('calendar uses campus midnight, keeps finished tasks, and dates every Pomodoro by its end',async t=>{
+  const {db,signup,call}=fixture(t);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-01-01T07:59:50Z')});
+  const a=await signup('december'), b=await signup('january'), owner=a.data.account.id;
+  const done=crypto.randomUUID(), pending=crypto.randomUUID(), removed=crypto.randomUUID();
+  const task=(op,id,body)=>call('/study',{op,id,body},a.cookie);
+  const view=month=>call('/calendar',{op:'month',month,owner},b.cookie);
+  await task('add',done,'논문 읽기');
+  await task('add',pending,'이어서 하기');
+  await task('add',removed,'서류 제출');
+  await task('done',done);
+  await task('undo',done);
+  const before=(await view('2026-12')).data;
+  assert.equal(before.today,'2026-12-31');
+  assert.equal(before.days[before.today].filter(e=>e.type==='plan').length,3);
+  await task('done',done);
+  await task('done',removed);
+  await task('remove',removed);
+  await task('start',pending);
+  db.prepare("UPDATE tasks SET ends_at=? WHERE id=?").run(Date.now()+9000,pending);
+  t.mock.timers.tick(12000);
+  const board=(await call('/study',undefined,a.cookie)).data;
+  assert.equal(board.today,'2027-01-01');
+  assert.deepEqual(board.tasks.map(x=>x.id),[pending]);
+  assert.equal(board.inbox.balance,250);
+  assert.equal((await task('undo',done)).status,403);
+  await task('done',pending);
+  const old=(await view('2026-12')).data;
+  assert.equal(old.person.id,owner);
+  assert.equal(old.days['2026-12-31'].filter(e=>e.type==='done').length,2);
+  assert.ok(old.days['2026-12-31'].some(e=>e.type==='focus' && e.title==='이어서 하기'));
+  assert.deepEqual((await view('2027-01')).data.days,{'2027-01-01':[{type:'done',title:'이어서 하기'}]});
+  assert.equal((await view('2027-13')).status,400);
+  assert.equal((await view('2027-02-01')).status,400);
+  assert.equal((await call('/calendar',{op:'month',owner:crypto.randomUUID(),month:'2027-01'},a.cookie)).status,404);
+  assert.deepEqual((await call('/calendar',{op:'month',owner:b.data.account.id,month:'2026-12'},a.cookie)).data.days,{});
+  assert.deepEqual(Object.keys(old.person).sort(),['id','kind','name','outfit']);
+});
+
+test('workout claims are atomic, self-only and spendable once per Pacific date across the DST change',async t=>{
+  const {db,signup,call}=fixture(t);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-03-14T08:05:00Z')});
+  const a=await signup('runner'), b=await signup('observer'), owner=a.data.account.id;
+  const {buy,bank,credit}=wallet(db,call,a);
+  const claim=(day,cookie=a.cookie)=>call('/calendar',{op:'workout',owner,day,amount:999999},cookie);
+  const day='2027-03-14';
+  assert.equal((await claim(day,'')).status,401);
+  assert.equal((await claim(day,b.cookie)).status,403);
+  assert.equal((await claim('2027-03-13')).status,409);
+  assert.equal((await claim('2027-03-15')).status,409);
+  const attempts=await Promise.all([claim(day),claim(day),claim(day)]);
+  assert.deepEqual(attempts.map(x=>x.data.credited).sort(),[0,0,500]);
+  assert.equal((await bank()).balance,500);
+  assert.equal((await bank()).history[0].amount,500);
+  assert.equal((await bank()).bankLast,null);
+  assert.equal((await call('/study',undefined,b.cookie)).data.inbox.balance,0);
+  assert.equal((await call('/study',undefined,a.cookie)).data.inbox.lastWorkout,day);
+  const purchase=await buy({store:'aritzia',outfit:{trench:'camel'},expectedCents:26500});
+  assert.equal(purchase.data.balanceCents,23500);
+  credit();
+  const ledger=await bank();
+  assert.equal(ledger.balance,485);
+  assert.equal(new Set(ledger.history.map(x=>x.id)).size,3);
+  t.mock.timers.tick(23*3600000);
+  assert.equal((await claim(day)).status,409);
+  assert.equal((await claim('2027-03-15')).data.credited,500);
+  assert.equal((await bank()).balance,985);
+  const calendar=(await call('/calendar',{op:'month',month:'2027-03',owner},b.cookie)).data;
+  assert.equal(calendar.days[day].filter(e=>e.type==='workout').length,1);
+  assert.deepEqual(calendar.days['2027-03-15'],[{type:'workout'}]);
+  assert.equal(JSON.stringify(calendar).includes('trench:'),false);
+  assert.equal(calendar.balance,undefined);
+});
+
+test('older finished work appears under registration date and does not block the board',async t=>{
+  const {db,signup,call}=fixture(t);
+  const a=await signup('legacy_calendar'), owner=a.data.account.id;
+  db.prepare("INSERT INTO tasks(id,owner,name,account_id,body,done,t) VALUES(?,?,?,?,?,1,?)")
+    .run(crypto.randomUUID(),'acct:'+owner,'학생',owner,'이전 완료',Date.parse('2024-03-01T06:55:00Z'));
+  const feb=(await call('/calendar',{op:'month',owner,month:'2024-02'},a.cookie)).data;
+  assert.deepEqual(feb.days['2024-02-29'],[{type:'legacy',title:'이전 완료'}]);
+  assert.equal((await call('/study',undefined,a.cookie)).data.tasks.length,0);
+});

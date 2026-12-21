@@ -1576,3 +1576,117 @@ body[data-place="starbucks"] .cafe-product b { margin: 3px 0 0; }
   body #socialNotices, body:has(.scene-friends:not([hidden])) #socialNotices { top: 3%; width: min(300px,90vw); }
   .social-card { padding-block: 4px; }
 }
+
+/* Personal calendar */
+#boardCalendar, .task-calendar > span { font-size: 14px; color: #92363d; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+#boardCalendar { padding: 5px; flex: none; }
+.task-calendar { flex: 1; width: 100%; justify-content: flex-start; padding: 0; text-align: left; }
+.task-calendar div { min-width: 0; overflow-wrap: anywhere; }
+.task-calendar > span { margin-left: auto; }
+.scene-friends button { font-size: inherit; gap: 0; padding: 0; flex: none; }
+#exerciseNudge {
+  position: fixed; bottom: max(102px,calc(4% + 78px)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 7px; z-index: 3; padding: 4px 7px 6px 13px;
+  white-space: nowrap; font-size: 14px; border-width: 2px; background: #fff9e8;
+}
+#openExercise { padding: 0; min-height: 34px; }
+#openExercise b { color: #176147; background: #deefd7; padding: 5px 8px; border-radius: 6px; }
+#laterExercise { width: 26px; height: 30px; font-size: 21px; }
+body:has(dialog[open],#phoneDevice:not([hidden]),#focusPill:not([hidden]),#log:not([hidden]),#hint:not([hidden]),#bankNotice:not([hidden])) #exerciseNudge { display: none; }
+#calendarDialog {
+  width: min(502px,95vw); max-height: 94dvh; overflow-y: auto; padding: 19px 20px;
+  text-align: left; background: #fff8e2; color: #402832; overscroll-behavior: contain;
+}
+.calendar-head, .calendar-nav, .calendar-key, .calendar-actions, #exerciseQuestion { display: flex; align-items: center; gap: 10px; }
+.calendar-head > div { min-width: 0; }
+#calendarFace { width: 46px; height: 46px; border: 2px solid #714654; background: #ffe2ac; border-radius: 11px; padding: 3px; }
+#calendarTitle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 21px; margin: 0 0 2px; }
+.calendar-head small { color: #855644; font-size: 13px; font-weight: 600; }
+#calendarClose, .calendar-nav button {
+  flex: none; width: 35px; height: 34px; font-size: 26px; line-height: 1; padding: 0 0 3px; border: 2px solid #67404a;
+  color: #522e36; border-radius: 8px; background: #fffdf4; box-shadow: 0 2px #67404a;
+}
+#calendarClose { margin-left: auto; }
+.calendar-nav { margin: 16px 0 14px; padding-top: 14px; border-top: 2px dashed #cf9e6c; }
+#monthLabel { font-size: 20px; text-align: center; min-width: 116px; font-variant-numeric: tabular-nums; }
+#calendarToday { width: auto; margin-left: auto; font-size: 14px; padding: 0 12px; background: #ffe3ae; }
+.calendar-week, #calendarGrid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
+.calendar-week { padding: 1px 0 7px; text-align: center; color: #875748; font-size: 13px; }
+#calendarGrid button {
+  position: relative; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center;
+  padding: 3px 0 0; min-height: clamp(41px,5.9dvh,52px); font-size: 16px; font-weight: 750;
+  background: #fffdf6; border: 1px solid #e4cb9f; border-radius: 8px; font-variant-numeric: tabular-nums;
+}
+#calendarGrid button[data-week="0"], .calendar-week span:first-child { color: #b03443; }
+#calendarGrid button[data-week="6"], .calendar-week span:last-child { color: #455f9c; }
+#calendarGrid button[aria-current] { box-shadow: inset 0 0 0 2px #aa363f; }
+#calendarGrid button[aria-pressed="true"] {
+  background: #ffd58c; border-color: #67303a; box-shadow: inset 0 0 0 1px #67303a, 0 2px #67303a;
+}
+#calendarGrid button[aria-current]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: #ae313c; }
+#calendarGrid button > span { display: flex; justify-content: center; gap: 2px; height: 7px; }
+.calendar-key { justify-content: center; gap: 18px; font-size: 13px; color: #644138; margin: 12px 0; }
+#calendarDialog .done { --ink: #1b6d4c; --paper: #dcf2db; }
+#calendarDialog .focus { --ink: #af3643; --paper: #ffe2db; }
+#calendarDialog .workout { --ink: #3a539b; --paper: #dee7ff; }
+#calendarDialog .plan { --ink: #85623d; --paper: #f6e8cd; }
+#calendarGrid button span span, .calendar-key span::before {
+  content: ""; display: inline-block; background: var(--ink); width: 6px; height: 6px; border-radius: 50%;
+}
+.calendar-key span::before { margin: 0 5px 2px 0; width: 8px; height: 8px; }
+.calendar-detail { border: 2px solid #d9b180; background: #fffdf4; border-radius: 12px; padding: 12px; }
+#dayTitle { margin: 0; font-size: 16px; }
+#calendarStatus { margin: 9px 0 1px; font-size: 14px; color: #765042; font-weight: 550; word-break: keep-all; }
+#calendarStatus:empty, #dayEvents:empty, .calendar-actions:not(:has(button:not([hidden]))) { display: none; }
+#dayEvents { padding: 0; margin: 9px 0 0; list-style: none; display: grid; gap: 8px; max-height: 23dvh; overflow-y: auto; }
+#dayEvents li { font-size: 15px; display: flex; align-items: baseline; gap: 8px; line-height: 1.4; }
+#dayEvents b { background: var(--paper); color: var(--ink); border-radius: 5px; padding: 3px 6px; font-size: 13px; white-space: nowrap; }
+#dayEvents li span { overflow-wrap: anywhere; }
+#dayEvents strong { margin-left: auto; color: #146446; font-size: 14px; white-space: nowrap; }
+#exerciseQuestion { flex-wrap: wrap; gap: 8px; margin-top: 10px; border-radius: 9px; background: #e6f3de; padding: 10px; font-size: 14px; }
+#exerciseQuestion > strong { color: #21533a; margin-right: auto; }
+#exerciseQuestion button, .calendar-actions button, #calendarRetry { border-radius: 7px; font-size: 14px; min-height: 37px; padding: 6px 10px; }
+#exerciseYes { color: white; background: #1c664b; box-shadow: 0 2px #103929; gap: 6px; }
+#exerciseYes b { color: #ffeb9f; }
+#exerciseLater { color: #38563e; text-decoration: underline; text-underline-offset: 3px; }
+#exerciseYes:disabled { opacity: .6; }
+#calendarRetry { color: #982c39; text-decoration: underline; }
+.calendar-actions { margin-top: 14px; }
+.calendar-actions button { flex: 1; background: #ffe5b6; border: 2px solid #693e43; box-shadow: 0 2px #693e43; }
+#calendarTasks { color: white; background: #aa393a; }
+@media(max-width:760px) {
+  #exerciseNudge { bottom: max(134px,calc(env(safe-area-inset-bottom) + 112px)); }
+}
+@media(max-width:500px), (max-height:740px) {
+  #calendarDialog { padding: 14px; }
+  .calendar-nav { margin: 10px 0; padding-top: 10px; gap: 7px; }
+  #monthLabel { font-size: 17px; min-width: 100px; }
+  #calendarTitle { font-size: 18px; }
+  #calendarFace { width: 40px; height: 40px; }
+  .calendar-week, #calendarGrid { gap: 3px; }
+  #calendarGrid button { min-height: 39px; font-size: 15px; gap: 2px; }
+  .calendar-key { margin: 10px 0; gap: 12px; font-size: 12px; }
+  .calendar-detail { padding: 10px; }
+  #exerciseQuestion { padding: 8px; gap: 5px; }
+  #exerciseQuestion > strong { width: 100%; margin-bottom: 2px; }
+  #exerciseQuestion button { flex: auto; }
+  #calendarDialog #dayEvents li { font-size: 14px; }
+  .calendar-actions { margin-top: 10px; }
+}
+@media(max-width:360px) {
+  #calendarDialog { padding: 10px; }
+  #monthLabel { min-width: 93px; font-size: 16px; }
+  #calendarGrid button span span { width: 5px; height: 5px; }
+  #exerciseNudge { font-size: 13px; }
+}
+
+@media(max-height:650px) {
+  #calendarDialog { padding: 10px 12px; }
+  .calendar-nav { margin: 6px 0; padding-top: 6px; }
+  #calendarGrid button { min-height: 34px; font-size: 14px; }
+  #calendarGrid button > span { height: 6px; }
+  .calendar-key { margin: 6px 0; }
+  .calendar-detail { padding: 8px; }
+  #exerciseQuestion { margin-top: 6px; }
+  #dayEvents { max-height: 16dvh; }
+}

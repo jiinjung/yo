@@ -204,7 +204,7 @@
                 <strong id="bankBalance">$0</strong>
                 <span id="bankOwner"></span>
               </div>
-              <div class="bank-guide">뽀모도로 25분 완료 시 <b>+$250</b></div>
+              <div class="bank-guide">뽀모도로 25분 <b>+$250</b><br>하루 한 번 운동 기록 <b>+$500</b></div>
               <button id="bankAction" class="extras-primary">할 일 열기</button>
               <div class="bank-heading">거래 내역</div>
               <div id="bankEntries"></div>
@@ -286,7 +286,7 @@
 
     <button class="panel" id="focusPill" hidden aria-label="진행 중인 뽀모도로 · 할 일 열기"></button>
     <footer>
-      <button class="panel" id="profile">
+      <button class="panel" id="profile" title="내 달력 · 캐릭터 변경">
         <canvas id="face" width="36" height="36"></canvas>
         <span id="who"></span>
         <svg viewBox="0 0 24 24">
@@ -455,10 +455,48 @@
       <button class="panel red" id="closePhoto">닫기</button>
     </dialog>
 
+    <div id="exerciseNudge" class="panel" hidden>
+      <button id="openExercise"><span>오늘 운동했나요?</span><b>기록하기 +$500</b></button>
+      <button id="laterExercise" aria-label="오늘 운동 질문 닫기">×</button>
+    </div>
+
+    <dialog id="calendarDialog" aria-labelledby="calendarTitle">
+      <div class="calendar-head">
+        <canvas id="calendarFace" width="36" height="36" aria-hidden="true"></canvas>
+        <div><h2 id="calendarTitle">나의 달력</h2><small>스탠포드 시간 · 게임에 공개</small></div>
+        <button id="calendarClose" aria-label="달력 닫기">×</button>
+      </div>
+      <div class="calendar-nav">
+        <button id="calendarPrev" aria-label="이전 달">‹</button>
+        <strong id="monthLabel" aria-live="polite"></strong>
+        <button id="calendarNext" aria-label="다음 달">›</button>
+        <button id="calendarToday">오늘</button>
+      </div>
+      <div class="calendar-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div id="calendarGrid" role="group" aria-labelledby="monthLabel"></div>
+      <div class="calendar-key"><span class="plan">등록</span><span class="done">완료</span><span class="focus">집중</span><span class="workout">운동</span></div>
+      <section class="calendar-detail">
+        <h3 id="dayTitle"></h3>
+        <div id="exerciseQuestion" hidden>
+          <strong>오늘 운동했나요?</strong>
+          <button id="exerciseYes">네, 했어요 <b>+$500</b></button>
+          <button id="exerciseLater">아직이요</button>
+        </div>
+        <p id="calendarStatus" role="status"></p>
+        <button id="calendarRetry" hidden>다시 불러오기</button>
+        <ul id="dayEvents"></ul>
+      </section>
+      <div class="calendar-actions">
+        <button id="calendarProfile" hidden>캐릭터 변경</button>
+        <button id="calendarTasks" hidden>할 일 열기</button>
+        <button id="calendarFriend" hidden>친구에게 잔소리하기</button>
+      </div>
+    </dialog>
+
     <dialog id="board">
       <h2>우리의 할 일</h2>
-      <p>각자의 할 일을 함께 보고, 25분씩 집중해요. 25분을 채울 때마다 게임 은행에 $250가 입금돼요.</p>
-      <div class="board-account"><span id="boardAccount"></span><button id="boardLogin">로그인 / 회원가입</button></div>
+      <p>25분 집중하면 $250를 받아요. 완료한 일은 스탠포드 자정이 지나면 달력에 남고, 미완료 항목은 이어서 할 수 있어요.</p>
+      <div class="board-account"><span id="boardAccount"></span><button id="boardCalendar" hidden>내 달력</button><button id="boardLogin">로그인 / 회원가입</button></div>
       <div id="compose">
         <input id="taskInput" maxlength="90" placeholder="지금 할 일을 적어 주세요" />
         <button class="panel red" id="postTask">올리기</button>
@@ -527,7 +565,7 @@
 
     <dialog id="authDialog" aria-labelledby="authTitle">
       <h2 id="authTitle">로그인</h2>
-      <div id="accountDetails" hidden><p id="accountName"></p><p>할 일과 뽀모도로는 이 계정에 저장돼요.</p><button id="logoutAccount" class="panel">로그아웃</button></div>
+      <div id="accountDetails" hidden><p id="accountName"></p><p>할 일과 운동 기록은 이 계정에 저장되고 게임 안에서 공유돼요.</p><button id="logoutAccount" class="panel">로그아웃</button></div>
       <form id="authForm">
         <p id="authHint"></p>
         <label>아이디<input id="loginId" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9_]{3,24}" minlength="3" maxlength="24" required /></label>
@@ -559,7 +597,7 @@
         위쪽 종 버튼에서 친구 입장, 개인 메시지, 공개 채팅 알림을 고르고 소리 크기를 조절해요. 배경 음악은 옆의 스피커로 켜고 꺼요.
         휴대폰의 이메일에서 업데이트를 확인해요. 로그인하면 메시지에서 친구의 계정을 찾아 1:1 대화를 시작할 수 있어요.
         오른쪽 휴대폰에서 힌지를 열고 가상 캐릭터의 사진을 넘겨 보세요. 하트를 보내면 이 브라우저에 저장되고 X를 누르면 다음 캐릭터가 나와요.
-        왼쪽 아래에서 캐릭터와 이름을 바꿔요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
+        내 캐릭터나 친구 캐릭터를 누르면 날짜별 할 일과 집중, 운동 기록이 보여요. 내 달력에서 오늘 운동했다고 답하면 하루에 한 번 $500를 받아요. 달력에서 캐릭터와 이름도 바꿀 수 있어요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
         대화 중 최대 40개를 확인해요.
       </p>
       <button class="panel red" id="closeInfo">확인</button>
@@ -579,6 +617,7 @@
     <script defer src="wardrobe.js"></script>
     <script defer src="campus.js"></script>
     <script defer src="study.js"></script>
+    <script defer src="calendar.js"></script>
     <script defer src="alerts.js"></script>
     <script defer src="shop.js"></script>
     <script defer src="phone-art.js"></script>
