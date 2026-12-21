@@ -23,6 +23,7 @@ const staticFiles = new Map([
   ['/campus.js', ['campus.js', 'text/javascript; charset=utf-8']],
   ['/aritzia.js', ['aritzia.js', 'text/javascript; charset=utf-8']],
   ['/wardrobe.js', ['wardrobe.js', 'text/javascript; charset=utf-8']],
+  ['/inbox.js', ['inbox.js', 'text/javascript; charset=utf-8']],
   ['/phone.js', ['phone.js', 'text/javascript; charset=utf-8']],
   ['/phone-art.js', ['phone-art.js', 'text/javascript; charset=utf-8']],
   ['/phone.css', ['phone.css', 'text/css; charset=utf-8']],
@@ -207,7 +208,7 @@ export async function startServer({
     let origin = '';
     try {
       const pathname = new URL(req.url, 'http://localhost').pathname;
-      isSync = pathname === '/sync' || pathname === '/study' || pathname.startsWith('/auth/');
+      isSync = pathname === '/sync' || pathname === '/study' || pathname === '/inbox' || pathname.startsWith('/auth/');
       if (isSync) {
         origin = allowedOrigin(req.headers.origin, req.socket.localPort);
         if (origin === null) {

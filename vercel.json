@@ -8,6 +8,10 @@
       "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync"
     },
     {
+      "source": "/inbox",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/inbox"
+    },
+    {
       "source": "/study",
       "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/study"
     },

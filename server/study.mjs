@@ -1,5 +1,7 @@
 import { scryptAsync } from '@noble/hashes/scrypt.js';
 
+import { inboxRoute, inboxStatus, inboxSummary } from './inbox.mjs';
+
 const MINUTES_25 = 25 * 60 * 1000;
 const SESSION_AGE = 30 * 86400;
 const encoder = new TextEncoder();
@@ -87,12 +89,13 @@ export async function studyBoard(DB, account) {
       CASE WHEN t.account_id=? THEN 1 ELSE 0 END AS mine
       FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || ''),
     query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
+    ...(account ? [inboxStatus(DB, account.id)] : []),
   ]);
-  return { account: publicAccount(account), tasks: result[2].results, members: result[3].results.map(publicAccount), t: now };
+  return { inbox: inboxSummary(result[4]?.results[0]), account: publicAccount(account), tasks: result[2].results, members: result[3].results.map(publicAccount), t: now };
 }
 export async function studyRoute(req, DB) {
   const path = new URL(req.url).pathname;
-  if (!path.startsWith('/auth/') && path !== '/study') return null;
+  if (!path.startsWith('/auth/') && path !== '/study' && path !== '/inbox') return null;
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
   const reply = (body, status = 200, extra = {}) => Response.json(body, { status, headers: { ...headers, ...extra } });
   const error = (message, status = 400) => reply({ error: message }, status);
@@ -101,6 +104,7 @@ export async function studyRoute(req, DB) {
   if (origin) Object.assign(headers, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });
   if (req.method === 'GET') {
+    if (path === '/inbox') return inboxRoute(DB, null, null, reply, error);
     const account = await currentAccount(req, DB);
     if (path === '/auth/me') return reply({ account: publicAccount(account) });
     if (path === '/study') return reply(await studyBoard(DB, account));
@@ -144,6 +148,7 @@ export async function studyRoute(req, DB) {
   }
   const account = await currentAccount(req, DB);
   if (!account) return error('먼저 로그인해 주세요.', 401);
+  if (path === '/inbox') return inboxRoute(DB, account, data, reply, error);
   if (path === '/auth/profile') {
     if (typeof data.name !== 'string' || !data.name.trim() || !Number.isInteger(data.kind) || data.kind < 0 || data.kind > 4) return error('이름과 캐릭터를 확인해 주세요.');
     account.name = data.name.trim().slice(0, 16); account.kind = data.kind;

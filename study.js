@@ -39,9 +39,12 @@ function setAccount(value, restoreProfile = false) {
     studySignature = ''; sync();
   }
 }
+let phoneStatus;
 function receiveStudy(data) {
   studyClockOffset = data.t - Date.now();
   setAccount(data.account);
+  phoneStatus = data.inbox;
+  document.dispatchEvent(new Event("palm-inbox"));
   for (const task of data.tasks) {
     const previous = studyTasks.find(t => t.id === task.id);
     if (task.mine && task.timer_state === 'finished' && previous?.timer_state === 'running') {

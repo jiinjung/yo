@@ -87,12 +87,12 @@ body.waiting #palmPhone { display: none; }
 .phone-date { display: grid; text-align: center; margin-top: min(38px, 6vh); font-size: 15px; }
 #phoneClock { font: 750 61px/1.12 system-ui,sans-serif; letter-spacing: -3px; text-shadow: 0 2px #8f5984a8; }
 .phone-apps {
-  display: flex; gap: 21px; margin-bottom: 9%; padding: 15px 16px 11px;
+  display: flex; gap: 12px; margin-bottom: 9%; padding: 15px 11px 11px;
   background: #3429516e; border-radius: 24px; border: 1px solid #fff7;
   box-shadow: inset 0 1px #fff3;
 }
 #palmPhone .phone-apps button { flex-direction: column; gap: 5px; font-size: 13px; text-shadow: 0 1px 3px #27204e; }
-.app-icon { display: grid; place-items: center; width: 51px; height: 51px; border-radius: 14px; background: white; box-shadow: 0 3px 5px #31112c36; }
+.app-icon { position: relative; display: grid; place-items: center; width: 47px; height: 47px; border-radius: 14px; background: white; box-shadow: 0 3px 5px #31112c36; }
 .app-icon svg { width: 39px; height: 39px; }
 #emailApp .app-icon { background: linear-gradient(#60cbff, #3262e5); }
 #hingeApp .app-icon { font: bold 41px/.9 Georgia,serif; background: #231e27; }
@@ -175,7 +175,7 @@ body.waiting #palmPhone { display: none; }
   .phone-screen { grid-template-rows: 31px minmax(0,1fr) 19px; }
   .phone-date { margin-top: 3%; }
   #phoneClock { font-size: 43px; }
-  .phone-apps { margin-bottom: 3%; padding: 9px 13px; }
+  .phone-apps { margin-bottom: 3%; padding: 9px; }
   #phoneNotice { bottom: 50%; }
   #hingeIntro { padding: 5px; }
   .hinge-name { margin-bottom: 3px; }
@@ -195,4 +195,102 @@ body.waiting #palmPhone { display: none; }
 @media (min-height: 506px) and (max-height: 570px) {
   #hingePhoto { max-height: 187px; }
   #hingeImage { object-fit: cover; }
+}
+
+/* The dock shows the update indicator separately from incoming messages. */
+#messagesApp .app-icon { background: linear-gradient(#71e790, #0aa669); }
+.phone-badge, .dm-count {
+  display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding-inline: 4px;
+  background: #de2948; color: white; border-radius: 14px; font: 800 13px/1 system-ui,sans-serif;
+  text-shadow: none;
+}
+.phone-badge {
+  position: absolute; top: -8px; right: -7px; border: 1px solid #fff;
+  box-shadow: 0 2px 3px #43273545; pointer-events: none;
+}
+#miniBadge { top: -10px; right: -8px; }
+#inboxScreen {
+  --green: #147559;
+  display: flex; flex-direction: column; min-height: 0; position: relative;
+}
+.inbox-nav {
+  flex: none; display: grid; align-items: center; grid-template-columns: 44px 1fr 44px;
+  padding: 0 6px 6px; border-bottom: 1px solid #eadedf; min-height: 48px;
+}
+#inboxHeading { min-width: 0; text-align: center; }
+#inboxTitle, #inboxSubtitle { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#inboxTitle { font-size: 18px; font-weight: 850; }
+#inboxSubtitle { font-size: 13px; font-weight: 550; color: #775863; }
+#inboxBack { width: 40px; height: 40px; border-radius: 50%; }
+#mailView, #dmPeople, #dmScroll, #dmLogin {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+#mailView { padding: 12px 14px; }
+.mail-banner { overflow: hidden; border-radius: 13px; }
+#mailSky { display: block; width: 100%; }
+.mail-byline { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; color: #93423c; font-size: 15px; font-weight: 850; }
+#mailVersion { font-size: 12px; color: #7d5963; }
+#mailSubject { font-weight: 850; font-size: 19px; margin: 0; line-height: 1.38; letter-spacing: -.6px; word-break: keep-all; }
+#mailText p { font-size: 15px; letter-spacing: -.3px; font-weight: 520; line-height: 1.55; margin: 10px 0; color: #523c43; word-break: keep-all; }
+.mail-archive-label { border-top: 1px solid #e3d8d3; padding: 14px 0 6px; margin-top: 16px; font-size: 14px; color: #775361; }
+#palmPhone #mailArchive button {
+  text-align: left; font-size: 14px; color: #573644; display: grid; grid-template-columns: 24px 1fr 12px;
+  padding: 10px 0; gap: 5px; width: 100%; border-bottom: 1px solid #ebdfdb; word-break: keep-all;
+}
+#mailArchive span:first-child { font-size: 12px; color: #a04149; }
+#mailArchive span:last-child, .dm-arrow { font-size: 20px; color: #956879; }
+#dmLogin { text-align: center; padding: min(9vh,70px) 8px 8px; }
+.dm-illustration { display: grid; place-items: center; margin: 0 auto 13px; border-radius: 24px; width: 70px; height: 70px; background: #dcf6e6; color: var(--green); }
+.dm-illustration svg { width: 45px; height: 45px; }
+#dmLogin strong { font-size: 18px; }
+#dmLogin p, .inbox-empty { color: #745863; font-size: 14px; line-height: 1.55; font-weight: 550; }
+#palmPhone #dmLoginButton { padding: 11px 16px; background: var(--green); color: white; border-radius: 20px; font-size: 15px; margin: 14px auto; }
+#dmContacts, #dmThread { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.dm-search, #dmComposer {
+  display: flex; align-items: center; flex: none; gap: 6px;
+  margin: 11px 11px 5px; background: #f0eae7; padding: 0 11px; border-radius: 14px;
+}
+.dm-search svg { width: 19px; flex: none; color: #745863; }
+#inboxScreen input { outline: none; min-width: 0; padding: 8px 0; height: 40px; font-size: 16px; user-select: text; -webkit-user-select: text; }
+.dm-search:focus-within, #dmComposer:focus-within { box-shadow: 0 0 0 2px var(--green); }
+#inboxScreen input::placeholder { color: #7a6670; font-size: 14px; }
+#dmPeople { padding: 0 10px; }
+#palmPhone button.dm-person {
+  width: 100%; padding: 11px 3px; border-bottom: 1px solid #ede4e2;
+  justify-content: flex-start; gap: 9px; text-align: left;
+}
+#dmPeople button:hover, #mailArchive button:hover { background: #f6ece7; filter: none; }
+.dm-person canvas { width: 45px; height: 45px; border-radius: 50%; background: #f7ebdf; flex: none; }
+.dm-person-info { min-width: 0; flex: 1; }
+.dm-person-info > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-person-info small { font-size: 13px; font-weight: 550; color: #795969; }
+.dm-preview { margin-top: 3px; font-size: 14px; font-weight: 550; color: #4d4048; }
+.dm-person:has(.dm-count) .dm-preview { font-weight: 800; color: var(--green); }
+.dm-count { background: var(--green); }
+#dmScroll { padding: 8px 10px 12px; overflow-anchor: none; }
+#palmPhone #dmOlder { color: var(--green); font-size: 14px; padding: 6px; margin: auto; }
+.inbox-empty { text-align: center; margin: 28px 18px 10px; word-break: keep-all; overflow-wrap: anywhere; }
+.dm-day { text-align: center; margin: 8px auto 12px; color: #846974; font-size: 12px; }
+.dm-line { display: flex; gap: 5px; align-items: flex-end; margin-bottom: 8px; }
+.dm-line.mine { flex-direction: row-reverse; }
+.dm-line time { color: #78606a; font-weight: 550; white-space: nowrap; font-size: 12px; }
+.dm-bubble {
+  border-radius: 16px 16px 16px 4px; padding: 8px 12px; background: #eee7e4;
+  font-size: 16px; font-weight: 550; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap;
+  max-width: 74%; word-break: keep-all; user-select: text; -webkit-user-select: text;
+}
+.mine .dm-bubble { border-radius: 16px 16px 4px 16px; background: var(--green); color: white; }
+#dmComposer { padding: 3px 4px 3px 14px; border-radius: 24px; margin: 4px 10px; background: white; border: 1px solid #decfce; }
+#dmSend { color: white; background: var(--green); width: 37px; height: 37px; flex: none; border-radius: 50%; }
+#dmSend:disabled { cursor: default; background: #bcb1b6; }
+#inboxStatus { position: absolute; bottom: 60px; left: 8px; right: 8px; color: white; background: #462937f0; border-radius: 12px; padding: 10px; text-align: center; font-size: 14px; }
+@media (max-height: 430px) {
+  #dmLogin { padding-top: 4px; }
+  .dm-illustration { display: none; }
+  #dmLogin p { margin: 6px 0; }
+  .inbox-nav { min-height: 40px; padding-bottom: 2px; }
+}
+@media (max-width: 314px) {
+  .phone-apps { gap: 6px; padding-inline: 7px; }
+  .app-icon { width: 42px; height: 42px; }
 }

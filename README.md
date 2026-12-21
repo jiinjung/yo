@@ -41,11 +41,17 @@ npm run dev
 
 현재 기능은 https://palm-quad-jj26.jiinrosejung.chatgpt.site/ 에서 확인합니다. Vercel 화면 주소는 https://yoyoyo-one.vercel.app/ 입니다. Vercel은 화면 파일을 제공하고, 친구 위치·채팅·할 일·계정은 https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync 의 Sites Worker와 D1 데이터베이스에서 공유합니다.
 
-Vercel에 화면을 다시 배포해도 Sites Worker는 함께 업데이트되지 않습니다. `server/sync-worker.mjs`와 `server/drizzle/`는 로컬 서버가 쓰는 동기화 구현이며, 공개 API 변경은 연결된 Sites 프로젝트에도 반영하고 배포해야 합니다. `server/study.mjs`는 계정·할 일 API를 구현하며, Vercel의 `/sync`, `/study`, `/auth/*`는 `vercel.json`의 같은 출처 프록시를 통해 Sites로 전달합니다. 이렇게 해야 로그인 쿠키가 서드파티 쿠키에 의존하지 않습니다. Vercel에는 로컬 데이터 폴더와 서버 코드를 업로드하지 않도록 `.vercelignore`를 둡니다.
+Vercel에 화면을 다시 배포해도 Sites Worker는 함께 업데이트되지 않습니다. `server/sync-worker.mjs`와 `server/drizzle/`는 로컬 서버가 쓰는 동기화 구현이며, 공개 API 변경은 연결된 Sites 프로젝트에도 반영하고 배포해야 합니다. `server/study.mjs`는 계정·할 일 API를 구현하며, Vercel의 `/sync`, `/study`, `/inbox`, `/auth/*`는 `vercel.json`의 같은 출처 프록시를 통해 Sites로 전달합니다. 이렇게 해야 로그인 쿠키가 서드파티 쿠키에 의존하지 않습니다. Vercel에는 로컬 데이터 폴더와 서버 코드를 업로드하지 않도록 `.vercelignore`를 둡니다.
 
  공개 서버 버전 9에는 `0003_location.sql`, `0004_cafe_item.sql`과 장소·카페 행동을 주고받는 API, 뮤·메타몽을 포함한 캐릭터 번호 0–4 지원이 반영되어 있습니다. 버전 9부터 ChatGPT 사이트도 최신 `yo` 화면 파일을 제공하며, 캐릭터 높이와 테두리를 푸린 기준으로 통일했습니다. 버전 10은 아이디·비밀번호 로그인, 사람별 공유 목록, 25분 뽀모도로와 다른 탭 상태 표시를 포함합니다. Vercel 화면에도 반영하려면 이 폴더의 변경사항을 배포해야 합니다.
 
 동시접속 확인은 위 Vercel 주소에서 두 브라우저로 Main → Oval → Coupa를 왕복하며 진행합니다. `/sync` 응답의 모든 참가자에 `location`이 있어야 하고, 이동한 참가자가 Main 지도 목록에 남아 있으면 안 됩니다.
+
+## 휴대폰의 이메일과 메시지
+
+이메일은 최신 게임 소식을 읽기 전까지 빨간 1을 표시합니다. 로그인하면 읽은 버전을 계정에 기록하고 게스트는 브라우저에 기록합니다. 로컬의 안내문은 `server/releases.json`에서 최신 항목이 맨 위에 오도록 관리합니다. 공개 사이트의 `worker/releases.json`에 새 버전 안내문을 넣으면 해당 내용이 우선하며, 별도 안내문 없이 게임 코드를 바꾸면 Sites 빌드가 바뀐 기능을 묶어 새 항목을 만듭니다.
+
+메시지에서 로그인한 사용자는 다른 게임 계정을 닉네임이나 @아이디로 검색합니다. 대화 내용과 읽음 상태는 서버에 저장됩니다. `/inbox`에서 세션과 수신자를 확인하고, `/study`는 휴대폰의 알림을 갱신할 때만 사용합니다. 메시지 본문은 공개 채팅에 포함되지 않습니다.
 
 ## 확인
 

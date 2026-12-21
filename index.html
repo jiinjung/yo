@@ -21,6 +21,7 @@
       <button id="phoneOpen" aria-controls="phoneDevice" aria-expanded="false" aria-label="휴대폰 열기" title="휴대폰 열기">
         <canvas id="phoneMini" width="100" height="192" aria-hidden="true"></canvas>
         <span aria-hidden="true">휴대폰</span>
+        <b class="phone-badge" id="miniBadge" hidden></b>
       </button>
       <div id="phoneDevice" hidden>
         <div class="phone-screen">
@@ -39,10 +40,16 @@
                   <g stroke-width="7"><path stroke="#30b9df" d="M5 15h9m0-9v.1"/><path stroke="#23b87e" d="M25 6v9m9 0h-.1"/><path stroke="#e5a530" d="M34 25h-9m0 9v-.1"/><path stroke="#e63168" d="M15 34v-9m-9 0h.1"/></g>
                 </svg></span>슬랙
               </button>
-              <button id="emailApp" aria-label="이메일 · 준비 중">
+              <button id="emailApp">
                 <span class="app-icon"><svg viewBox="0 0 40 40" aria-hidden="true">
                   <rect x="3" y="8" width="34" height="24" rx="4" fill="#fff" stroke="none"/><path d="m3 11 15 12q2 2 4 0l15-12" stroke="#438dee"/>
-                </svg></span>이메일
+                </svg><b class="phone-badge" id="mailBadge" hidden></b></span>이메일
+              </button>
+              <button id="messagesApp">
+                <span class="app-icon"><svg viewBox="0 0 40 40" aria-hidden="true">
+                  <path stroke="none" fill="white" d="M20 5C10 5 3 11 3 19c0 5 3 9 8 12l-2 5 9-3h2c10 0 17-6 17-14S30 5 20 5Z"/>
+                  <path stroke="#26b875" stroke-width="3.8" d="M13 19h.1m7 0h.1m7 0h.1"/>
+                </svg><b class="phone-badge" id="dmBadge" hidden></b></span>메시지
               </button>
               <button id="hingeApp"><span class="app-icon" aria-hidden="true">H</span>힌지</button>
             </div>
@@ -83,6 +90,44 @@
               <p id="hingeEmpty">아직 보낸 하트가 없어요.<br>마음에 드는 캐릭터에게 하트를 보내 보세요.</p>
             </div>
             <span id="hingeFeedback" role="status" hidden></span>
+          </div>
+          <div id="inboxScreen" hidden>
+            <div class="inbox-nav">
+              <button id="inboxBack" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M16 5 9 12l7 7"/></svg></button>
+              <div id="inboxHeading"><strong id="inboxTitle"></strong><small id="inboxSubtitle"></small></div>
+              <canvas id="chatAvatar" width="36" height="36" hidden aria-hidden="true"></canvas>
+            </div>
+            <div id="mailView" hidden>
+              <div class="mail-banner"><canvas id="mailSky" width="260" height="73" aria-hidden="true"></canvas></div>
+              <div class="mail-byline">Palm Quad <span id="mailVersion"></span></div>
+              <h3 id="mailSubject"></h3>
+              <div id="mailText"></div>
+              <div class="mail-archive-label">다른 업데이트</div>
+              <div id="mailArchive"></div>
+            </div>
+            <div id="dmLogin" hidden>
+              <span class="dm-illustration" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 5h24v17H14l-7 5v-5H4Z"/><path d="M11 14h.1m5 0h.1m5 0h.1"/></svg></span>
+              <strong>친구에게 메시지 보내기</strong>
+              <p>게임 계정으로 로그인하면<br>친구와 둘이서 대화할 수 있어요.</p>
+              <button id="dmLoginButton">로그인 / 회원가입</button>
+            </div>
+            <div id="dmContacts" hidden>
+              <label class="dm-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+                <input id="dmSearch" type="search" placeholder="닉네임 또는 @아이디" aria-label="친구 계정 검색" autocomplete="off" maxlength="40" />
+              </label>
+              <div id="dmPeople"></div>
+            </div>
+            <div id="dmThread" hidden>
+              <div id="dmScroll">
+                <button id="dmOlder">이전 메시지 보기</button>
+                <div id="dmBubbles" role="log" aria-label="둘만의 대화" aria-live="polite"></div>
+              </div>
+              <div id="dmComposer">
+                <input id="dmText" aria-label="개인 메시지" placeholder="메시지 보내기" maxlength="500" enterkeyhint="send" autocomplete="off" />
+                <button id="dmSend" aria-label="메시지 보내기" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+              </div>
+            </div>
+            <div id="inboxStatus" role="status" hidden></div>
           </div>
           <button id="phoneHomeButton" aria-label="휴대폰 홈" title="홈"></button>
         </div>
@@ -379,6 +424,7 @@
         있어요. 이동하면 행동이 끝나요.
       </p>
       <p>
+        휴대폰의 이메일에서 업데이트를 확인해요. 로그인하면 메시지에서 친구의 계정을 찾아 1:1 대화를 시작할 수 있어요.
         오른쪽 휴대폰에서 힌지를 열고 가상 캐릭터의 사진을 넘겨 보세요. 하트를 보내면 이 브라우저에 저장되고 X를 누르면 다음 캐릭터가 나와요.
         왼쪽 아래에서 캐릭터와 이름을 바꿔요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
         대화 중 최대 40개를 확인해요.
@@ -401,6 +447,7 @@
     <script defer src="campus.js"></script>
     <script defer src="study.js"></script>
     <script defer src="phone-art.js"></script>
+    <script defer src="inbox.js"></script>
     <script defer src="phone.js"></script>
   </body>
 </html>

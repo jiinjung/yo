@@ -63,6 +63,7 @@
     $("phoneDay").textContent = now.toLocaleDateString("ko-KR", {month:"long",day:"numeric",weekday:"long"});
   }
   function showHome() {
+    phoneInbox.hide();
     home.hidden = false;
     $("phoneNotice").hidden = $("hingeFeedback").hidden = $("hingeScreen").hidden = true;
     if (!device.hidden) $("hingeApp").focus({preventScroll:true});
@@ -80,7 +81,8 @@
     device.hidden = false;
     $("phoneOpen").hidden = true;
     $("phoneOpen").setAttribute("aria-expanded","true");
-    (home.hidden ? $("hingeBack") : $("hingeApp")).focus({preventScroll:true});
+    if (!$("inboxScreen").hidden) phoneInbox.resume();
+    else (home.hidden ? $("hingeBack") : $("hingeApp")).focus({preventScroll:true});
   }
   function comingSoon(name) {
     clearTimeout(noticeTimer);
@@ -183,7 +185,8 @@
   $("phoneClose").onclick = fold;
   $("phoneHomeButton").onclick = showHome;
   $("slackApp").onclick = () => comingSoon("슬랙");
-  $("emailApp").onclick = () => comingSoon("이메일");
+  $("emailApp").onclick = () => phoneInbox.open("mail", showHome);
+  $("messagesApp").onclick = () => phoneInbox.open("contacts", showHome);
   $("hingeApp").onclick = () => navigate("discover");
   $("hingeBack").onclick = () => {
     if (selected) navigate("list");
@@ -220,7 +223,7 @@
   phone.addEventListener("keydown", ev => {
     if (ev.key === "Escape" && !device.hidden) {
       ev.stopPropagation(); fold();
-    } else if (ev.key === "Enter" || ev.key === " ") {
+    } else if (!$("inboxScreen").hidden || ev.key === "Enter" || ev.key === " ") {
       ev.stopPropagation();
     } else if (!device.hidden && home.hidden && !$("hingeProfile").hidden && ["ArrowLeft","ArrowRight"].includes(ev.key)) {
       ev.preventDefault(); ev.stopPropagation(); changePhoto(ev.key === "ArrowLeft" ? -1 : 1);
