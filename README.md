@@ -39,7 +39,6 @@ npm run dev
 
 ## 공개 방의 위치 공유
 
-현재 기능은 https://palm-quad-jj26.jiinrosejung.chatgpt.site/ 에서 확인합니다. Vercel 화면 주소는 https://yoyoyo-one.vercel.app/ 입니다. Vercel은 화면 파일을 제공하고, 친구 위치·채팅·할 일·계정은 https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync 의 Sites Worker와 D1 데이터베이스에서 공유합니다.
 
 Vercel에 화면을 다시 배포해도 Sites Worker는 함께 업데이트되지 않습니다. `server/sync-worker.mjs`와 `server/drizzle/`는 로컬 서버가 쓰는 동기화 구현이며, 공개 API 변경은 연결된 Sites 프로젝트에도 반영하고 배포해야 합니다. `server/study.mjs`는 계정·할 일 API를 구현하며, Vercel의 `/sync`, `/study`, `/inbox`, `/photos`, `/photos/:id`, `/auth/*`는 `vercel.json`의 같은 출처 프록시를 통해 Sites로 전달합니다. 이렇게 해야 로그인 쿠키가 서드파티 쿠키에 의존하지 않습니다. Vercel에는 로컬 데이터 폴더와 서버 코드를 업로드하지 않도록 `.vercelignore`를 둡니다.
 
