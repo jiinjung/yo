@@ -1,5 +1,5 @@
 // The same garments are used on the shop floor, in the fitting room and in the world.
-const aloItems = { leggings: "레깅스", top: "브라탑", cap: "모자", pants: "바지", skirt: "테니스치마" };
+const aloItems = { leggings: "레깅스", top: "브라탑", cap: "모자", pants: "바지", skirt: "테니스치마", tote: "토트백" };
 const aloBottoms = ["leggings", "pants", "skirt"];
 const aloColors = {
   black:  { name: "검정", main: "#33313c", light: "#585765", shade: "#191924", edge: "#14121a" },
@@ -7,17 +7,7 @@ const aloColors = {
   pink:   { name: "핑크", main: "#fa9ebd", light: "#ffdaea", shade: "#e2789d", edge: "#723550" },
   yellow: { name: "노랑", main: "#ffce4b", light: "#fff1a2", shade: "#e39b32", edge: "#753f24" },
 };
-const aloDefaults = { leggings: "black", top: "pink", cap: "navy", pants: "navy", skirt: "pink" };
-
-function guestOutfit() {
-  try {
-    const look = JSON.parse(localStorage.palmOutfit || "{}");
-    if (look && typeof look === "object" && !Array.isArray(look) &&
-        aloBottoms.filter(item => look[item]).length <= 1 &&
-        Object.entries(look).every(([item, color]) => Object.hasOwn(aloItems, item) && Object.hasOwn(aloColors, color))) return look;
-  } catch {}
-  return {};
-}
+const aloDefaults = { leggings: "black", top: "pink", cap: "navy", pants: "navy", skirt: "pink", tote: "taupe" };
 
 function aloCap(palette) {
   const { main, light, shade, edge } = palette;
@@ -36,6 +26,7 @@ function aloCap(palette) {
 
 // Draw a product at the center of a 32 by 34 pixel display cell.
 function aloProduct(item, palette) {
+  if (item === "tote") { aloTote(); return; }
   const { main, light, shade, edge } = palette;
   if (item === "cap") { at(-1, 6, () => aloCap(palette)); return; }
   if (item === "top") {
@@ -74,167 +65,6 @@ function aloProduct(item, palette) {
   r(-1,-6,3,4,main); r(4,-12,3,1,"#fff9f4");
 }
 
-// Lift the face just enough to leave a waistband below each character's smile.
-function outfitLift(kind, look) {
-  if (look?.top) return [5, 6, 2, 3, 6][kind] || 0;
-  if (look && aloBottoms.some(key => look[key])) return [2, 1, 0, 0, 3][kind] || 0;
-  return 0;
-}
-function drawDressedSprite(kind, step, sleep, hideFeet, look) {
-  const lift = outfitLift(kind, look), bottom = aloBottoms.find(key => look[key]);
-  const skin = characterColors[kind], width = [9,7,7,6,10][kind];
-  const dressed = !!(bottom || look.top);
-  if (dressed) {
-    // Re-anchor feet to the floor even as the face moves. Preserve tails and ears.
-    oval(0,-6,width,6,skin);
-    if (!hideFeet) for (const d of [-1,1]) oval(d * (width-3), (bottom ? 0 : -1)+d*step, 4, 2, skin);
-  }
-  at(0, -lift, () => sprite(kind, step, sleep, dressed || hideFeet, false));
-  if (look.top) {
-    const { main, light, shade, edge } = aloColors[look.top];
-    const w = width;
-    for (const d of [-1,1]) {
-      const x = d * (w-2);
-      r(x-1,-12,3,5,edge); r(x,-12,1,4,main);
-    }
-    box(-w,-10,2*w+1,6,main,edge);
-    r(-w+1,-9,2*w-1,1,light);
-    r(-w+1,-6,2*w-1,1,shade);
-    r(w-4,-7,2,1,"#fff8ee");
-  }
-  if (bottom) {
-    const { main, light, shade, edge } = aloColors[look[bottom]];
-    const w = width;
-    if (bottom === "skirt") {
-      pixelShape([[-w,-6],[w+1,-6],[w+5,0],[w,1],[4,0],[0,1],[-5,0],[-w,1],[-w-4,0]],edge);
-      pixelShape([[-w+1,-5],[w,-5],[w+3,-1],[-w-2,-1]],main);
-      for (const d of [-1,1]) {
-        r(d*3,-4,1,3,shade); r(d*4,-2,1,2,shade);
-        r(d*(w-2),-3,1,2,light); r(d*(w-1),-2,1,2,light);
-      }
-      r(-1,-3,2,3,light);
-    } else {
-      const wide = bottom === "pants";
-      for (const d of [-1,1]) {
-        const end = wide ? w+1 : w-1, inside = wide ? 1 : 2;
-        const y = hideFeet ? -1 : Math.round(step*d/2);
-        const x = d < 0 ? -end : inside;
-        box(x,-5,end-inside+1,6+y,main,edge);
-        r(x+1,-4,1,4+y,light);
-        r(x+end-inside-1,-4,1,4+y,shade);
-        if (wide) r(x+1,y-1,end-inside-1,1,shade);
-      }
-    }
-    r(-w,-5,2*w+1,2,edge); r(-w+1,-5,2*w-1,1,light); r(-w+1,-4,2*w-1,1,main);
-  }
-  if (look.top && (kind === 1 || kind === 4)) {
-    for (const d of [-1,1]) oval(d*width,-9,2,2,skin);
-  }
-  if (look.cap) {
-    if (kind === 1) {
-      at(4, -24-lift, () => {
-        pixelShape([[-2,3],[0,-2],[7,-6],[10,-5],[8,-1],[3,2]],"#24583f");
-        pixelShape([[0,1],[2,-2],[8,-5],[6,-1]],"#79c447");
-      });
-    }
-    const by = [-18,-16,-21,-21,-17][kind] - lift;
-    at(kind === 2 ? -1 : 0, by, () => aloCap(aloColors[look.cap]));
-  }
-}
-
-let fittingLook = {}, fittingItem = "leggings";
-function drawAloCanvas(canvas, paint) {
-  const previous = c;
-  try {
-    c = canvas.getContext("2d"); c.clearRect(0,0,canvas.width,canvas.height);
-    c.imageSmoothingEnabled = false;
-    paint();
-  } finally { c = previous; }
-}
-function tryItem(item, color) {
-  if (aloBottoms.includes(item)) for (const key of aloBottoms) delete fittingLook[key];
-  fittingItem = item;
-  fittingLook[item] = color;
-  renderFitting();
-}
-function renderFitting() {
-  const chosen = fittingLook[fittingItem];
-  for (const button of $("fitItems").children) {
-    const item = button.dataset.item;
-    button.setAttribute("aria-pressed", String(fittingItem === item));
-    button.classList.toggle("equipped", !!fittingLook[item]);
-    button.setAttribute("aria-label", aloItems[item] + (fittingLook[item] ? " · " + aloColors[fittingLook[item]].name + " 착용" : ""));
-    drawAloCanvas(button.firstChild, () => at(16,17,() => aloProduct(item, aloColors[fittingLook[item] || aloDefaults[item]])));
-  }
-  for (const button of $("fitColors").children)
-    button.setAttribute("aria-pressed", String(chosen === button.dataset.color));
-  const parts = ["cap", "top", ...aloBottoms].filter(key => fittingLook[key]);
-  $("fitLook").textContent = parts.map(key => aloColors[fittingLook[key]].name + " " + aloItems[key]).join(" · ") || "기본 모습";
-  $("fitColorTitle").textContent = aloItems[fittingItem] + " 색상";
-  $("fitRemove").textContent = aloItems[fittingItem] + " 벗기";
-  $("fitRemove").disabled = !chosen;
-  $("fitReset").disabled = !parts.length;
-  drawAloCanvas($("fitPreview"), () => {
-    r(0,0,118,52,"#f2dfcd");
-    for (let x=0;x<118;x+=6) r(x,0,1,52,"#ecd5bf");
-    for (const x of [16,102]) {
-      r(x,0,1,11,"#57443b"); e(x,11,4,3,"#cc9263"); e(x,13,3,1,"#fff6c2");
-      for (const y of [26,33,40]) { r(x-1,y,3,1,"#fffdf0"); r(x,y-1,1,3,"#fffdf0"); }
-    }
-    oval(59,32,28,31,"#fffbf2","#bc906c"); e(59,32,25,28,"#f9ebdf");
-    pixelShape([[35,33],[42,9],[56,5],[35,39]],"#fff8eb");
-    r(0,41,118,11,"#d1a37b"); r(0,42,118,1,"#e7c399");
-    e(59,47,33,5,"#98725d"); e(59,45,33,5,"#fff6e9"); shadow(59,44,15,2);
-    at(59,43,() => sprite(me.kind,0,false,false,true,fittingLook));
-  });
-}
-function showFitting(item, color) {
-  if (!joined || sceneOf(me) !== "alo") return;
-  keys = {}; route = []; message.blur(); log.hidden = true; act.close();
-  fittingLook = { ...me.outfit };
-  fittingItem = item || Object.keys(fittingLook)[0] || "leggings";
-  if (item && !fittingLook[item]) tryItem(item, color || aloDefaults[item]);
-  else renderFitting();
-  $("fitting").showModal();
-}
-for (const [item,name] of Object.entries(aloItems)) {
-  const button = document.createElement("button"), cv = document.createElement("canvas");
-  cv.width = 32; cv.height = 34;
-  button.dataset.item = item;
-  button.append(cv, document.createTextNode(name));
-  button.onclick = () => tryItem(item, fittingLook[item] || aloDefaults[item]);
-  $("fitItems").append(button);
-}
-for (const [key,color] of Object.entries(aloColors)) {
-  const button = document.createElement("button");
-  button.dataset.color = key; button.style.setProperty("--swatch", color.main);
-  button.textContent = color.name;
-  button.onclick = () => tryItem(fittingItem, key);
-  $("fitColors").append(button);
-}
-$("fitClose").onclick = () => $("fitting").close();
-$("fitReset").onclick = () => { fittingLook = {}; renderFitting(); };
-$("fitRemove").onclick = () => { delete fittingLook[fittingItem]; renderFitting(); };
-$("fitApply").onclick = () => {
-  if (sceneOf(me) !== "alo") return;
-  me.outfit = { ...fittingLook };
-  $("fitting").close();
-  profileView(); sync();
-  toast(Object.keys(me.outfit).length ? "새 코디를 입었어요!" : "기본 모습으로 돌아왔어요.");
-  if (account) saveAccountProfile();
-  else {
-    try { localStorage.palmOutfit = JSON.stringify(me.outfit); }
-    catch { toast("입었어요. 이 브라우저에서는 코디를 저장할 수 없어요."); }
-  }
-};
-const fittingAction = document.createElement("button");
-fittingAction.className = "option"; fittingAction.dataset.mode = "outfit";
-fittingAction.textContent = "옷 입어보기";
-fittingAction.onclick = () => showFitting();
-actOptions.append(fittingAction);
-me.outfit = guestOutfit();
-profileView();
-
 // Store layout. Display fronts are also the click targets on the shop floor.
 const aloIslands = [166, 474];
 function aloBlocked(x, y) {
@@ -253,6 +83,7 @@ function aloDisplayAt(x, y) {
   if (y > 119 && x >= 100 && x <= 136) return y > 164 ? ["skirt","pink"] : ["top","pink"];
   if (y > 119 && x >= 508 && x <= 544) return y < 139 ? ["cap","black"] : y > 158 ? ["pants","navy"] : ["top"];
   if (x < 230) return x < 109 ? ["leggings"] : x < 142 ? ["pants"] : x < 175 ? ["top"] : ["skirt"];
+  if (x >= 254 && x <= 302 && y > 101 && y < 140) return ["tote","taupe"];
   if (x < 410) return x > 340 && y > 103 && y < 137 ? ["cap","black"] : [];
   return x < 467 ? ["skirt"] : x < 500 ? ["top"] : x < 533 ? ["pants"] : ["leggings"];
 }
@@ -428,11 +259,7 @@ function campusAlo() {
   box(248,139,145,40,"#cc9968","#79503a");
   for(let x=251;x<391;x+=5) { r(x,142,2,34,"#a97450"); r(x+2,142,1,34,"#f4cca0"); }
   box(244,134,153,8,cream,"#77523f"); r(245,135,151,2,"#fffef2");
-  for (const x of [271,291]) {
-    oval(x,116,6,7,"#f7e7cb",ink);
-    box(x-10,116,21,19,x===271?ink:"#fff9f0",ink);
-    sign(x,129,"alo",x===271?"#fffaf1":ink,8);
-  }
+  at(278,120,() => aloTote());
   box(314,130,14,4,"#4f4240",ink); box(309,116,24,15,"#52474b",ink);
   r(311,118,20,10,"#867b78"); r(318,122,5,2,cream);
   aloStack(366,133,aloColors.pink,3); at(365,119,()=>aloCap(aloColors.black));
@@ -465,4 +292,34 @@ function campusAlo() {
     aloStack(x+36,373,aloIvory,2);
     aloLeafPot(x + (x<320 ? -46 : 46),380,1);
   }
+}
+
+// Tie-dyed canvas tote. The mini version hangs from the player's hand.
+function aloTote(small = false) {
+  const edge = "#342f2d", rim = "#6b645e", dye = "#817b73", linen = "#c3b9aa";
+  const w = small ? 7 : 14, h = small ? 10 : 18, y = small ? -4 : -5;
+  const handle = small ? 4 : 8, rise = small ? 4 : 10;
+  for (const offset of [2,0]) {
+    const k = offset ? rim : edge;
+    for (const d of [-1,1]) {
+      r(d*handle+offset-1,y-rise+2,small?1:2,rise+1,k);
+      r(d*(handle-1)+offset-1,y-rise+1,2,2,k);
+    }
+    r(-handle+1+offset,y-rise,2*handle-3,small?1:2,k);
+  }
+  box(-w,y,w*2+1,h,linen,edge);
+  const side = small ? 2 : 4;
+  r(w-side,y+1,side,h-2,dye); r(w-side,y+1,1,h-2,rim);
+  for (let j=0; j<h-2; j++) for (let i=0; i<2*w-side-1; i++) {
+    const u = (i + (Math.floor(j/5)%2)*3) % 7, v = j % 6;
+    if (Math.abs(3-u) === Math.floor(v/2) || (u === 3 && v>2) || (v === 5 && u<2))
+      r(1-w+i,y+1+j,1,1,(i+j)%3 ? dye : rim);
+  }
+  r(-w+1,y+1,w*2-2,1,rim);
+  if (!small) for (const d of [-1,1]) box(d*handle-2,y-1,4,5,dye,edge);
+  const ink = "#1c1a1d";
+  const logo = ["000010000","000010000","111010111","101010101","111010111"];
+  at(small ? -5 : -10, small ? -1 : 0, () => {
+    logo.forEach((row,j) => [...row].forEach((bit,i) => { if (bit === "1") r(i,j,1,1,ink); }));
+  },small ? 1 : 2);
 }

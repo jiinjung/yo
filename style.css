@@ -1307,16 +1307,34 @@ body[data-place="alo"] #placeAction {
   background: #272329; color: #fff7ef; border-color: #fff5ed;
   box-shadow: inset 0 -3px #151018, 0 3px #31242a;
 }
-.shopping-label:is(:hover,:active) { transform: translateY(-50%); }
+#campusMapStage .map-place[data-place="aritzia"] {
+  background: #fff6e5; color: #202940; border-color: #263048;
+  box-shadow: 0 3px #172131, 0 4px 8px #0003;
+}
+#campusMapStage .map-place[data-place="aritzia"]::after { background: #bc873e; }
+#campusMapStage .map-place[data-place="aritzia"][aria-pressed="true"],
+#campusMap:has([data-place="aritzia"][aria-pressed="true"]) #travelBtn,
+body[data-place="aritzia"] #placeAction {
+  background: #232d43; color: #ffdf9c; border-color: #edc885;
+  box-shadow: inset 0 -3px #172031, 0 3px #141c2a;
+}
+body[data-place="aritzia"] :is(#locationLabel,.scene-friends) {
+  color: #222b3b; border-color: #302a29; background: #fff5df;
+}
 .shopping-label {
-  position: absolute; left: 53%; top: 9%; transform: translateY(-50%);
+  position: absolute; left: 61%; top: 9%; transform: translateY(-50%);
   padding: 5px 8px; border-radius: 5px; color: #fffaf4; background: #272329;
   font-size: 13px; line-height: 1.2; text-align: center;
-  max-width: 44%; text-wrap: balance;
+  max-width: 37%; text-wrap: balance; pointer-events: none;
 }
 @media (max-width: 960px) {
-  #campusMapStage .map-place[data-place="alo"] { top: 17%; }
-  .shopping-label { left: 57%; max-width: 41%; font-size: 12px; padding: 4px; top: 10%; }
+  #campusMapStage .map-place:is([data-place="alo"],[data-place="aritzia"]) { top: 17%; }
+  .shopping-label { left: 64%; max-width: 34%; font-size: 12px; padding: 4px; top: 10%; }
+}
+@media (max-width: 530px) {
+  #campusMapStage .map-place[data-place="alo"] { left: 18%; }
+  #campusMapStage .map-place[data-place="aritzia"] { left: 47%; }
+  .shopping-label { left: 65%; max-width: 33%; }
 }
 @media (max-width: 375px) {
   .map-avatars canvas:nth-child(3) { display: none; }
@@ -1332,7 +1350,7 @@ body[data-place="alo"] #placeAction {
   #campusMap .bookstore-label { top: calc(81% + 16px); }
 }
 @media (min-width: 961px) and (max-width: 1060px) {
-  #campusMapStage .map-place[data-place="alo"] { top: 17%; }
+  #campusMapStage .map-place:is([data-place="alo"],[data-place="aritzia"]) { top: 17%; }
 }
 body[data-place="alo"] :is(#locationLabel,.scene-friends) {
   color: #2c2528; border-color: #34252a; background: #fff6ef;
@@ -1340,7 +1358,7 @@ body[data-place="alo"] :is(#locationLabel,.scene-friends) {
 
 /* Fitting room */
 #fitting {
-  width: min(526px, 95vw); padding: 20px; color: #27232a;
+  width: min(620px, 95vw); padding: 18px; color: #27232a;
   max-height: 94dvh; overflow-y: auto; background: #fffaf5; border-color: #30282b;
   box-shadow: inset 0 -4px #e3c5ac, 0 4px #30282b, 0 8px 32px #2e172346;
 }
@@ -1351,12 +1369,20 @@ body[data-place="alo"] :is(#locationLabel,.scene-friends) {
 .fit-head small { color: #795d50; font-size: 12px; letter-spacing: 1px; }
 #fitClose { margin-left: auto; width: 38px; height: 38px; flex-shrink: 0; font-size: 28px; border: 2px solid; border-radius: 8px; }
 .fit-stage { overflow: hidden; border-radius: 9px; background: #f6e7dc; border: 2px solid #b69481; }
-#fitPreview { display: block; width: 100%; }
-#fitLook { padding: 8px 3px; font-size: 14px; word-break: keep-all; line-height: 1.4; }
+#fitPreview { display: block; width: 100%; max-height: 220px; object-fit: contain; background: #eed8c3; }
+#fitLook { padding: 5px; min-height: 40px; font-size: 14px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+#fitLook button { padding: 5px 8px; border-radius: 6px; background: #fffcf7; border: 1px solid #c4aa95; font-size: 14px; }
+body[data-place="aritzia"] #fitting { color: #202b40; border-color: #1f2738; background: #fffaf0; }
+body[data-place="aritzia"] #fitBrand { font: 500 32px Georgia,serif; letter-spacing: .02em; }
+body[data-place="aritzia"] #fitPreview { background: #283249; }
+body[data-place="aritzia"] .fit-stage { border-color: #a88553; background: #ead7b7; }
+body[data-place="aritzia"] #fitApply { color: #ffe1a4; background: #232d43; }
+body[data-place="aritzia"] :is(#fitItems,#fitColors) button[aria-pressed=true] { background: #ffeccd; border-color: #243045; box-shadow: 0 2px #243045; }
+body[data-place="aritzia"] #fitColors { grid-template-columns: repeat(6, minmax(0,1fr)); }
 .fit-heading { justify-content: space-between; font-size: 16px; margin-top: 6px; min-height: 42px; }
 .fit-heading button { padding: 10px 2px; font-size: 14px; color: #8f3958; text-decoration: underline; text-underline-offset: 3px; }
 .fit-heading button:disabled { text-decoration: none; color: #8a817b; cursor: default; transform: none; }
-#fitItems, #fitColors { display: grid; gap: 7px; grid-template-columns: repeat(5,minmax(0,1fr)); }
+#fitItems, #fitColors { display: grid; gap: 7px; grid-template-columns: repeat(6,minmax(0,1fr)); }
 #fitItems button, #fitColors button {
   position: relative; border: 2px solid #dbcbbf; border-radius: 9px; white-space: nowrap;
   background: white; font-size: 14px; padding: 7px 0; min-height: 45px; gap: 6px;
@@ -1387,18 +1413,41 @@ body[data-place="alo"] :is(#locationLabel,.scene-friends) {
   .fit-head small { letter-spacing: 0; }
   #fitItems, #fitColors { gap: 4px; }
   #fitItems button { gap: 3px; }
-  #fitItems button:last-child { letter-spacing: -1px; }
-  #fitItems { grid-template-columns: 1fr 1fr 1fr 1fr 1.17fr; }
+
   #fitApply { margin: 13px 0 4px; min-height: 43px; }
   #fitLook { font-size: 13px; }
 }
 @media (max-width: 375px) {
-  #fitItems button:last-child { font-size: 12px; letter-spacing: -1px; }
-  #fitItems { grid-template-columns: 1fr 1fr 1fr 1fr 1.23fr; }
+
   #fitColors button { gap: 4px; }
   #fitColors button::before { width: 17px; height: 17px; }
   #fitLook { font-size: 12px; }
 }
 @media (max-height: 720px) {
   #fitPreview { max-height: 24dvh; object-fit: contain; background: #f3deca; }
+}
+@media (max-width: 630px) {
+  #fitItems, body[data-place="aritzia"] #fitColors { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #fitItems button { gap: 2px; padding: 4px 0; min-height: 64px; }
+  #fitItems canvas { width: 37px; }
+  #fitColors button { min-height: 40px; }
+  #fitLook button { font-size: 13px; padding: 5px; }
+  body[data-place="aritzia"] #fitBrand { font-size: clamp(18px,5.8vw,27px); }
+  body[data-place="aritzia"] .fit-head small { display: none; }
+  .fit-heading { margin-top: 2px; min-height: 35px; }
+}
+@media (max-width: 630px) and (max-height: 720px) {
+  #fitPreview { max-height: 20dvh; }
+  #fitItems canvas { width: 31px; }
+  #fitItems button { min-height: 58px; }
+  #fitColors button { min-height: 35px; padding: 5px 0; }
+  #fitLook { min-height: 32px; }
+  #fitLook button { padding: 3px; }
+  .fit-heading button { padding: 6px 2px; }
+}
+@media (max-width: 360px) {
+  #fitItems button, #fitColors button { font-size: 13px; }
+  #fitItems button { letter-spacing: -.5px; }
+  #fitColors button::before { width: 16px; height: 16px; }
+  #fitLook button { font-size: 12px; }
 }

@@ -19,7 +19,7 @@ export default {async fetch(req,{DB}){
  if(typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)||typeof name!=='string'||(msg!=null&&typeof msg!=='string')||![kind,x,y,seat].every(Number.isInteger)||kind<0||kind>4||x<0||x>640||y<100||y>355)return bad()
  const location=data.location===undefined?'main':data.location
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
- const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:cafeActivities,starbucks:cafeActivities,alo:['','reels']}
+ const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coupa:cafeActivities,starbucks:cafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()

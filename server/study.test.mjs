@@ -112,3 +112,28 @@ test('Alo outfits sync to peers, persist per profile and reject invalid combinat
   assert.equal((await call('/sync', { ...player, activity: 'photo' })).status, 400);
   assert.deepEqual((await call('/auth/profile', { ...profile, outfit: {} }, cookie)).data.account.outfit, {});
 });
+
+test('Aritzia layers and Alo tote persist and are visible across shops', async t => {
+  const { call, signup } = fixture(t);
+  const { cookie } = await signup('shopper');
+  const player = { id: crypto.randomUUID(), name: '코디', kind: 0, x: 320, y: 267, seat: -1, location: 'aritzia' };
+  const other = { ...player, id: crypto.randomUUID(), location: 'alo' };
+  for (const key of ['trench','shortCoat','bowDress','slipDress','hoodie','tube']) {
+    for (const color of ['black','navy','pink','yellow','ivory','camel']) {
+      const outfit = { [key]: color, tote:'taupe', cap:'pink' };
+      const state = await call('/sync', { ...player, outfit }, cookie);
+      assert.equal(state.status, 200);
+      const peer = (await call('/sync', other)).data.g.find(p => !p.self);
+      assert.equal(peer.location, 'aritzia');
+      assert.deepEqual(peer.outfit, outfit);
+    }
+  }
+  const look = { trench:'camel', slipDress:'navy', tote:'taupe' };
+  await call('/auth/profile', { ...player, outfit:look }, cookie);
+  assert.deepEqual((await call('/auth/me', undefined, cookie)).data.account.outfit, look);
+  for (const outfit of [{tote:'black'}, {trench:'red'}, {cap:'camel'}, {tube:'pink',hoodie:'ivory'},
+    {...look,shortCoat:'pink'}, {...look,skirt:'black'}, {...look,top:'pink'}, {...look,bowDress:'black'}]) {
+    assert.equal((await call('/sync', { ...player, outfit })).status, 400);
+    assert.equal((await call('/auth/profile', { ...player, outfit }, cookie)).status, 400);
+  }
+});

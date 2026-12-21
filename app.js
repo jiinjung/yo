@@ -46,9 +46,9 @@ function at(x, y, f, s = 1) {
 }
 // Store sign positions with the cached scene. Lettering is rendered at display resolution.
 const sceneSigns = new WeakMap();
-function sign(x, y, text, color, size, weight = 800) {
+function sign(x, y, text, color, size, weight = 800, family = "system-ui, sans-serif") {
   if (!sceneSigns.has(c.canvas)) sceneSigns.set(c.canvas, []);
-  sceneSigns.get(c.canvas).push({ x, y, text, color, size, weight });
+  sceneSigns.get(c.canvas).push({ x, y, text, color, size, weight, family });
 }
 function label(x, y, t, k, size = 7) {
   c.fillStyle = k;
@@ -911,7 +911,8 @@ function icon(el, k, outfit) {
   c = el.getContext("2d");
   c.clearRect(0, 0, 36, 36);
   const size = spriteSize(k);
-  at(18 - size.left - size.width / 2, outfit?.cap ? 34 : 33, () => sprite(k, 0, false, false, true, outfit));
+  const iconX = outfit?.tote ? (k === 3 ? 20 : 23) : 18 - size.left - size.width / 2;
+  at(iconX, outfit?.cap ? 34 : 33, () => sprite(k, 0, false, false, true, outfit), outfit?.tote ? (k === 3 ? .7 : .8) : 1);
   c = old;
 }
 c = tree.getContext("2d");
@@ -1422,8 +1423,8 @@ function go(x, y, forced = -1, mode = "") {
     return;
   }
   if (!mode && forced < 0 && sceneOf(me) !== "main") {
-    if (sceneOf(me) === "alo") {
-      const display = aloDisplayAt(x, y);
+    if (isBoutique(me.location)) {
+      const display = boutiques[me.location].displayAt(x, y);
       if (display) { showFitting(...display); return; }
     } else if (campusHit(x, y)) { showPlaceMenu(); return; }
   }
@@ -1576,13 +1577,13 @@ function drawWorldText(background, labels, now) {
   ctx.clearRect(0, 0, innerWidth, innerHeight);
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  for (const { x, y, text, color, size, weight } of sceneSigns.get(background) || []) {
-    ctx.font = weight + " " + Math.round(size * sy) + "px system-ui, sans-serif";
+  for (const { x, y, text, color, size, weight, family } of sceneSigns.get(background) || []) {
+    ctx.font = weight + " " + Math.round(size * sy) + "px " + family;
     ctx.fillStyle = color;
     ctx.fillText(text, Math.round((ox + x) * scale), Math.round((oy + y) * sy));
   }
   // People often line up on the same small fitting-room rug. Keep name tags off their hats.
-  const occupied = sceneOf(me) === "alo" ? labels.map(([x,y,p]) => {
+  const occupied = isBoutique(me.location) ? labels.map(([x,y,p]) => {
     const center = Math.round((ox+x)*scale), feet = Math.round((oy+y+characterLabelHeight(p))*sy);
     return { left: center - 14*scale, right: center + 14*scale,
       top: feet - (p.outfit?.cap ? 34 : 30)*sy, bottom: feet + 2*sy };
@@ -1627,10 +1628,11 @@ function drawWorldText(background, labels, now) {
     lines.forEach((line, i) => ctx.fillText(line, Math.round(left + width / 2), top + 5 + (i + 0.5) * lineHeight));
   }
 }
+function isBoutique(place) { return place === "alo" || place === "aritzia"; }
 function resize() {
   let ratio = innerWidth / innerHeight;
   world.width =
-    ratio < 1 ? Math.round((me.location === "alo" ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
+    ratio < 1 ? Math.round((isBoutique(me.location) ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
   world.height = Math.round(world.width / ratio);
   world.style.width = innerWidth + "px";
   world.style.height = innerHeight + "px";
@@ -1714,9 +1716,12 @@ function frame(t) {
   if (typeof refreshCampusVisitors === "function") refreshCampusVisitors();
   updatePlaceLabel();
   if (gymMenu.open) gymPreview(t);
+  // Frame the full shop sign on portrait screens while the player is near the window.
+  const cameraX = me.location === "aritzia" && world.width < 360
+    ? Math.max(me.x-48, Math.min(264, me.x+48)) : me.x;
   ox = Math.round(
     world.width / 2 -
-      (world.width >= 640 ? 320 : Math.max(world.width / 2, Math.min(640 - world.width / 2, me.x))),
+      (world.width >= 640 ? 320 : Math.max(world.width / 2, Math.min(640 - world.width / 2, cameraX))),
   );
   oy = Math.round(world.height / 2 - 180);
   c.save();

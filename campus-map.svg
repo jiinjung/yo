@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -262 1588 1400" preserveAspectRatio="none" role="img" aria-labelledby="title desc">
-<title id="title">A little walk around campus</title><desc id="desc">An original illustrated campus map. Alo at Stanford Shopping Center is at the north end of Palm Drive. The Oval and palm-lined drive sit above Main Quad, the gym is to the right, and Coupa Cafe is below and to the right. Lake Lagunita is in the lower left.</desc>
+<title id="title">A little walk around campus</title><desc id="desc">An original illustrated campus map. Alo and Aritzia at Stanford Shopping Center are at the north end of Palm Drive. The Oval and palm-lined drive sit above Main Quad, the gym is to the right, and Coupa Cafe is below and to the right. Lake Lagunita is in the lower left.</desc>
 <defs>
   <pattern id="grass" patternUnits="userSpaceOnUse" width="90" height="80"><path d="m16 48 3-7 3 7m51-28 3-6 3 6" fill="none" stroke="#90aa74" stroke-width="2.8" stroke-linecap="round" opacity=".35"/><circle cx="54" cy="67" r="1.8" fill="#91aa74" opacity=".4"/></pattern>
   <pattern id="pavers" patternUnits="userSpaceOnUse" width="20" height="20"><path d="M20 0H0V20" fill="none" stroke="#d2bd96" stroke-width="1.4"/></pattern>

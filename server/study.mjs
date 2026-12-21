@@ -7,13 +7,21 @@ const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).joi
 const unhex = text => Uint8Array.from(text.match(/../g) || [], pair => parseInt(pair, 16));
 const query = (DB, sql, ...args) => DB.prepare(sql).bind(...args);
 async function rows(DB, sql, ...args) { return (await DB.batch([query(DB, sql, ...args)]))[0].results; }
-// Equipment is a sparse item → color map. A player can wear only one bottom.
+// Shared profile and live-room validation. Dresses occupy both clothing slots.
+const classicColors = ['black', 'navy', 'pink', 'yellow'];
+const boutiqueColors = [...classicColors, 'ivory', 'camel'];
+const wardrobe = {
+  cap: classicColors, top: classicColors, leggings: classicColors, pants: classicColors,
+  skirt: classicColors, tote: ['taupe'], trench: boutiqueColors, shortCoat: boutiqueColors,
+  bowDress: boutiqueColors, slipDress: boutiqueColors, hoodie: boutiqueColors, tube: boutiqueColors,
+};
 export function validOutfit(outfit) {
   if (!outfit || typeof outfit !== 'object' || Array.isArray(outfit)) return false;
-  const bottoms = ['leggings', 'pants', 'skirt'];
-  return bottoms.filter(key => Object.hasOwn(outfit, key)).length <= 1 &&
-    Object.entries(outfit).every(([item, color]) =>
-      ['cap', 'top', ...bottoms].includes(item) && ['black', 'navy', 'pink', 'yellow'].includes(color));
+  const oneOf = keys => keys.filter(key => Object.hasOwn(outfit, key)).length <= 1;
+  return Object.entries(outfit).every(([item, color]) => Object.hasOwn(wardrobe,item) && wardrobe[item].includes(color)) &&
+    oneOf(['leggings','pants','skirt','bowDress','slipDress']) &&
+    oneOf(['top','tube','hoodie','bowDress','slipDress']) &&
+    oneOf(['trench','shortCoat','hoodie']);
 }
 const publicAccount = a => a ? { id: a.id, username: a.username, name: a.name, kind: a.kind, outfit: JSON.parse(a.outfit) } : null;
 function rawSession(req) {

@@ -67,7 +67,7 @@ test('late background requests cannot undo a return, departure or scene change',
 test('Mew and Ditto stay selected across scenes and are visible to peers', async (t) => {
   const { visit, db } = fixture(t);
   const mew = crypto.randomUUID(), ditto = crypto.randomUUID();
-  for (const location of ['main', 'oval', 'coupa', 'starbucks', 'alo']) {
+  for (const location of ['main', 'oval', 'coupa', 'starbucks', 'alo', 'aritzia']) {
     await visit(mew, { kind: 3, location });
     const { response, state } = await visit(ditto, { kind: 4, location });
     assert.equal(response.status, 200);
@@ -142,7 +142,7 @@ test('both cat feeds and all three gym exercises reach another client', async (t
 test('friends can see reels activity in every campus scene', async (t) => {
   const { visit } = fixture(t);
   const a = crypto.randomUUID(), b = crypto.randomUUID();
-  for (const location of ['main', 'oval', 'coupa', 'starbucks', 'alo']) {
+  for (const location of ['main', 'oval', 'coupa', 'starbucks', 'alo', 'aritzia']) {
     const updated = await visit(a, { location, activity: 'reels' });
     assert.equal(updated.response.status, 200);
     const peer = (await visit(b)).state.g.find((p) => !p.self);
@@ -399,7 +399,7 @@ test('silent TCP connections expire while HTTP and HTTPS remain usable', { timeo
 test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
   const databasePath = join(root, '.local/palm-quad.sqlite');
-  const assets = ['index.html', 'style.css', 'app.js', 'alo.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
+  const assets = ['index.html', 'style.css', 'app.js', 'alo.js', 'aritzia.js', 'wardrobe.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
   for (const file of assets) await writeFile(join(root, file), 'fixture:' + file);
   await mkdir(join(root, '.git'));
   await writeFile(join(root, '.git/config'), 'private git config');

@@ -12,7 +12,7 @@ function makeCampusBackground(place) {
   c.translate(180, 120);
   seed = place === "oval" ? 918 : 1547;
   try {
-    if (place === "alo") campusAlo();
+    if (isBoutique(place)) boutiques[place].draw();
     else if (place === "starbucks") campusStarbucks();
     else {
       campusSky();
