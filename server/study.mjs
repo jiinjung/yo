@@ -1,5 +1,6 @@
 import { scryptAsync } from '@noble/hashes/scrypt.js';
 
+import { photosRoute, photoLimit } from './photos.mjs';
 import { inboxRoute, inboxStatus, inboxSummary } from './inbox.mjs';
 
 const MINUTES_25 = 25 * 60 * 1000;
@@ -79,10 +80,20 @@ function safeOrigin(req) {
     return ['localhost', '127.0.0.1', '[::1]'].includes(b.hostname) && a.hostname === b.hostname && ['5500', '5501'].includes(a.port);
   } catch { return false; }
 }
+// The credit and the timer transition share a transaction. Any poll can settle
+// an offline user's timer. Resetting or deleting the task never deletes a deposit.
+function settleTimers(DB, now) {
+  return [
+    query(DB, `INSERT OR IGNORE INTO bank_entries(account_id,task_id,title,earned_at,amount)
+      SELECT account_id,id,body,ends_at,250 FROM tasks
+      WHERE account_id IS NOT NULL AND timer_state='running' AND ends_at>0 AND ends_at<=?`, now),
+    query(DB, "UPDATE tasks SET timer_state='finished',ends_at=0,remaining_ms=0,sessions=sessions+1 WHERE timer_state='running' AND ends_at<=?", now),
+  ];
+}
 export async function studyBoard(DB, account) {
   const now = Date.now();
-  const result = await DB.batch([
-    query(DB, "UPDATE tasks SET timer_state='finished',ends_at=0,remaining_ms=0,sessions=sessions+1 WHERE timer_state='running' AND ends_at<=?", now),
+  const [, , , tasks, members, status] = await DB.batch([
+    ...settleTimers(DB, now),
     query(DB, 'DELETE FROM tasks WHERE account_id IS NULL AND t<?', now - 86400000),
     query(DB, `SELECT t.id,t.body,t.done,t.timer_state,t.ends_at,t.remaining_ms,t.sessions,t.account_id,
       COALESCE(a.name,t.name) AS name,COALESCE(a.kind,0) AS kind,a.username,
@@ -91,11 +102,12 @@ export async function studyBoard(DB, account) {
     query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
     ...(account ? [inboxStatus(DB, account.id)] : []),
   ]);
-  return { inbox: inboxSummary(result[4]?.results[0]), account: publicAccount(account), tasks: result[2].results, members: result[3].results.map(publicAccount), t: now };
+  return { inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
 }
-export async function studyRoute(req, DB) {
+export async function studyRoute(req, DB, bucket) {
   const path = new URL(req.url).pathname;
-  if (!path.startsWith('/auth/') && path !== '/study' && path !== '/inbox') return null;
+  const photoPath = path.startsWith('/photos/');
+  if (!photoPath && path !== '/photos' && !path.startsWith('/auth/') && path !== '/study' && path !== '/inbox') return null;
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
   const reply = (body, status = 200, extra = {}) => Response.json(body, { status, headers: { ...headers, ...extra } });
   const error = (message, status = 400) => reply({ error: message }, status);
@@ -106,16 +118,19 @@ export async function studyRoute(req, DB) {
   if (req.method === 'GET') {
     if (path === '/inbox') return inboxRoute(DB, null, null, reply, error);
     const account = await currentAccount(req, DB);
+    if (photoPath) return photosRoute(DB, bucket, account, null, path.slice(8), headers, reply, error);
     if (path === '/auth/me') return reply({ account: publicAccount(account) });
     if (path === '/study') return reply(await studyBoard(DB, account));
     return error('찾을 수 없어요.', 404);
   }
   if (req.method !== 'POST') return error('허용되지 않은 요청이에요.', 405);
   if (!req.headers.get('content-type')?.startsWith('application/json')) return error('JSON 요청이 필요해요.', 415);
+  const maxBytes = path === '/photos' ? photoLimit : 4096;
+  if (Number(req.headers.get('content-length')) > maxBytes) return error('요청이 너무 길어요.', 413);
   let data;
   try {
     const body = await req.text();
-    if (encoder.encode(body).length > 4096) return error('요청이 너무 길어요.', 413);
+    if (encoder.encode(body).length > maxBytes) return error('요청이 너무 길어요.', 413);
     data = JSON.parse(body);
     if (!data || typeof data !== 'object' || Array.isArray(data)) return error('잘못된 요청이에요.');
   } catch { return error('잘못된 요청이에요.'); }
@@ -148,6 +163,7 @@ export async function studyRoute(req, DB) {
   }
   const account = await currentAccount(req, DB);
   if (!account) return error('먼저 로그인해 주세요.', 401);
+  if (path === '/photos') return photosRoute(DB, bucket, account, data, null, headers, reply, error);
   if (path === '/inbox') return inboxRoute(DB, account, data, reply, error);
   if (path === '/auth/profile') {
     if (typeof data.name !== 'string' || !data.name.trim() || !Number.isInteger(data.kind) || data.kind < 0 || data.kind > 4) return error('이름과 캐릭터를 확인해 주세요.');
@@ -161,7 +177,7 @@ export async function studyRoute(req, DB) {
   const { op, id } = data;
   if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return error('할 일을 확인해 주세요.');
   const now = Date.now();
-  await rows(DB, "UPDATE tasks SET timer_state='finished',ends_at=0,remaining_ms=0,sessions=sessions+1 WHERE timer_state='running' AND ends_at<=?", now);
+  await DB.batch(settleTimers(DB, now));
   if (op === 'add') {
     if (typeof data.body !== 'string' || !data.body.trim() || data.body.length > 90) return error('할 일을 1~90자로 적어 주세요.');
     const existing = (await rows(DB, 'SELECT id,account_id FROM tasks WHERE id=?', id))[0];

@@ -2,7 +2,6 @@
 const studyAPI = new URL(ENDPOINT, location.href).origin;
 let account = null, studyTasks = [], studyMembers = [], studyClockOffset = 0;
 let studySignature = '', studyBusy = false, studyReadBusy = false, studyRevision = 0, authMode = 'login';
-const finishedTimers = new Set();
 const api = async (path, data) => {
   const response = await fetch(studyAPI + path, {
     method: data === undefined ? 'GET' : 'POST', credentials: 'include',
@@ -45,13 +44,6 @@ function receiveStudy(data) {
   setAccount(data.account);
   phoneStatus = data.inbox;
   document.dispatchEvent(new Event("palm-inbox"));
-  for (const task of data.tasks) {
-    const previous = studyTasks.find(t => t.id === task.id);
-    if (task.mine && task.timer_state === 'finished' && previous?.timer_state === 'running') {
-      const key = task.id + ':' + previous.ends_at;
-      if (!finishedTimers.has(key)) { finishedTimers.add(key); toast('🍅 25분 완료! 잠깐 쉬어 가요.'); }
-    }
-  }
   studyTasks = data.tasks; studyMembers = data.members;
   renderStudy(); tickStudy();
 }
@@ -231,11 +223,7 @@ function tickStudy() {
   pill.hidden = !running.length || !joined;
   pill.textContent = mine ? '🍅 ' + clockText(timeLeft(mine)) + ' · ' + mine.body : '🍅 ' + running.map(t => t.name + ' ' + clockText(timeLeft(t))).slice(0, 3).join(' · ') + (running.length > 3 ? ' 외 ' + (running.length - 3) + '명' : '');
   taskBtn.textContent = mine ? '🍅 ' + clockText(timeLeft(mine)) : '할 일';
-  for (const task of studyTasks) {
-    if (!task.mine || task.timer_state !== 'running' || timeLeft(task) > 0) continue;
-    const key = task.id + ':' + task.ends_at;
-    if (!finishedTimers.has(key)) { finishedTimers.add(key); toast('🍅 25분 완료! 잠깐 쉬어 가요.'); }
-  }
+
 }
 $('focusPill').onclick = showBoard;
 setInterval(tickStudy, 1000);

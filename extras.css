@@ -1,0 +1,104 @@
+/* The first row floats just above the four communication apps. */
+#phoneHome .phone-tools {
+  margin: auto 0 11px; gap: 20px; padding: 10px 15px 8px;
+  background: #39244976; border-color: #fff6;
+}
+#cameraApp .app-icon { background: linear-gradient(#f7f7fa,#b9bbce); }
+#bankApp .app-icon { background: linear-gradient(#238f71,#104c48); }
+#phoneNotice { bottom: 46%; }
+#extrasScreen { min-height: 0; display: flex; flex-direction: column; }
+#extrasTitle { text-align: center; font-size: 18px; }
+#extrasBack { height: 39px; }
+#extrasScreen > :not(.inbox-nav) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; flex: 1; }
+#palmPhone .extras-primary, #palmPhone .extras-more {
+  border-radius: 16px; background: #146952; padding: 10px 12px; margin: 12px auto;
+  font-size: 15px; color: white; min-height: 39px;
+}
+#palmPhone .extras-more { background: #f4ebe6; color: #69454c; }
+#albumView, #photoView, #bankView { padding: 13px; }
+#albumHint { font-size: 14px; color: #775463; line-height: 1.55; margin-bottom: 10px; }
+#albumGrid { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; }
+#albumGrid button { background: #edd8ce; border-radius: 10px; overflow: hidden; }
+#albumGrid img, #albumImage, #dmAttachment, .dm-photo img, #messageImage {
+  display: block; width: 100%; image-rendering: pixelated; aspect-ratio: 4/3; object-fit: contain;
+}
+#photoView { text-align: center; }
+#albumImage { border-radius: 14px; background: #f3ded5; margin: 5px 0 14px; }
+#albumPlace { display: block; font-size: 19px; }
+#albumWhen { display: block; color: #765969; font-size: 14px; margin-top: 3px; }
+#albumDownload { display: inline-block; padding: 7px; color: #795163; font-size: 14px; text-decoration: underline; }
+#ovalSaveStatus { font-size: 14px; margin-bottom: 6px; }
+#palmPhone .phone-screen:has(#extrasScreen[data-view="camera"]:not([hidden])) { background:#201c25; color: white; }
+.phone-screen:has(#extrasScreen[data-view="camera"]:not([hidden])) #phoneHomeButton::before { background: white; }
+#extrasScreen[data-view="camera"] .inbox-nav { border-bottom-color: #ffffff20; }
+#cameraView { text-align: center; display: flex; flex-direction: column; justify-content: space-evenly; gap: 7px; }
+#cameraLocation { font-size: 14px; color: #ffe3a5; }
+#viewfinder { position: relative; flex: none; width: 100%; }
+#cameraPreview { display: block; width: 100%; aspect-ratio: 4/3; }
+.camera-guides { display: none; position: absolute; width: 33.33%; height: 100%; top: 0; left: 33.33%; border-inline: 1px solid #fffb; }
+.with-grid .camera-guides { display: block; }
+.camera-guides::after { content: ""; position: absolute; top: 33.33%; left: -100%; height: 33.33%; width: 300%; border-block: 1px solid #fffb; }
+#cameraZoom,.camera-controls { display: flex; justify-content: center; align-items: center; gap: 9px; }
+#cameraZoom button { width: 42px; height: 33px; border-radius: 18px; background: #3f3545; font-size: 14px; }
+#cameraZoom [aria-pressed=true] { background: #ffdc8c; color: #2f2231; }
+.camera-controls { gap: 28px; }
+#cameraRoll, #cameraGrid { width: 45px; height: 43px; border-radius: 10px; background: #3f3545 center/cover; image-rendering: pixelated; }
+#cameraGrid[aria-pressed=true] { color: #ffdc8c; }
+#shutter { width: 62px; height: 62px; border-radius: 50%; border: 3px solid white; background: #fff7ec; box-shadow: inset 0 0 0 4px #201c25; }
+#shutter:disabled { opacity: .45; }
+#cameraStatus { font-size: 13px; color: #f7dccb; min-height: 20px; padding-inline: 7px; }
+#palmPhone #dmComposer { padding-left: 4px; gap: 4px; }
+#dmAttach { color: #146952; width: 34px; height: 36px; flex: none; }
+#dmAttached { display:flex; align-items: center; gap: 10px; margin: 0 12px; color: #765564; font-size: 14px; }
+#dmAttachment { width: 58px; border-radius: 7px; }
+#dmDetach { width: 34px; height: 34px; font-size: 22px; margin-left: auto; }
+.dm-bubble:has(.dm-photo) { padding: 4px; width: 70%; text-align: center; }
+.dm-photo { width: 100%; border-radius: 12px; overflow: hidden; }
+#messagePhoto { width: min(92vw, 640px, 100dvh); padding: 12px; }
+#messagePhoto #closeMessagePhoto { margin: 12px auto 0; }
+#bankView { color:#254038; }
+.balance-card {
+  background: radial-gradient(ellipse at 112% 126%, #ffffff14 0 32%, transparent 32% 40%, #ffffff13 40% 47%, transparent 47%),
+    linear-gradient(125deg,#143d38,#14745e);
+  padding: 15px; border-radius: 18px; box-shadow: 0 4px 10px #1b47351c;
+  color: #ffe4aa; font-size: 13px;
+}
+.balance-card div { display:flex; justify-content:space-between; letter-spacing: .6px; }
+#bankBalance { display:block; color:white; font-size: 32px; letter-spacing: -1px; font-weight: 850; margin: 18px 0; line-height:1.1; }
+#bankOwner { display:block; color: #e2f8ee; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.bank-guide { font-size: 14px; text-align:center; margin-top: 14px; }
+.bank-guide b { color:#0e7657; font-size:16px; }
+#bankAction { width: 100%; }
+.bank-heading { margin: 20px 0 9px; }
+#bankEntries { font-size:14px; font-weight: 550; color:#6a605e; }
+#bankEntries div { display:grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 10px 0; border-top: 1px solid #e7dfdb; }
+#bankEntries strong { font-size:15px; overflow-wrap:anywhere; color:#3d343c; }
+#bankEntries b { color:#137356; font-size:16px; }
+#bankEntries small { font-size:13px; }
+#bankNotice {
+  position:fixed; inset: auto 0 16%; margin: auto; z-index: 12; width: max-content; max-width: 95vw;
+  border: 2px solid #fff2bd; border-radius: 15px; padding: 13px 18px;
+  color: #fff8de; background: #115846; font-size:16px; box-shadow: 0 5px 12px #2a162643;
+}
+@media (max-height: 565px) {
+  #cameraView { justify-content: flex-start; padding-top: 6px; }
+  #viewfinder { width: min(100%, 44vh); margin-inline: auto; }
+  #shutter { width: 50px; height: 50px; }
+}
+@media (max-height: 465px) {
+  .phone-date { margin-top: 0; }
+  #phoneClock { font-size: 31px; }
+  #phoneHome .phone-apps { padding-block: 6px; margin-bottom: 4px; }
+  #phoneHome .app-icon { width: 39px; height: 39px; border-radius: 11px; }
+  #phoneHome .app-icon svg { width: 32px; height: 32px; }
+  #viewfinder { width: min(100%, max(114px, calc((94dvh - 245px) * 1.333))); }
+  #cameraView { gap: 4px; }
+  #cameraLocation { font-size: 12px; }
+  #cameraStatus { min-height: 14px; }
+}
+@media (max-height: 340px) {
+  .phone-date { display: none; }
+  #phoneHome .phone-tools { margin-top: 0; }
+  #cameraLocation { display:none; }
+  #viewfinder { width: 105px; }
+}

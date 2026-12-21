@@ -8,6 +8,14 @@
       "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/sync"
     },
     {
+      "source": "/photos",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/photos"
+    },
+    {
+      "source": "/photos/:id",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/photos/:id"
+    },
+    {
       "source": "/inbox",
       "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/inbox"
     },

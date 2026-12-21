@@ -7,12 +7,14 @@ import { migrate, databaseBinding } from './migrate.mjs';
 function fixture(t) {
   const db = new DatabaseSync(':memory:'); migrate(db); t.after(() => db.close());
   const DB = databaseBinding(db);
+  const files = new Map();
+  const BUCKET = {put(k,bytes){files.set(k,{body:bytes})},get(k){return files.get(k)},delete(k){files.delete(k)}};
   async function call(path, data, cookie = '', extra = {}) {
     const response = await worker.fetch(new Request('https://room.test' + path, {
       method: data === undefined ? 'GET' : 'POST',
       headers: { 'Content-Type': 'application/json', Origin: 'https://room.test', Cookie: cookie, ...extra },
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
-    }), { DB });
+    }), { DB, BUCKET });
     return { status: response.status, data: response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.text(), cookie: response.headers.get('set-cookie')?.split(';')[0], headers: response.headers };
   }
   const signup = username => call('/auth/signup', { username, password: 'a test passphrase 123', name: '같은 이름', kind: 3 });
@@ -205,4 +207,64 @@ test('direct messages stay between the two accounts across offline delivery, ret
   assert.equal(page.more,true);
   assert.equal(page.messages.length,40);
   assert.equal((await thread(b,aid,page.messages[0].id)).messages.length,3);
+});
+
+test('only a completed Pomodoro pays its owner once, even across tabs, deletion and repeat sessions',async t => {
+  const {db,call,signup}=fixture(t);
+  const a=await signup('focus_owner'), b=await signup('focus_friend');
+  const id=crypto.randomUUID(), owner=a.data.account.id;
+  const change=op=>call('/study',{op,id,body:'논문 읽기',amount:999},a.cookie);
+  const poll=async user=>(await call('/study',undefined,user.cookie)).data.inbox;
+  const bank=async user=>(await call('/inbox',{op:'bank',owner:user.data.account.id},user.cookie)).data;
+  await change('add');await change('start');
+  const task=()=>db.prepare('SELECT * FROM tasks WHERE id=?').get(id);
+  assert.ok(Math.abs(task().ends_at-Date.now()-1500000)<100);
+  await change('pause');await change('reset');await change('done');await change('undo');
+  assert.equal((await bank(a)).balance,0);
+  await change('start');
+  db.prepare('UPDATE tasks SET ends_at=? WHERE id=?').run(Date.now()-3000,id);
+  await Promise.all([poll(b),poll(a),poll(a)]);
+  assert.equal(task().sessions,1);
+  const status=await poll(a);
+  assert.equal(status.balance,250);assert.equal(status.bankUnread,1);
+  assert.equal((await poll(b)).balance,0);
+  assert.equal((await call('/inbox',{op:'bankRead',owner,through:status.bankLast},b.cookie)).status,409);
+  await call('/inbox',{op:'bankRead',owner,through:status.bankLast},a.cookie);
+  assert.equal((await poll(a)).bankUnread,0);
+  await change('start');
+  db.prepare('UPDATE tasks SET ends_at=? WHERE id=?').run(Date.now()-1,id);
+  await change('remove');
+  const ledger=await bank(a);
+  assert.equal(ledger.balance,500);
+  assert.equal(ledger.history.length,2);
+  assert.equal(ledger.history[0].title,'논문 읽기');
+  assert.equal((await poll(a)).bankUnread,1);
+  assert.equal((await bank(b)).history.length,0);
+});
+
+test('album images are private until the owner sends a photo to a specific recipient',async t=>{
+  const {call,signup}=fixture(t);
+  const [a,b,c]=[await signup('camera_a'),await signup('camera_b'),await signup('camera_c')];
+  const album=(user,op,extra)=>call('/photos',{owner:user.data.account.id,op,...extra},user.cookie);
+  const send=(user,photoId)=>call('/inbox',{owner:user.data.account.id,op:'send',peer:b.data.account.id,clientId:crypto.randomUUID(),photoId},user.cookie);
+  const data={place:'oval',image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAACQCAYAAABeUmTwAAAAgklEQVR4nO3BMQEAAADCoPVPbQdvoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAywnwABx6aZsQAAAABJRU5ErkJggg=='};
+  assert.equal((await call('/photos',{...data,op:'save'})).status,401);
+  assert.equal((await album(a,'save',{...data,image:'data:text/plain;base64,AA=='})).status,400);
+  assert.equal((await album(a,'save',{...data,owner:b.data.account.id})).status,409);
+  const saved=await album(a,'save',data);
+  assert.equal(saved.status,200);
+  const photo=saved.data.photo, url='/photos/'+photo.id;
+  assert.equal((await album(a,'list')).data.photos.length,1);
+  assert.equal((await album(b,'list')).data.photos.length,0);
+  assert.equal((await call(url,undefined,a.cookie)).headers.get('content-type'),'image/png');
+  assert.equal((await call(url,undefined,b.cookie)).status,404);
+  assert.equal((await send(c,photo.id)).status,403);
+  assert.equal((await send(a,photo.id)).status,200);
+  assert.equal((await call(url,undefined,b.cookie)).status,200);
+  assert.equal((await call(url,undefined,c.cookie)).status,404);
+  assert.equal((await call(url)).status,401);
+  const thread=await call('/inbox',{owner:b.data.account.id,op:'thread',peer:a.data.account.id},b.cookie);
+  assert.equal(thread.data.messages[0].photo_id,photo.id);
+  assert.equal(thread.data.messages[0].body,'사진');
+  assert.equal((await call('/study',undefined,b.cookie)).data.inbox.unread,1);
 });

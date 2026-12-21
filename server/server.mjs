@@ -4,10 +4,11 @@ import { createServer as createHttpsServer } from 'node:https';
 import { createServer as createTcpServer } from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, unlink } from 'node:fs/promises';
 import { hostname, networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { photoLimit } from './photos.mjs';
 import syncWorker from './sync-worker.mjs';
 import { migrate, databaseBinding } from './migrate.mjs';
 import { startCampusBots } from './bots.mjs';
@@ -24,6 +25,8 @@ const staticFiles = new Map([
   ['/aritzia.js', ['aritzia.js', 'text/javascript; charset=utf-8']],
   ['/wardrobe.js', ['wardrobe.js', 'text/javascript; charset=utf-8']],
   ['/inbox.js', ['inbox.js', 'text/javascript; charset=utf-8']],
+  ['/extras.js', ['extras.js', 'text/javascript; charset=utf-8']],
+  ['/extras.css', ['extras.css', 'text/css; charset=utf-8']],
   ['/phone.js', ['phone.js', 'text/javascript; charset=utf-8']],
   ['/phone-art.js', ['phone-art.js', 'text/javascript; charset=utf-8']],
   ['/phone.css', ['phone.css', 'text/css; charset=utf-8']],
@@ -161,16 +164,16 @@ function bindTaskOwner(db, req, payload) {
   return owner;
 }
 
-function readBody(req) {
+function readBody(req, limit = MAX_BODY_BYTES) {
   return new Promise((resolveBody, reject) => {
     let size = 0;
-    let oversized = Number(req.headers['content-length']) > MAX_BODY_BYTES;
+    let oversized = Number(req.headers['content-length']) > limit;
     let chunks = [];
     if (oversized) reject(Object.assign(new Error('Request too large'), { status: 413 }));
     req.on('data', (chunk) => {
       if (oversized) return;
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > limit) {
         oversized = true;
         chunks = [];
         reject(Object.assign(new Error('Request too large'), { status: 413 }));
@@ -196,6 +199,15 @@ export async function startServer({
   db.exec('PRAGMA journal_mode=WAL');
   try { migrate(db); } catch (error) { db.close(); throw error; }
   const DB = databaseBinding(db);
+  const folder = join(dirname(databasePath),'photos');
+  const BUCKET = {
+    async put(key, bytes) { await mkdir(folder,{recursive:true}); await writeFile(join(folder,key),bytes); },
+    async get(key) {
+      try { return { body: await readFile(join(folder,key)) }; }
+      catch (err) { if (err.code === 'ENOENT') return null; throw err; }
+    },
+    delete(key) { return unlink(join(folder,key)); },
+  };
   const publish = (payload) => syncWorker.fetch(new Request('http://localhost/sync', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -208,7 +220,7 @@ export async function startServer({
     let origin = '';
     try {
       const pathname = new URL(req.url, 'http://localhost').pathname;
-      isSync = pathname === '/sync' || pathname === '/study' || pathname === '/inbox' || pathname.startsWith('/auth/');
+      isSync = pathname === '/sync' || pathname === '/study' || pathname === '/photos' || pathname.startsWith('/photos/') || pathname === '/inbox' || pathname.startsWith('/auth/');
       if (isSync) {
         origin = allowedOrigin(req.headers.origin, req.socket.localPort);
         if (origin === null) {
@@ -216,7 +228,7 @@ export async function startServer({
           res.end('Forbidden');
           return;
         }
-        const body = await readBody(req);
+        const body = await readBody(req,pathname === '/photos' ? photoLimit : MAX_BODY_BYTES);
         let payload = null;
         let owner = '';
         if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS' && body.length) {
@@ -227,7 +239,7 @@ export async function startServer({
           method: req.method,
           headers: req.headers,
           body: req.method === 'GET' || req.method === 'HEAD' ? undefined : payload ? JSON.stringify(payload) : body,
-        }), { DB });
+        }), { DB, BUCKET });
         const headers = Object.fromEntries(response.headers);
         for (const key of Object.keys(headers)) {
           if (key.toLowerCase().startsWith('access-control-') || key.toLowerCase() === 'vary') delete headers[key];

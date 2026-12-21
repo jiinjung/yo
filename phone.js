@@ -64,6 +64,7 @@
   }
   function showHome() {
     phoneInbox.hide();
+    phoneExtras.hide();
     home.hidden = false;
     $("phoneNotice").hidden = $("hingeFeedback").hidden = $("hingeScreen").hidden = true;
     if (!device.hidden) $("hingeApp").focus({preventScroll:true});
@@ -81,7 +82,8 @@
     device.hidden = false;
     $("phoneOpen").hidden = true;
     $("phoneOpen").setAttribute("aria-expanded","true");
-    if (!$("inboxScreen").hidden) phoneInbox.resume();
+    if (!$("extrasScreen").hidden) phoneExtras.resume();
+    else if (!$("inboxScreen").hidden) phoneInbox.resume();
     else (home.hidden ? $("hingeBack") : $("hingeApp")).focus({preventScroll:true});
   }
   function comingSoon(name) {
@@ -186,6 +188,15 @@
   $("phoneHomeButton").onclick = showHome;
   $("slackApp").onclick = () => comingSoon("슬랙");
   $("emailApp").onclick = () => phoneInbox.open("mail", showHome);
+  $("cameraApp").onclick = () => phoneExtras.open("camera",showHome);
+  $("albumApp").onclick = () => phoneExtras.open("album",showHome);
+  $("bankApp").onclick = () => phoneExtras.open("bank",showHome);
+  $("bankNotice").onclick = () => {
+    if (board.open) board.close();
+    if (device.hidden) open();
+    showHome();
+    $("bankApp").click();
+  };
   $("messagesApp").onclick = () => phoneInbox.open("contacts", showHome);
   $("hingeApp").onclick = () => navigate("discover");
   $("hingeBack").onclick = () => {
@@ -225,7 +236,7 @@
       ev.stopPropagation(); fold();
     } else if (!$("inboxScreen").hidden || ev.key === "Enter" || ev.key === " ") {
       ev.stopPropagation();
-    } else if (!device.hidden && home.hidden && !$("hingeProfile").hidden && ["ArrowLeft","ArrowRight"].includes(ev.key)) {
+    } else if (!device.hidden && !$("hingeScreen").hidden && !$("hingeProfile").hidden && ["ArrowLeft","ArrowRight"].includes(ev.key)) {
       ev.preventDefault(); ev.stopPropagation(); changePhoto(ev.key === "ArrowLeft" ? -1 : 1);
     }
   });

@@ -210,6 +210,7 @@ function onCampusArrival(mode) {
   toast("찰칵! Oval에서 추억을 남겼어요.");
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (sceneOf(me) !== "oval" || me.activity !== "photo" || me.startedAt !== startedAt) return;
+    phoneExtras.saveOval();
     const photo = document.createElement("canvas"), zoom = 2;
     photo.width = world.width * zoom; photo.height = world.height * zoom + 54;
     const ctx = photo.getContext("2d"); ctx.imageSmoothingEnabled = false;

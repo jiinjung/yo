@@ -1,6 +1,6 @@
 import { studyRoute, currentAccount, validOutfit } from './study.mjs';
-export default {async fetch(req,{DB}){
- const studyResponse=await studyRoute(req,DB); if(studyResponse)return studyResponse;
+export default {async fetch(req,{DB,BUCKET}){
+ const studyResponse=await studyRoute(req,DB,BUCKET); if(studyResponse)return studyResponse;
  if(new URL(req.url).pathname!='/sync')return new Response('Not found',{status:404})
  const headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}
  const requestOrigin=req.headers.get('origin');
