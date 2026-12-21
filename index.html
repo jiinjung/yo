@@ -206,7 +206,7 @@
               </div>
               <div class="bank-guide">뽀모도로 25분 완료 시 <b>+$250</b></div>
               <button id="bankAction" class="extras-primary">할 일 열기</button>
-              <div class="bank-heading">입금 내역</div>
+              <div class="bank-heading">거래 내역</div>
               <div id="bankEntries"></div>
               <button id="bankMore" class="extras-more" hidden>이전 내역 더 보기</button>
             </div>
@@ -371,7 +371,12 @@
       <div id="fitItems" role="group" aria-label="입어 볼 아이템"></div>
       <div class="fit-heading"><span id="fitColorTitle">색상</span><button id="fitRemove">벗기</button></div>
       <div id="fitColors" role="group" aria-labelledby="fitColorTitle"></div>
-      <button id="fitApply">이대로 입기</button>
+      <section class="checkout">
+        <div class="wallet"><span id="fitFunds"></span><span id="fitTotal"></span></div>
+        <div id="fitNote" class="shop-note" role="status"></div>
+        <button id="fitApply" disabled>이대로 입기</button>
+      </section>
+      <details class="price-guide"><summary>가격 기준 · USD</summary><div id="fitPrices"></div></details>
     </dialog>
 
     <dialog id="placeMenu" aria-labelledby="placeTitle">
@@ -386,8 +391,14 @@
     <dialog id="cafeOrderMenu" aria-labelledby="cafeOrderTitle">
       <small class="cafe-eyebrow">COUPA CAFE</small>
       <h2 id="cafeOrderTitle">뭐 먹을까?</h2>
-      <p>메뉴를 고르면 카운터에서 받아요.</p>
+      <p>메뉴를 고르고 결제하면 카운터에서 받아요.</p>
       <div id="cafeOrderList"></div>
+      <section class="checkout">
+        <div class="wallet"><span id="cafeFunds"></span><span id="cafeTotal"></span></div>
+        <div id="cafeNote" class="shop-note" role="status"></div>
+        <button id="cafePay" disabled>메뉴를 골라 주세요</button>
+      </section>
+      <details class="price-guide"><summary>가격 기준 · USD</summary><div id="cafePrices"></div></details>
       <button class="panel red" id="closeCafeOrder">닫기</button>
     </dialog>
 
@@ -506,7 +517,7 @@
         일 안 한다고 잔소리할 수 있어요. 행동 메뉴의 샤갈은 혼자 외치는 기능이에요.
         아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, Starbucks, Alo, Aritzia로 이동하고 친구들이 어디 있는지 확인해요.
         Gym에서는 상체 조지기, 하체 조지기, 턱걸이 조지기를 하고, Oval에서는 사진을 찍고, Coupa와 북스토어 옆 Starbucks에서는 음료와 간식을 사고 자리에 앉아 미팅해요.
-        팜트리 길 위쪽 Alo와 Aritzia에서는 진열대를 눌러 옷과 색상을 고르고 이대로 입기를 눌러요. 두 매장의 옷과 가방을 조합할 수 있고, 미리보기 아래에서 하나씩 뺄 수도 있어요.
+        팜트리 길 위쪽 Alo와 Aritzia에서는 옷을 색상별로 구매해요. 산 색상은 다시 입어도 잔액이 줄지 않아요. 카페에서는 주문마다 게임 머니로 결제해요.
         Gym 가기에서 운동을 고르면 점선을 따라 운동하러 가요.
         운동관을 다시 누르면 종목을 바꿀 수 있어요. 할 일은 게시판에 올릴 수
         있어요. 이동하면 행동이 끝나요.
@@ -535,6 +546,7 @@
     <script defer src="wardrobe.js"></script>
     <script defer src="campus.js"></script>
     <script defer src="study.js"></script>
+    <script defer src="shop.js"></script>
     <script defer src="phone-art.js"></script>
     <script defer src="inbox.js"></script>
     <script defer src="extras.js"></script>

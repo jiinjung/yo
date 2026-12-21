@@ -74,6 +74,7 @@
 #bankEntries div { display:grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 10px 0; border-top: 1px solid #e7dfdb; }
 #bankEntries strong { font-size:15px; overflow-wrap:anywhere; color:#3d343c; }
 #bankEntries b { color:#137356; font-size:16px; }
+#bankEntries b.debit { color:#aa3048; }
 #bankEntries small { font-size:13px; }
 #bankNotice {
   position:fixed; inset: auto 0 16%; margin: auto; z-index: 12; width: max-content; max-width: 95vw;

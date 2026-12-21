@@ -15,15 +15,7 @@ function colorsFor(item) {
   if (item === "tote") return ["taupe"];
   return Object.keys(Object.hasOwn(aloItems, item) ? aloColors : aritziaColors);
 }
-function guestOutfit() {
-  try {
-    const look = JSON.parse(localStorage.palmOutfit || "{}");
-    if (look && typeof look === "object" && !Array.isArray(look) &&
-        slots.every(slot => slot.filter(item => Object.hasOwn(look,item)).length <= 1) &&
-        Object.entries(look).every(([item,color]) => Object.hasOwn(itemNames,item) && colorsFor(item).includes(color))) return look;
-  } catch {}
-  return {};
-}
+function guestOutfit() { return {}; }
 
 // Lift the face just enough to leave a waistband below each character's smile.
 function outfitLift(kind, look) {
@@ -124,20 +116,26 @@ function renderFitting() {
     const item = button.dataset.item;
     button.setAttribute("aria-pressed", String(fittingItem === item));
     button.classList.toggle("equipped", !!fittingLook[item]);
-    button.setAttribute("aria-label", itemNames[item] + (fittingLook[item] ? " · " + palettes[fittingLook[item]].name + " 착용" : ""));
+    button.setAttribute("aria-label", itemNames[item] + (fittingLook[item] ? " · " + palettes[fittingLook[item]].name + " 미리보기" : "") + " " + shopUI.price(item));
+    button.lastChild.textContent = shopUI.price(item);
     paintPixelCanvas(button.firstChild, () => at(16,17,() => shop.product(item, palettes[fittingLook[item] || defaults[item]])));
   }
   const bag = fittingItem === "tote";
   $("fitColors").hidden = bag;
-  for (const button of $("fitColors").children)
-    button.setAttribute("aria-pressed", String(chosen === button.dataset.color));
+  for (const button of $("fitColors").children) {
+    const color = button.dataset.color;
+    button.setAttribute("aria-pressed", String(chosen === color));
+    const owned = shopUI.owns(fittingItem,color);
+    button.classList.toggle("owned", owned);
+    button.lastChild.textContent = owned ? "보유" : shopUI.price(fittingItem);
+  }
   const parts = Object.keys(fittingLook);
   $("fitLook").replaceChildren();
   if (!parts.length) $("fitLook").textContent = "기본 모습";
   for (const item of parts) {
     const tag = document.createElement("button");
     const name = palettes[fittingLook[item]].name + " " + itemNames[item];
-    tag.textContent = name + " ×";
+    tag.textContent = name + (shopUI.owns(item,fittingLook[item]) ? " · 보유" : " " + shopUI.price(item)) + " ×";
     tag.setAttribute("aria-label", name + " 빼기");
     tag.onclick = () => { delete fittingLook[item]; renderFitting(); };
     $("fitLook").append(tag);
@@ -146,6 +144,7 @@ function renderFitting() {
   $("fitRemove").textContent = bag ? (chosen ? "가방 내려놓기" : "가방 들기") : itemNames[fittingItem] + " 벗기";
   $("fitRemove").disabled = !chosen && !bag;
   $("fitReset").disabled = !parts.length;
+  shopUI.summary();
   paintPixelCanvas($("fitPreview"), () => {
     if (me.location === "aritzia") drawAritziaMirror();
     else drawAloMirror();
@@ -178,17 +177,18 @@ function showFitting(item, color) {
     const button = document.createElement("button"), cv = document.createElement("canvas");
     cv.width = 32; cv.height = 34;
     button.dataset.item = key;
-    button.append(cv, document.createTextNode(itemNames[key]));
+    button.append(cv, document.createTextNode(itemNames[key]), document.createElement("small"));
     button.onclick = () => tryItem(key, fittingLook[key] || defaults[key]);
     $("fitItems").append(button);
   }
   for (const key of colorsFor(items[0])) {
     const button = document.createElement("button");
     button.dataset.color = key; button.style.setProperty("--swatch", palettes[key].main);
-    button.textContent = palettes[key].name;
+    button.append(palettes[key].name, document.createElement("small"));
     button.onclick = () => tryItem(fittingItem, key);
     $("fitColors").append(button);
   }
+  shopUI.start();
   if (item && !fittingLook[item]) tryItem(item, color || defaults[item]);
   else renderFitting();
   $("fitting").showModal();
@@ -199,18 +199,6 @@ $("fitReset").onclick = () => { fittingLook = {}; renderFitting(); };
 $("fitRemove").onclick = () => {
   if (fittingItem === "tote" && !fittingLook.tote) { tryItem("tote","taupe"); return; }
   delete fittingLook[fittingItem]; renderFitting();
-};
-$("fitApply").onclick = () => {
-  if (!isBoutique(me.location)) return;
-  me.outfit = { ...fittingLook };
-  $("fitting").close();
-  profileView(); sync();
-  toast(Object.keys(me.outfit).length ? "새 코디를 입었어요!" : "기본 모습으로 돌아왔어요.");
-  if (account) saveAccountProfile();
-  else {
-    try { localStorage.palmOutfit = JSON.stringify(me.outfit); }
-    catch { toast("입었어요. 이 브라우저에서는 코디를 저장할 수 없어요."); }
-  }
 };
 const fittingAction = document.createElement("button");
 fittingAction.className = "option"; fittingAction.dataset.mode = "outfit";

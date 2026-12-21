@@ -94,9 +94,10 @@ test('shared lists have stable account ownership and a single persistent 25 minu
 });
 
 test('Alo outfits sync to peers, persist per profile and reject invalid combinations', async t => {
-  const { call, signup } = fixture(t);
+  const { db, call, signup } = fixture(t);
   const { cookie } = await signup('alo_test');
   const outfit = { cap: 'black', top: 'pink', skirt: 'navy' };
+  db.prepare('UPDATE accounts SET closet=?').run(JSON.stringify(['cap:black','top:pink','skirt:navy']));
   const profile = { name: '코디', kind: 4, outfit };
   const player = { id: crypto.randomUUID(), ...profile, x: 320, y: 270, seat: -1, location: 'alo' };
   await call('/auth/profile', profile, cookie);
@@ -106,7 +107,7 @@ test('Alo outfits sync to peers, persist per profile and reject invalid combinat
   const room = (await call('/sync', peer)).data;
   assert.deepEqual(room.g.find(p => !p.self).outfit, outfit);
   assert.equal(room.g.find(p => !p.self).location, 'alo');
-  assert.deepEqual(room.g.find(p => p.self).outfit, peer.outfit);
+  assert.deepEqual(room.g.find(p => p.self).outfit, {});
   for (const invalid of [null, [], { shoes: 'pink' }, { top: 'red' }, { ...outfit, pants: 'black' }]) {
     assert.equal((await call('/sync', { ...player, outfit: invalid })).status, 400);
     assert.equal((await call('/auth/profile', { ...profile, outfit: invalid }, cookie)).status, 400);
@@ -116,13 +117,17 @@ test('Alo outfits sync to peers, persist per profile and reject invalid combinat
 });
 
 test('Aritzia layers and Alo tote persist and are visible across shops', async t => {
-  const { call, signup } = fixture(t);
+  const { db, call, signup } = fixture(t);
   const { cookie } = await signup('shopper');
   const player = { id: crypto.randomUUID(), name: '코디', kind: 0, x: 320, y: 267, seat: -1, location: 'aritzia' };
   const other = { ...player, id: crypto.randomUUID(), location: 'alo' };
+  const closet = ['tote:taupe','cap:pink'];
   for (const key of ['trench','shortCoat','bowDress','slipDress','hoodie','tube']) {
     for (const color of ['black','navy','pink','yellow','ivory','camel']) {
       const outfit = { [key]: color, tote:'taupe', cap:'pink' };
+      closet.push(key+':'+color);
+      db.prepare('UPDATE accounts SET closet=?').run(JSON.stringify(closet));
+      assert.equal((await call('/auth/profile',{ ...player, outfit },cookie)).status,200);
       const state = await call('/sync', { ...player, outfit }, cookie);
       assert.equal(state.status, 200);
       const peer = (await call('/sync', other)).data.g.find(p => !p.self);
@@ -267,4 +272,103 @@ test('album images are private until the owner sends a photo to a specific recip
   assert.equal(thread.data.messages[0].photo_id,photo.id);
   assert.equal(thread.data.messages[0].body,'사진');
   assert.equal((await call('/study',undefined,b.cookie)).data.inbox.unread,1);
+});
+
+function wallet(db,call,user) {
+  const owner = user.data.account.id;
+  const credit = () => db.prepare('INSERT INTO bank_entries(account_id,task_id,title,amount,earned_at) VALUES(?,?,?,250,?)')
+    .run(owner,crypto.randomUUID(),'집중',Date.now());
+  const buy = data => call('/shop',{owner,requestId:crypto.randomUUID(),...data},user.cookie);
+  const bank = async before => (await call('/inbox',{owner,op:'bank',before},user.cookie)).data;
+  return {credit,buy,bank};
+}
+test('variants cost the full price once, and free profile/signup/sync paths cannot grant another color', async t => {
+  const {db,call,signup} = fixture(t);
+  const account = await signup('shop_colors');
+  const {buy,bank,credit} = wallet(db,call,account);
+  const cap = {store:'alo',outfit:{cap:'black'},expectedCents:6800,requestId:crypto.randomUUID()};
+  assert.equal((await call('/shop',cap)).status,401);
+  assert.equal((await buy(cap)).status,409);
+  credit();
+  assert.equal((await buy({...cap,owner:'other'})).status,409);
+  assert.equal((await buy({...cap,expectedCents:1})).status,409);
+  assert.equal((await buy({...cap,outfit:{cap:'camel'}})).status,400);
+  assert.equal((await buy({...cap,outfit:{cap:'black',hoodie:'pink'}})).status,400);
+  const paid = await buy(cap);
+  assert.equal(paid.data.balanceCents,18200);
+  assert.deepEqual(paid.data.owned,['cap:black']);
+  assert.equal((await buy(cap)).data.receipt,paid.data.receipt);
+  const outfit = {cap:'pink'}, profile={name:'옷장',kind:1,outfit};
+  assert.equal((await call('/auth/profile',profile,account.cookie)).status,403);
+  assert.equal((await call('/auth/signup',{username:'new_shop',password:'abcdefg123456',outfit})).status,403);
+  const room=await call('/sync',{id:crypto.randomUUID(),x:300,y:270,location:'alo',seat:-1,...profile},account.cookie);
+  assert.deepEqual(room.data.g.find(p=>p.self).outfit,cap.outfit);
+  assert.equal((await buy({store:'alo',outfit,expectedCents:0})).status,409);
+  assert.equal((await buy({...cap,outfit})).status,409);
+  const second = await buy({store:'alo',outfit,expectedCents:6800});
+  assert.equal(second.data.balanceCents,11400);
+  assert.deepEqual(second.data.owned,['cap:black','cap:pink']);
+  assert.deepEqual((await buy(cap)).data.outfit,outfit);
+  const rewear=await buy({store:'alo',outfit:cap.outfit,expectedCents:0});
+  assert.equal(rewear.data.chargedCents,0);
+  assert.equal((await bank()).history.length,3);
+  const mixed=await buy({store:'aritzia',outfit:{cap:'black',hoodie:'navy'},expectedCents:8500});
+  assert.equal(mixed.data.balanceCents,2900);
+  assert.equal((await buy({store:'aritzia',outfit:{hoodie:'ivory'},expectedCents:8500})).status,409);
+  assert.deepEqual((await call('/study',undefined,account.cookie)).data.account.outfit,mixed.data.outfit);
+  const other=await signup('shop_other');
+  const board=(await call('/study',undefined,other.cookie)).data;
+  assert.deepEqual(board.owned,[]);
+  assert.equal(board.inbox.balance,0);
+  assert.ok(board.members.every(m=>!('closet' in m)));
+});
+
+test('old accounts retain only their saved colors after taking off, and simultaneous orders cannot overdraw or double charge',async t=>{
+  const {db,call,signup}=fixture(t);
+  const user=await signup('shop_old');
+  const {buy,credit,bank}=wallet(db,call,user);
+  db.prepare('UPDATE accounts SET outfit=?').run(JSON.stringify({hoodie:'camel'}));
+  const profile=outfit=>call('/auth/profile',{name:'old',kind:0,outfit},user.cookie);
+  assert.equal((await profile({})).status,200);
+  assert.equal((await profile({hoodie:'pink'})).status,403);
+  assert.equal((await profile({hoodie:'camel'})).status,200);
+  credit();
+  const order={store:'alo',outfit:{skirt:'yellow',cap:'navy'},expectedCents:14600};
+  const results=await Promise.all([buy(order),buy(order)]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+  assert.equal((await bank()).balance,104);
+  const choices=await Promise.all(['pink','navy'].map(color=>buy({store:'aritzia',outfit:{hoodie:color},expectedCents:8500})));
+  assert.deepEqual(choices.map(r=>r.status).sort(),[200,409]);
+  assert.equal((await bank()).balance,19);
+  assert.equal((await profile({hoodie:'camel'})).status,200);
+});
+
+test('each cafe order has a receipt, cents are exact, and mixed bank pages preserve deposit notifications',async t=>{
+  const {db,call,signup}=fixture(t);
+  const user=await signup('shop_coffee');
+  const {buy,credit,bank}=wallet(db,call,user);
+  credit();
+  const catalog=(await call('/shop')).data.catalog;
+  assert.equal(Object.values(catalog).flatMap(m=>Object.keys(m)).length,23);
+  assert.equal((await buy({store:'starbucks',item:'arepa',expectedCents:1075})).status,400);
+  const coffee={store:'coupa',item:'latte',expectedCents:475,requestId:crypto.randomUUID()};
+  const [one,two]=await Promise.all([buy(coffee),buy(coffee)]);
+  assert.equal(one.data.receipt,two.data.receipt);
+  const player={id:crypto.randomUUID(),name:'a',kind:1,x:320,y:270,seat:-1,location:'coupa',activity:'coffee',cafeItem:'latte'};
+  const sync=async fields=>(await call('/sync',{...player,...fields},user.cookie)).data.g.find(p=>p.self);
+  assert.equal((await sync({})).cafeItem,'');
+  assert.equal((await sync({cafeReceipt:one.data.receipt})).cafeItem,'latte');
+  assert.equal((await sync({cafeReceipt:one.data.receipt,location:'starbucks'})).cafeItem,'');
+  assert.equal((await sync({cafeReceipt:one.data.receipt,cafeItem:'mocha'})).activity,'');
+  for(let i=0;i<21;i++) assert.equal((await buy({store:'starbucks',item:'cookie',expectedCents:455})).status,200);
+  const ledger=await bank(), last=ledger.history.at(-1);
+  assert.equal(ledger.balance,149.7);
+  assert.equal(ledger.history.length,20);
+  assert.equal(ledger.more,true);
+  const older=await bank({time:last.earned_at,id:last.id});
+  assert.equal(older.history.length,3);
+  const combined=ledger.history.concat(older.history);
+  assert.equal(new Set(combined.map(row=>row.id)).size,23);
+  assert.equal(ledger.bankLast,combined.find(e=>e.amount===250).id);
+  assert.equal((await call('/study',undefined,user.cookie)).data.inbox.bankUnread,1);
 });

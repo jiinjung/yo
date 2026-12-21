@@ -1,5 +1,6 @@
 import { scryptAsync } from '@noble/hashes/scrypt.js';
 
+import { shopRoute, variants, ownedFor } from './shop.mjs';
 import { photosRoute, photoLimit } from './photos.mjs';
 import { inboxRoute, inboxStatus, inboxSummary } from './inbox.mjs';
 
@@ -35,7 +36,7 @@ async function digest(token) { return hex(new Uint8Array(await crypto.subtle.dig
 export async function currentAccount(req, DB) {
   const token = rawSession(req);
   if (!token) return null;
-  const found = await rows(DB, 'SELECT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?', await digest(token), Date.now());
+  const found = await rows(DB, 'SELECT a.id,a.username,a.name,a.kind,a.outfit,a.closet FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?', await digest(token), Date.now());
   return found[0] || null;
 }
 function sessionCookie(value, age = SESSION_AGE) {
@@ -102,12 +103,12 @@ export async function studyBoard(DB, account) {
     query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
     ...(account ? [inboxStatus(DB, account.id)] : []),
   ]);
-  return { inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
+  return { owned: account ? ownedFor(account) : [], inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
 }
 export async function studyRoute(req, DB, bucket) {
   const path = new URL(req.url).pathname;
   const photoPath = path.startsWith('/photos/');
-  if (!photoPath && path !== '/photos' && !path.startsWith('/auth/') && path !== '/study' && path !== '/inbox') return null;
+  if (!photoPath && path !== '/photos' && !path.startsWith('/auth/') && path !== '/study' && path !== '/inbox' && path !== '/shop') return null;
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
   const reply = (body, status = 200, extra = {}) => Response.json(body, { status, headers: { ...headers, ...extra } });
   const error = (message, status = 400) => reply({ error: message }, status);
@@ -116,6 +117,7 @@ export async function studyRoute(req, DB, bucket) {
   if (origin) Object.assign(headers, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });
   if (req.method === 'GET') {
+    if (path === '/shop') return shopRoute(DB, null, null, reply, error);
     if (path === '/inbox') return inboxRoute(DB, null, null, reply, error);
     const account = await currentAccount(req, DB);
     if (photoPath) return photosRoute(DB, bucket, account, null, path.slice(8), headers, reply, error);
@@ -144,6 +146,7 @@ export async function studyRoute(req, DB, bucket) {
     if (path === '/auth/signup') {
       if (account) return error('이미 사용 중인 아이디예요.', 409);
       if (data.outfit !== undefined && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');
+      if (data.outfit && Object.keys(data.outfit).length) return error('옷은 가입한 후 매장에서 구매해 주세요.',403);
       const salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = hex(await hashPassword(password, salt));
       const accountId = crypto.randomUUID(), name = typeof data.name === 'string' ? data.name.trim().slice(0, 16) || username : username;
       const kind = Number.isInteger(data.kind) && data.kind >= 0 && data.kind <= 4 ? data.kind : 0;
@@ -165,12 +168,24 @@ export async function studyRoute(req, DB, bucket) {
   if (!account) return error('먼저 로그인해 주세요.', 401);
   if (path === '/photos') return photosRoute(DB, bucket, account, data, null, headers, reply, error);
   if (path === '/inbox') return inboxRoute(DB, account, data, reply, error);
+  if (path === '/shop') {
+    if ((data.store === 'alo' || data.store === 'aritzia') && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');
+    await DB.batch(settleTimers(DB, Date.now()));
+    return shopRoute(DB, account, data, reply, error);
+  }
   if (path === '/auth/profile') {
     if (typeof data.name !== 'string' || !data.name.trim() || !Number.isInteger(data.kind) || data.kind < 0 || data.kind > 4) return error('이름과 캐릭터를 확인해 주세요.');
     account.name = data.name.trim().slice(0, 16); account.kind = data.kind;
     if (data.outfit !== undefined && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');
-    if (data.outfit !== undefined) account.outfit = JSON.stringify(data.outfit);
-    await rows(DB, 'UPDATE accounts SET name=?,kind=?,outfit=? WHERE id=?', account.name, account.kind, account.outfit, account.id);
+    if (data.outfit !== undefined) {
+      const owned = ownedFor(account);
+      if (!variants(data.outfit).every(key => owned.includes(key))) return error('먼저 이 색상을 구매해 주세요.',403);
+      account.outfit = JSON.stringify(data.outfit);
+      await rows(DB, 'UPDATE accounts SET name=?,kind=?,closet=coalesce(closet,?),outfit=? WHERE id=?',
+        account.name, account.kind, JSON.stringify(owned), account.outfit, account.id);
+    } else {
+      await rows(DB, 'UPDATE accounts SET name=?,kind=? WHERE id=?', account.name, account.kind, account.id);
+    }
     return reply({ account: publicAccount(account) });
   }
   if (path !== '/study') return error('찾을 수 없어요.', 404);

@@ -1451,3 +1451,51 @@ body[data-place="aritzia"] #fitColors { grid-template-columns: repeat(6, minmax(
   #fitColors button::before { width: 16px; height: 16px; }
   #fitLook button { font-size: 12px; }
 }
+
+/* Price tags and checkout share the palette of each store. */
+#fitting, #cafeOrderMenu { --pay-ink: #38292c; --pay-accent: #934060; }
+body[data-place="aritzia"] #fitting { --pay-ink: #232d43; --pay-accent: #805425; }
+body[data-place="starbucks"] #cafeOrderMenu { --pay-ink: #114333; --pay-accent: #006241; }
+#fitItems small, #fitColors small, .cafe-product b {
+  font: 700 14px/1.1 system-ui,sans-serif; color: var(--pay-accent); font-variant-numeric: tabular-nums;
+}
+#fitItems button { gap: 4px; }
+#fitColors button { flex-wrap: wrap; gap: 4px; }
+#fitColors small { width: 100%; font-size: 13px; }
+#fitColors .owned small { color: #006241; }
+#fitColors .owned small::before { content: "✓ "; }
+#cafeOrderList { margin: 12px 0; }
+#cafeOrderList .cafe-product[aria-pressed=true] { outline: 2px solid var(--pay-ink); outline-offset: 1px; }
+.cafe-product b { margin-left: auto; font-size: 16px; }
+body[data-place="starbucks"] .cafe-product b { margin: 3px 0 0; }
+.checkout { margin-top: 14px; padding: 10px 0 3px; border-top: 1px dashed #aa947f; color: var(--pay-ink); }
+.wallet { display: flex; justify-content: space-between; align-items: baseline; font: 700 16px/1.5 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.wallet span + span { color: #126248; font-size: 14px; }
+.wallet .short { color: #ac2d45; }
+.shop-note { margin-top: 3px; font-size: 14px; line-height: 1.4; text-align: left; word-break: keep-all; }
+#fitting #fitApply, #cafePay {
+  width: 100%; margin: 9px 0 1px; background: var(--pay-ink); color: #fff; font-size: 17px;
+  border-radius: 9px; min-height: 45px; box-shadow: 0 3px #100d0e;
+}
+.checkout button:disabled { opacity: .65; cursor: default; }
+.price-guide { text-align: left; font-size: 13px; line-height: 1.55; color: var(--pay-ink); font-weight: 500; margin: 7px 0 0; }
+.price-guide summary { padding: 5px 0; cursor: pointer; }
+.price-guide a { display: block; padding: 4px 0; color: var(--pay-accent); overflow-wrap: anywhere; }
+#cafeOrderMenu .price-guide { margin-bottom: 10px; }
+@media (max-height: 850px) {
+  #fitPreview { max-height: 21dvh; }
+  #fitting .fit-head { margin-bottom: 8px; }
+  #fitting .fit-heading { min-height: 33px; margin-top: 3px; }
+  #fitItems canvas { width: 38px; }
+  #cafeOrderMenu .cafe-product { padding-block: 3px; min-height: 50px; }
+  #cafeOrderMenu .cafe-product canvas { width: 46px; height: 43px; }
+}
+@media (max-width: 500px) {
+  .wallet { font-size: 14px; }
+  .wallet span + span, .shop-note { font-size: 13px; }
+  #fitColors button { padding: 5px 0; }
+  #fitColors small { font-size: 12px; }
+  #fitItems button { gap: 2px; }
+  .cafe-product b { font-size: 14px; }
+  .cafe-product small { font-size: 12px; }
+}

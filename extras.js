@@ -3,11 +3,11 @@ const phoneExtras = (() => {
   const screen = $("extrasScreen"), preview = $("cameraPreview"), notice = $("bankNotice");
   const names = {camera:"카메라", album:"앨범", photo:"사진", bank:"은행"};
   const placeName = id => campusPlaces[id]?.name || "Palm Quad";
-  const money = n => "$" + Number(n).toLocaleString("en-US");
+  const money = n => "$" + Number(n).toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(n) ? 0 : 2});
   const when = n => new Date(n).toLocaleString("ko-KR",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   const active = () => !screen.hidden && !$("phoneDevice").hidden && !document.hidden;
   let view = "", epoch = 0, goHome, picker, selected, zoom = 1, frameId;
-  let albumBefore, bankBefore, bankLast, notified = 0, noticeTimer, cameraTimer;
+  let albumBefore, bankBefore, bankLast, bankAmount, notified = 0, noticeTimer, cameraTimer;
   let recent, bankRequest = 0;
   const source = photo => photo.image || studyAPI + "/photos/" + photo.id;
   const request = (path,op,fields={}) => api(path,{owner:me.account_id,op,...fields});
@@ -243,7 +243,7 @@ const phoneExtras = (() => {
   function updateBank() {
     if (!me.account_id || !phoneStatus) return;
     notify();
-    if (!board.open && active() && view === "bank" && bankLast !== phoneStatus.bankLast) loadBank();
+    if (!board.open && active() && view === "bank" && (bankLast !== phoneStatus.bankLast || bankAmount !== phoneStatus.balance)) loadBank();
   }
   async function loadBank(before) {
     const token = ++bankRequest, page = epoch;
@@ -252,7 +252,7 @@ const phoneExtras = (() => {
     $("bankAction").textContent = owner ? "할 일 열기" : "로그인 / 회원가입";
     if (!owner) {
       $("bankBalance").textContent = "$0";
-      $("bankEntries").textContent = "로그인하면 입금 내역이 여기에 보여요.";
+      $("bankEntries").textContent = "로그인하면 거래 내역이 여기에 보여요.";
       return;
     }
     if (before === undefined && bankLast !== phoneStatus?.bankLast && !board.open) dismissNotice();
@@ -263,19 +263,22 @@ const phoneExtras = (() => {
       $("bankBalance").textContent = money(data.balance);
       if (!before) {
         $("bankEntries").replaceChildren();
-        bankLast = data.history[0]?.id ?? null;
+        bankLast = data.bankLast;
+        bankAmount = data.balance;
       }
-      if (!data.history.length && !before) $("bankEntries").textContent = "아직 입금 내역이 없어요.";
+      if (!data.history.length && !before) $("bankEntries").textContent = "아직 거래 내역이 없어요.";
       for (const entry of data.history) {
         const line = document.createElement("div"), title = document.createElement("strong");
         const stamp = document.createElement("small"), amount = document.createElement("b");
         title.textContent = entry.title;
         stamp.textContent = when(entry.earned_at);
-        amount.textContent = "+" + money(entry.amount);
+        amount.textContent = (entry.amount < 0 ? "−" : "+") + money(Math.abs(entry.amount));
+        amount.classList.toggle("debit",entry.amount < 0);
         line.append(title,amount,stamp);
         $("bankEntries").append(line);
       }
-      bankBefore = data.history.at(-1)?.id;
+      const last = data.history.at(-1);
+      bankBefore = last && {time:last.earned_at,id:last.id};
       $("bankMore").hidden = !data.more;
       if (!before && bankLast && active()) {
         const through = bankLast;

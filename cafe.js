@@ -36,12 +36,14 @@ function showCafeOrder() {
   if (!joined || !currentShop()) { toast("카페로 먼저 이동해 주세요."); return; }
   placeMenu.close(); cafeMeetingMenu.close();
   keys = {}; message.blur(); log.hidden = true;
+  shopUI.start();
   renderCafeMenu();
   cafeOrderMenu.showModal();
 }
-function buyCafeItem(key) {
+function collectCafeItem(key,receipt) {
   if (!currentShop()?.menu.includes(key)) return;
   cafeOrderMenu.close();
+  me.cafeItem = key; me.cafeReceipt = receipt;
   // Keep a second customer visible when a friend is already at the counter.
   const pickupX = [320, 278, 362, 236, 404].find(x =>
     !others.some(p => sameScene(p) && dist(x, 216, p.tx ?? p.x, p.ty ?? p.y) < 38));
@@ -114,9 +116,12 @@ function renderCafeMenu() {
       drawCafeItem(key, 16, product.food ? 20 : 24, 0, false);
     } finally { c = previous; }
     caption.textContent = product.name; detail.textContent = product.detail;
-    caption.append(detail); button.append(canvas, caption);
-    button.onclick = () => buyCafeItem(key); cafeOrderList.append(button);
+    const price = document.createElement("b");
+    price.textContent = shopUI.price(key);
+    caption.append(detail); button.append(canvas, caption, price);
+    button.onclick = () => shopUI.select(key); cafeOrderList.append(button);
   }
+  shopUI.summary();
 }
 sitCafeBtn.onclick = () => showCafeMeetings();
 cafeSitBtn.onclick = () => startCafeMeeting("sit");

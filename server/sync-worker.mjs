@@ -1,3 +1,4 @@
+import { paidCafeItem } from './shop.mjs';
 import { studyRoute, currentAccount, validOutfit } from './study.mjs';
 export default {async fetch(req,{DB,BUCKET}){
  const studyResponse=await studyRoute(req,DB,BUCKET); if(studyResponse)return studyResponse;
@@ -24,7 +25,6 @@ export default {async fetch(req,{DB,BUCKET}){
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
  if(data.outfit!==undefined&&!validOutfit(data.outfit))return bad()
- const outfit=JSON.stringify(data.outfit||{})
  const away=data.away===true?1:0
  const seq=data.seq===undefined?null:data.seq;
  if(seq!==null&&(!Number.isSafeInteger(seq)||seq<0))return bad();
@@ -35,17 +35,22 @@ export default {async fetch(req,{DB,BUCKET}){
  const coffee=['','americano','latte','mocha']
  const extras=location==='starbucks'?['cookie','croissant','refresher']:['arepa','taco']
  if(typeof requestedCafeItem!=='string'||![...coffee,...extras].includes(requestedCafeItem))return bad()
- const cafeItem=isCafe?requestedCafeItem:''
+ let cafeItem=isCafe?requestedCafeItem:''
  const validSeat=location==='main'?seat>=0&&seat<=16:isCafe&&seat>=firstSeat&&seat<firstSeat+8
  const assignedSeat=!away&&validSeat?seat:null
  const seatedCafeActivities=['sit','meetingSerious','meetingCasual']
- const activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
+ let activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
   assignedSeat>=15?(['upper','lower','pullup'].includes(requestedActivity)?requestedActivity:'gym'):
   assignedSeat!==null&&assignedSeat<10&&requestedActivity==='study'?'study':
   assignedSeat===14?'play':requestedActivity==='reels'?'reels':
   assignedSeat>=10?(requestedActivity==='work'?'work':'sleep'):
   ['feedLuna','feedKuni'].includes(requestedActivity)?requestedActivity:''
  const account=await currentAccount(req,DB);
+ const outfit=account?.outfit || '{}'
+ if(isCafe && (cafeItem || activity==='coffee') && !await paidCafeItem(DB,account,location,cafeItem,data.cafeReceipt)){
+  cafeItem=''
+  if(activity==='coffee')activity=''
+ }
  const id='pub:'+token,uid='p:'+token.slice(0,10)
  let t=Date.now(),n=name.trim().slice(0,16)||'손님',q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const fresh = 'NOT EXISTS(SELECT 1 FROM presence_receipts WHERE id=? AND seq>?)';

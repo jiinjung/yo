@@ -1,3 +1,4 @@
+import { balanceSQL } from './shop.mjs';
 import releases from './releases.json' with { type: 'json' };
 
 const latest = releases[0].id;
@@ -9,17 +10,17 @@ async function rows(db, sql, ...params) {
 // The board poll carries only the signed-in player's badge counts and cursors.
 export function inboxStatus(db, id) {
   return query(db, `SELECT
-    (SELECT coalesce(sum(amount),0) FROM bank_entries WHERE account_id=?) AS balance,
+    (${balanceSQL}) AS balanceCents,
     (SELECT count(*) FROM bank_entries WHERE account_id=? AND seen=0) AS bankUnread,
     (SELECT max(id) FROM bank_entries WHERE account_id=?) AS bankLast,
     (SELECT count(*) FROM accounts) AS directorySize,
     (SELECT release_id FROM update_receipts WHERE account_id=?) AS mailRead,
     (SELECT count(*) FROM direct_messages WHERE recipient_id=? AND seen=0) AS unread,
     max(coalesce((SELECT max(id) FROM direct_messages WHERE sender_id=?),0),
-        coalesce((SELECT max(id) FROM direct_messages WHERE recipient_id=?),0)) AS lastId`, id, id, id, id, id, id, id);
+        coalesce((SELECT max(id) FROM direct_messages WHERE recipient_id=?),0)) AS lastId`, id, id, id, id, id, id, id, id);
 }
 export function inboxSummary(status) {
-  return { release: latest, ...status };
+  return { release: latest, ...status, balance: (status?.balanceCents || 0)/100 };
 }
 
 export async function inboxRoute(db, account, data, reply, error) {
@@ -29,12 +30,16 @@ export async function inboxRoute(db, account, data, reply, error) {
   // A tab with an old account must not send, read or acknowledge as the new account.
   if (data.owner !== me) return error('계정이 바뀌었어요. 메시지를 다시 열어 주세요.', 409);
   if (data.op === 'bank') {
-    const before = data.before ?? Number.MAX_SAFE_INTEGER;
-    if (!Number.isSafeInteger(before) || before <= 0) return error('거래 위치를 확인해 주세요.');
-    const history = await rows(db, `SELECT id,title,amount,earned_at FROM bank_entries
-      WHERE account_id=? AND id<? ORDER BY id DESC LIMIT 21`, me,before);
-    const summary = (await db.batch([inboxStatus(db,me)]))[0].results[0];
-    return reply({ history:history.slice(0,20), more:history.length>20, balance:summary.balance });
+    const before = data.before ?? {time:Number.MAX_SAFE_INTEGER,id:Number.MAX_SAFE_INTEGER};
+    if (!Number.isSafeInteger(before.time) || !Number.isSafeInteger(before.id)) return error('거래 위치를 확인해 주세요.');
+    // Signed IDs break ties when purchases and deposits have the same timestamp.
+    const [page, totals] = await db.batch([query(db, `SELECT * FROM (
+      SELECT id,title,amount,earned_at FROM bank_entries WHERE account_id=?
+      UNION ALL SELECT -id,title,-cost_cents/100.0,purchased_at FROM shop_orders WHERE account_id=?
+    ) WHERE (earned_at,id)<(?,?) ORDER BY earned_at DESC,id DESC LIMIT 21`, me,me,before.time,before.id),
+      inboxStatus(db,me)]);
+    const {balanceCents,bankLast} = totals.results[0];
+    return reply({history:page.results.slice(0,20), more:page.results.length>20, balance:balanceCents/100, bankLast});
   }
   if (data.op === 'bankRead') {
     if (!Number.isSafeInteger(data.through) || data.through <= 0) return error('입금 내역을 확인해 주세요.');

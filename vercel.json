@@ -16,6 +16,10 @@
       "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/photos/:id"
     },
     {
+      "source": "/shop",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/shop"
+    },
+    {
       "source": "/inbox",
       "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/inbox"
     },

@@ -166,7 +166,7 @@ function travelTo(place, openAction = true) {
   cafeOrderMenu.close(); cafeMeetingMenu.close(); $("fitting").close();
   keys = {}; route = []; goal = -1; requested = ""; selectedBed = -1;
   selectedCafeSeat = -1;
-  if (sceneOf(me) !== destination.scene) me.cafeItem = "";
+  if (sceneOf(me) !== destination.scene) { me.cafeItem = ""; me.cafeReceipt = ""; }
   leaveSeat();
   const changeZoom = isBoutique(me.location) !== isBoutique(destination.scene);
   me.location = destination.scene;

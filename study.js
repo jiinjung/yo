@@ -23,6 +23,10 @@ function setAccount(value, restoreProfile = false) {
   $('boardLogin').hidden = !!account;
   postTask.disabled = !account || studyBusy;
   taskInput.disabled = !account;
+  if (!changed && account && JSON.stringify(me.outfit) !== JSON.stringify(account.outfit)) {
+    me.outfit = account.outfit;
+    profileView();
+  }
   if (changed || restoreProfile) {
     if ($("fitting").open) $("fitting").close();
     me.outfit = account ? account.outfit || {} : guestOutfit();
@@ -43,6 +47,7 @@ function receiveStudy(data) {
   studyClockOffset = data.t - Date.now();
   setAccount(data.account);
   phoneStatus = data.inbox;
+  phoneStatus.owned = data.owned || [];
   document.dispatchEvent(new Event("palm-inbox"));
   studyTasks = data.tasks; studyMembers = data.members;
   renderStudy(); tickStudy();
@@ -101,7 +106,7 @@ $('authForm').onsubmit = async event => {
   $('authStatus').textContent = authMode === 'signup' ? '계정을 만들고 있어요…' : '로그인 중…';
   ++studyRevision;
   try {
-    const data = await api('/auth/' + authMode, { username: $('loginId').value, password, name: nick.value.trim() || me.name, kind: pick, outfit: me.outfit });
+    const data = await api('/auth/' + authMode, { username: $('loginId').value, password, name: nick.value.trim() || me.name, kind: pick });
     setAccount(data.account, true);
     $('loginPassword').value = $('passwordConfirm').value = '';
     $('authDialog').close();
@@ -121,7 +126,7 @@ $('logoutAccount').onclick = async () => {
 async function saveAccountProfile() {
   if (!account) return;
   ++studyRevision;
-  try { const data = await api('/auth/profile', { name: me.name, kind: me.kind, outfit: me.outfit }); setAccount(data.account); await refreshStudy(); }
+  try { const data = await api('/auth/profile', { name: me.name, kind: me.kind }); setAccount(data.account); await refreshStudy(); }
   catch (error) { toast('계정 프로필을 저장하지 못했어요. ' + error.message); }
 }
 async function sendTask(op, id, body) {
