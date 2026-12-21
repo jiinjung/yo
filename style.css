@@ -1499,3 +1499,80 @@ body[data-place="starbucks"] .cafe-product b { margin: 3px 0 0; }
   .cafe-product b { font-size: 14px; }
   .cafe-product small { font-size: 12px; }
 }
+
+/* Friend activity sits above the game without taking focus from chat or a task. */
+#alertBtn .quiet-slash { display: none; }
+#alertBtn.quiet .quiet-slash { display: block; }
+#alertBtn:not(.quiet) svg { fill: #ffd47b; }
+#alertSettings { width: min(382px,94vw); padding: 20px; max-height: 92dvh; overflow-y: auto; }
+.alert-head, .alert-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
+.alert-head h2 { margin: 0; font-size: 22px; }
+#closeAlerts { border: 2px solid; border-radius: 8px; width: 35px; height: 35px; font-size: 25px; }
+.alert-level {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px;
+  margin: 14px 0 4px; padding: 12px 14px 8px; text-align: left;
+  border: 2px solid #d7ad78; border-radius: 10px; background: #ffeac1;
+}
+#volumeText { color: #963345; font-variant-numeric: tabular-nums; margin-left: 5px; }
+#alertVolume { grid-column: 1/-1; accent-color: #a33240; width: 100%; cursor: pointer; height: 28px; padding: 0; margin: 0; }
+#testAlert { border: 2px solid #aa7253; padding: 5px 9px; background: #fff9eb; border-radius: 8px; font-size: 14px; }
+#testAlert:disabled { opacity: .5; cursor: default; }
+.alert-row { padding: 14px 1px; border-bottom: 1px dashed #c79970; cursor: pointer; }
+.alert-row small, #alertHelp { display: block; font-size: 13px; font-weight: 550; color: #74483d; margin-top: 3px; word-break: keep-all; }
+.alert-row input {
+  flex: none; appearance: none; border: 2px solid #482935; border-radius: 16px; cursor: pointer;
+  width: 44px; height: 26px; padding: 2px; margin: 0; background: #ccb7a0;
+}
+.alert-row input::before { content: ""; display: block; background: #fff8dc; border: 2px solid #482935; border-radius: 50%; width: 14px; height: 14px; }
+.alert-row input:checked { background: #5db88b; }
+.alert-row input:checked::before { transform: translateX(18px); }
+#alertHelp { margin: 14px auto; }
+#alertsDone { width: 100%; }
+#socialNotices {
+  position: fixed; inset: calc(3% + 77px) 0 auto; margin: 0 auto; z-index: 14;
+  width: min(330px,92vw); max-height: 55dvh; padding: 0 5px 10px; overflow: hidden;
+  background: transparent; border: 0; color: #412735; pointer-events: none;
+}
+.social-card {
+  --accent: #17624f; --tint: #d8f1d6; display: grid; grid-template-columns: 42px minmax(0,1fr);
+  column-gap: 10px; align-items: center; text-align: left; margin-top: 6px; padding: 8px 12px 9px;
+  border: 2px solid #482935; border-radius: 13px; background: #fffaeb;
+  box-shadow: 0 3px #482935, 0 6px 9px #39263628;
+}
+.social-card.dm { --accent: #97325c; --tint: #ffdfec; }
+.social-card.chat { --accent: #3c5093; --tint: #dfeaff; }
+.social-card canvas { grid-row: span 2; background: var(--tint); width: 42px; height: 42px; border-radius: 10px; padding: 3px; }
+.social-card strong, .social-card span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.social-card strong { color: var(--accent); font-size: 13px; }
+.social-card span { font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) {
+  .social-card { animation: palm-arrive .19s ease-out; }
+  @keyframes palm-arrive { from { opacity: 0; transform: translateY(-6px); } }
+}
+@media (min-width: 761px) and (max-width: 1230px) {
+  #socialNotices { top: calc(3% + 123px); }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  header { gap: 7px; }
+  #accountBtn { max-width: 103px; white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 760px) {
+  #alertBtn { position: fixed; right: calc(2% + 72px); top: calc(3% + 54px); width: 38px; height: 38px; }
+  #taskBtn { width: 65px; padding-inline: 6px; }
+  .location-controls { max-width: calc(100% - 116px); }
+  #socialNotices { top: calc(3% + 100px); }
+  body:has(.scene-friends:not([hidden])) #socialNotices { top: calc(3% + 148px); }
+  #alertSettings { padding: 15px; }
+  .alert-row { gap: 6px; }
+}
+@media (max-width: 460px) {
+  body:has(#phoneDevice[hidden]) #socialNotices { left: 2%; right: 60px; width: auto; max-width: 330px; }
+}
+@media (max-width: 360px) {
+  #placeAction, #locationLabel { padding-inline: 5px; font-size: 11px; white-space: nowrap; }
+  .alert-row small { font-size: 12px; }
+}
+@media (max-height: 490px) {
+  body #socialNotices, body:has(.scene-friends:not([hidden])) #socialNotices { top: 3%; width: min(300px,90vw); }
+  .social-card { padding-block: 4px; }
+}

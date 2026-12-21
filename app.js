@@ -1903,6 +1903,7 @@ async function sync() {
     if (document.hidden !== sentAway) syncQueued = true;
     if (campusMap.open) renderCampusMap();
     if (cafeMeetingMenu.open) renderCafeSeats();
+    document.dispatchEvent(new CustomEvent("palm-room",{detail:{players:g,messages:c,time:t,seenChat}}));
     if (c.at(-1)?.id !== seenChat || !started) {
       log.replaceChildren();
       if (!c.length) log.textContent = "아직 대화가 없어요.";

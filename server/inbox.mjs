@@ -7,7 +7,7 @@ async function rows(db, sql, ...params) {
   return (await db.batch([query(db, sql, ...params)]))[0].results;
 }
 
-// The board poll carries only the signed-in player's badge counts and cursors.
+// The private poll distinguishes incoming messages from replies without including DM contents.
 export function inboxStatus(db, id) {
   return query(db, `SELECT
     (${balanceSQL}) AS balanceCents,
@@ -16,11 +16,16 @@ export function inboxStatus(db, id) {
     (SELECT count(*) FROM accounts) AS directorySize,
     (SELECT release_id FROM update_receipts WHERE account_id=?) AS mailRead,
     (SELECT count(*) FROM direct_messages WHERE recipient_id=? AND seen=0) AS unread,
-    max(coalesce((SELECT max(id) FROM direct_messages WHERE sender_id=?),0),
-        coalesce((SELECT max(id) FROM direct_messages WHERE recipient_id=?),0)) AS lastId`, id, id, id, id, id, id, id, id);
+    (SELECT max(id) FROM direct_messages WHERE sender_id=?) AS sentId,
+    (SELECT json_object('id',m.id,'name',a.name,'kind',a.kind,'seen',m.seen)
+      FROM direct_messages m JOIN accounts a ON a.id=m.sender_id
+      WHERE m.recipient_id=? ORDER BY m.id DESC LIMIT 1) AS incoming`, id, id, id, id, id, id, id, id);
 }
 export function inboxSummary(status) {
-  return { release: latest, ...status, balance: (status?.balanceCents || 0)/100 };
+  const {sentId, incoming, ...badges} = status || {};
+  const received = incoming ? JSON.parse(incoming) : null;
+  return { release:latest, ...badges, balance:(badges.balanceCents || 0)/100,
+    received, lastId:Math.max(sentId || 0, received?.id || 0) };
 }
 
 export async function inboxRoute(db, account, data, reply, error) {

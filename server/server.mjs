@@ -24,6 +24,7 @@ const staticFiles = new Map([
   ['/campus.js', ['campus.js', 'text/javascript; charset=utf-8']],
   ['/aritzia.js', ['aritzia.js', 'text/javascript; charset=utf-8']],
   ['/wardrobe.js', ['wardrobe.js', 'text/javascript; charset=utf-8']],
+  ['/alerts.js', ['alerts.js', 'text/javascript; charset=utf-8']],
   ['/shop.js', ['shop.js', 'text/javascript; charset=utf-8']],
   ['/inbox.js', ['inbox.js', 'text/javascript; charset=utf-8']],
   ['/extras.js', ['extras.js', 'text/javascript; charset=utf-8']],

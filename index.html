@@ -217,6 +217,32 @@
     </aside>
 
     <button id="bankNotice" popover="manual" hidden aria-live="polite"></button>
+    <div id="socialNotices" popover="manual" hidden role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>
+    <dialog id="alertSettings" aria-labelledby="alertTitle">
+      <div class="alert-head">
+        <h2 id="alertTitle">알림 설정</h2>
+        <button id="closeAlerts" aria-label="설정 닫기">×</button>
+      </div>
+      <div class="alert-level">
+        <label for="alertVolume">알림 소리 <output id="volumeText" for="alertVolume"></output></label>
+        <button id="testAlert">미리 듣기</button>
+        <input type="range" id="alertVolume" min="0" max="100" step="5" value="35" />
+      </div>
+      <label class="alert-row">
+        <span>친구 입장<small>새로 접속하거나 내 장소에 왔을 때</small></span>
+        <input type="checkbox" data-alert="join" role="switch" checked />
+      </label>
+      <label class="alert-row">
+        <span>개인 메시지<small>내용은 숨기고 보낸 사람만 표시해요</small></span>
+        <input type="checkbox" data-alert="dm" role="switch" checked />
+      </label>
+      <label class="alert-row">
+        <span>공개 채팅<small>대화가 이어지면 소리는 가끔만 울려요</small></span>
+        <input type="checkbox" data-alert="chat" role="switch" checked />
+      </label>
+      <p id="alertHelp">소리를 0으로 맞추면 화면 알림만 떠요.</p>
+      <button class="panel red" id="alertsDone">확인</button>
+    </dialog>
     <dialog id="messagePhoto">
       <img id="messageImage" alt="메시지 사진" />
       <button class="panel" id="closeMessagePhoto">닫기</button>
@@ -239,7 +265,13 @@
         <i></i>
         <span id="online">접속 중</span>
       </button>
-      <button class="panel square" id="sound" aria-label="배경 음악">
+      <button class="panel square" id="alertBtn" aria-label="알림 설정" aria-haspopup="dialog" title="알림 설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 10a6 6 0 0 1 12 0c0 5 2.5 5 2.5 7H3.5C3.5 15 6 15 6 10Z M10 20q2 2 4 0M12 2v2" />
+          <path class="quiet-slash" d="M3 3l18 18" />
+        </svg>
+      </button>
+      <button class="panel square" id="sound" aria-label="배경 음악" title="배경 음악">
         <svg viewBox="0 0 24 24">
           <path d="M3 9h4l5-5v16l-5-5H3Z" />
           <path id="wave" d="m16 10 5 5m0-5-5 5" />
@@ -524,6 +556,7 @@
       </p>
       <p>
         휴대폰 카메라로 캐릭터 주변을 찍으면 앨범에 저장돼요. 로그인한 뒤 메시지에서 사진을 보내 보세요. 뽀모도로를 25분 완료하면 은행에 게임 머니 $250가 입금돼요.
+        위쪽 종 버튼에서 친구 입장, 개인 메시지, 공개 채팅 알림을 고르고 소리 크기를 조절해요. 배경 음악은 옆의 스피커로 켜고 꺼요.
         휴대폰의 이메일에서 업데이트를 확인해요. 로그인하면 메시지에서 친구의 계정을 찾아 1:1 대화를 시작할 수 있어요.
         오른쪽 휴대폰에서 힌지를 열고 가상 캐릭터의 사진을 넘겨 보세요. 하트를 보내면 이 브라우저에 저장되고 X를 누르면 다음 캐릭터가 나와요.
         왼쪽 아래에서 캐릭터와 이름을 바꿔요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
@@ -546,6 +579,7 @@
     <script defer src="wardrobe.js"></script>
     <script defer src="campus.js"></script>
     <script defer src="study.js"></script>
+    <script defer src="alerts.js"></script>
     <script defer src="shop.js"></script>
     <script defer src="phone-art.js"></script>
     <script defer src="inbox.js"></script>

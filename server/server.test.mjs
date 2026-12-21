@@ -412,7 +412,7 @@ test('silent TCP connections expire while HTTP and HTTPS remain usable', { timeo
 test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
   const databasePath = join(root, '.local/palm-quad.sqlite');
-  const assets = ['index.html', 'style.css', 'app.js', 'alo.js', 'phone.js', 'shop.js', 'extras.js', 'extras.css', 'inbox.js', 'phone-art.js', 'phone.css', 'aritzia.js', 'wardrobe.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
+  const assets = ['index.html', 'style.css', 'app.js', 'alo.js', 'phone.js', 'alerts.js', 'shop.js', 'extras.js', 'extras.css', 'inbox.js', 'phone-art.js', 'phone.css', 'aritzia.js', 'wardrobe.js', 'campus.js', 'campus-scenes.js', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
   for (const file of assets) await writeFile(join(root, file), 'fixture:' + file);
   await mkdir(join(root, '.git'));
   await writeFile(join(root, '.git/config'), 'private git config');
