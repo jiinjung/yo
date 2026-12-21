@@ -110,14 +110,6 @@ function drawDressedSprite(kind, step, sleep, hideFeet, look) {
 }
 
 let fittingLook = {}, fittingItem = "leggings";
-function drawAloCanvas(canvas, paint) {
-  const previous = c;
-  try {
-    c = canvas.getContext("2d"); c.clearRect(0,0,canvas.width,canvas.height);
-    c.imageSmoothingEnabled = false;
-    paint();
-  } finally { c = previous; }
-}
 function tryItem(item, color) {
   for (const slot of slots) {
     if (slot.includes(item)) for (const key of slot) delete fittingLook[key];
@@ -133,7 +125,7 @@ function renderFitting() {
     button.setAttribute("aria-pressed", String(fittingItem === item));
     button.classList.toggle("equipped", !!fittingLook[item]);
     button.setAttribute("aria-label", itemNames[item] + (fittingLook[item] ? " · " + palettes[fittingLook[item]].name + " 착용" : ""));
-    drawAloCanvas(button.firstChild, () => at(16,17,() => shop.product(item, palettes[fittingLook[item] || defaults[item]])));
+    paintPixelCanvas(button.firstChild, () => at(16,17,() => shop.product(item, palettes[fittingLook[item] || defaults[item]])));
   }
   const bag = fittingItem === "tote";
   $("fitColors").hidden = bag;
@@ -154,7 +146,7 @@ function renderFitting() {
   $("fitRemove").textContent = bag ? (chosen ? "가방 내려놓기" : "가방 들기") : itemNames[fittingItem] + " 벗기";
   $("fitRemove").disabled = !chosen && !bag;
   $("fitReset").disabled = !parts.length;
-  drawAloCanvas($("fitPreview"), () => {
+  paintPixelCanvas($("fitPreview"), () => {
     if (me.location === "aritzia") drawAritziaMirror();
     else drawAloMirror();
     at(fittingLook.tote ? 65 : 59,43,() => sprite(me.kind,0,false,false,true,fittingLook));

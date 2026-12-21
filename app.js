@@ -37,6 +37,14 @@ function oval(x, y, a, b, k, l = dark) {
 function shadow(x, y, a, b) {
   e(x, y, a, b, "#582b382d");
 }
+function paintPixelCanvas(canvas, paint) {
+  const previous = c;
+  try {
+    c = canvas.getContext("2d"); c.clearRect(0,0,canvas.width,canvas.height);
+    c.imageSmoothingEnabled = false;
+    paint();
+  } finally { c = previous; }
+}
 function at(x, y, f, s = 1) {
   c.save();
   c.translate(Math.round(x), Math.round(y));

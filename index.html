@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
     <title>Palm Quad · Stanford</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="phone.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -15,6 +16,78 @@
     <button type="button" class="pet" hidden id="lunaTag" aria-label="루나에게 밥 주기 또는 놀아주기">루나</button>
     <button type="button" class="pet" hidden id="kuniTag" aria-label="쿠니에게 밥 주기">쿠니</button>
     <div id="sceneFriends" class="scene-friends" hidden aria-live="polite"></div>
+
+    <aside id="palmPhone" aria-label="내 휴대폰">
+      <button id="phoneOpen" aria-controls="phoneDevice" aria-expanded="false" aria-label="휴대폰 열기" title="휴대폰 열기">
+        <canvas id="phoneMini" width="100" height="192" aria-hidden="true"></canvas>
+        <span aria-hidden="true">휴대폰</span>
+      </button>
+      <div id="phoneDevice" hidden>
+        <div class="phone-screen">
+          <div class="phone-status">
+            <time id="phoneTime"></time>
+            <span class="phone-speaker"></span>
+            <svg viewBox="0 0 40 14" aria-hidden="true"><path d="M1 11V9m4 2V7m4 4V5m4 6V3"/><rect x="20" y="2" width="16" height="10" rx="2" stroke-width="1.3"/><path d="M39 6v2M24 7h8" stroke-width="3"/></svg>
+            <button id="phoneClose" aria-label="휴대폰 접기" title="접기"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+          <div id="phoneHome">
+            <canvas id="phoneWallpaper" width="100" height="192" aria-hidden="true"></canvas>
+            <div class="phone-date"><span id="phoneDay"></span><time id="phoneClock"></time></div>
+            <div class="phone-apps">
+              <button id="slackApp" aria-label="슬랙 · 준비 중">
+                <span class="app-icon"><svg viewBox="0 0 40 40" aria-hidden="true">
+                  <g stroke-width="7"><path stroke="#30b9df" d="M5 15h9m0-9v.1"/><path stroke="#23b87e" d="M25 6v9m9 0h-.1"/><path stroke="#e5a530" d="M34 25h-9m0 9v-.1"/><path stroke="#e63168" d="M15 34v-9m-9 0h.1"/></g>
+                </svg></span>슬랙
+              </button>
+              <button id="emailApp" aria-label="이메일 · 준비 중">
+                <span class="app-icon"><svg viewBox="0 0 40 40" aria-hidden="true">
+                  <rect x="3" y="8" width="34" height="24" rx="4" fill="#fff" stroke="none"/><path d="m3 11 15 12q2 2 4 0l15-12" stroke="#438dee"/>
+                </svg></span>이메일
+              </button>
+              <button id="hingeApp"><span class="app-icon" aria-hidden="true">H</span>힌지</button>
+            </div>
+            <div id="phoneNotice" role="status" hidden></div>
+          </div>
+          <div id="hingeScreen" hidden>
+            <div class="hinge-nav">
+              <button id="hingeBack" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M16 5 9 12l7 7"/></svg></button>
+              <strong id="hingeTitle" lang="en">Hinge</strong>
+              <button id="hingeLikes" aria-label="하트 보낸 캐릭터">
+                <svg viewBox="0 0 24 24"><path d="M12 21C10 19 2 14 2 8.5A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.5C22 14 14 19 12 21Z"/></svg>
+                <span id="hingeCount">0</span>
+              </button>
+            </div>
+            <div id="hingeProfile">
+              <div id="hingePhoto">
+                <canvas id="hingeImage" width="120" height="94" role="img"></canvas>
+                <button id="photoPrev" aria-label="이전 사진"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+                <button id="photoNext" aria-label="다음 사진"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+                <span id="photoNumber"></span>
+              </div>
+              <div id="hingeThumbs" role="group" aria-label="사진 선택"></div>
+              <div id="hingeIntro" aria-live="polite" aria-atomic="true">
+                <div class="hinge-name"><b id="hingeName"></b><span id="hingeAge"></span>
+                  <span class="hinge-place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="hingePlace"></span></span>
+                </div>
+                <span id="hingePrompt"></span>
+                <strong id="hingeAnswer"></strong>
+              </div>
+              <div class="hinge-actions">
+                <button id="hingePass" aria-label="X · 다음 캐릭터" title="넘기기"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+                <button id="hingeLike" aria-label="하트 보내기" title="하트 보내기"><svg viewBox="0 0 24 24"><path d="M12 21C10 19 2 14 2 8.5A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.5C22 14 14 19 12 21Z"/></svg></button>
+                <button id="hingeRemove" hidden>하트 취소</button>
+              </div>
+            </div>
+            <div id="hingeHistory" hidden>
+              <div id="hingeList"></div>
+              <p id="hingeEmpty">아직 보낸 하트가 없어요.<br>마음에 드는 캐릭터에게 하트를 보내 보세요.</p>
+            </div>
+            <span id="hingeFeedback" role="status" hidden></span>
+          </div>
+          <button id="phoneHomeButton" aria-label="휴대폰 홈" title="홈"></button>
+        </div>
+      </div>
+    </aside>
 
     <header>
       <div class="panel brand">
@@ -306,6 +379,7 @@
         있어요. 이동하면 행동이 끝나요.
       </p>
       <p>
+        오른쪽 휴대폰에서 힌지를 열고 가상 캐릭터의 사진을 넘겨 보세요. 하트를 보내면 이 브라우저에 저장되고 X를 누르면 다음 캐릭터가 나와요.
         왼쪽 아래에서 캐릭터와 이름을 바꿔요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
         대화 중 최대 40개를 확인해요.
       </p>
@@ -326,5 +400,7 @@
     <script defer src="wardrobe.js"></script>
     <script defer src="campus.js"></script>
     <script defer src="study.js"></script>
+    <script defer src="phone-art.js"></script>
+    <script defer src="phone.js"></script>
   </body>
 </html>

@@ -34,7 +34,10 @@ function setAccount(value, restoreProfile = false) {
     }
     profileView();
   }
-  if (changed) { studySignature = ''; sync(); }
+  if (changed) {
+    document.dispatchEvent(new Event('palm-account-change'));
+    studySignature = ''; sync();
+  }
 }
 function receiveStudy(data) {
   studyClockOffset = data.t - Date.now();
