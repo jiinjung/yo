@@ -13,6 +13,7 @@ function makeCampusBackground(place) {
   seed = place === "oval" ? 918 : 1547;
   try {
     if (isBoutique(place)) boutiques[place].draw();
+    else if (place === "coho") campusCoho();
     else if (place === "starbucks") campusStarbucks();
     else {
       campusSky();
@@ -709,7 +710,8 @@ function starbucksCup(item, t, steam) {
 
 function drawCafeItem(item, x, y, t, steam = true) {
   at(x, y, () => {
-    if (item === "cookie" || item === "croissant") bakeryItem(item);
+    if (sceneOf(me) === "coho") cohoItem(item, t, steam);
+    else if (item === "cookie" || item === "croissant") bakeryItem(item);
     else if (sceneOf(me) === "starbucks") starbucksCup(item, t, steam);
     else if (item === "arepa") {
       oval(0, -4, 9, 5, "#d79736", "#845033");
@@ -775,7 +777,13 @@ function drawCafeSeatedGuest(p, x, y, t) {
     // The lifted body and forward feet distinguish sitting from standing beside a chair.
     at(0, -5 + bob, () => sprite(kind, 0, false, true, false, p.outfit));
     for (const side of [-1, 1]) oval(side * 5, 1 + (casual && side === -inward ? bob : 0), 4, 2, color);
-    if (serious) {
+    if (p.activity === "study") {
+      for (const side of [-1,1]) oval(side*9, -7+Math.round(Math.sin(t/95)*side), 3, 2, color);
+      box(-10,-12,21,12,"#90aeb6","#302735");
+      r(-9,-11,19,2,"#cfe0dd");
+      box(-12,-2,25,4,"#dbdfe1","#302735");
+      e(0,-6,2,2,white); r(1,-9,2,1,"#7bedd6");
+    } else if (serious) {
       box(-7, -12, 16, 9, "#fff3cb", "#80664d");
       r(0, -11, 1, 7, "#d0b787");
       for (const yy of [-9, -6]) {

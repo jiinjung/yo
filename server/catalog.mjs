@@ -1,6 +1,7 @@
 // US prices before tax, in integer cents. Reference links are available in each shop.
 const alo = path => 'https://www.aloyoga.com/products/' + path;
 const aritzia = path => 'https://www.aritzia.com/us/en/product/' + path;
+const coho = 'https://www.cohostanford.com/menus/';
 const coupa = 'https://nmocrmedia.s3.amazonaws.com/cms1/Coupa_Cafe/media/Locations/GreenLibrary/CoupaCafe-GreenLibrary-Menu.pdf';
 const med = 'https://rde.stanford.edu/sites/default/files/Menu-Summer2024.pptx.pdf';
 const palo = 'https://www.ubereats.com/delivery/brand-city/palo-alto-ca/starbucks';
@@ -22,6 +23,14 @@ export const catalog = {
     hoodie: product('로고 후드티',8500,'Cozy Sweatfleece Perfect Hoodie',aritzia('cozy-sweatfleece-perfect-hoodie/136020007.html')),
     tube: product('튜브탑',4000,'Original Contour Appeal Tube Top',aritzia('original-contour-tube-top/128948.html')),
   },
+  coho: {
+    sandwich: product('샌드위치',1200,'Club House Sandwich',coho),
+    cocoa: product('핫초코',325,'Hot Chocolate · M',coho),
+    risotto: product('연어리조토',1250,'Salmon Asparagus Risotto',coho),
+    coffee: product('커피',250,'Coffee · M',coho),
+    lassi: product('망고라시',600,'Mango Lassi',coho),
+    ube: product('우베도넛',350,'Ube Donut',coho),
+  },
   coupa: {
     americano: product('아메리카노',400,'Guayoyo · M',coupa),
     latte: product('라떼',475,'Latte · M',coupa),
@@ -38,5 +47,5 @@ export const catalog = {
     refresher: product('리프레셔',525,'Strawberry Açaí · Med Café Grande',med),
   },
 };
-export const shopNames = {alo:'Alo',aritzia:'Aritzia',coupa:'Coupa',starbucks:'Starbucks'};
+export const shopNames = {alo:'Alo',aritzia:'Aritzia',coho:'CoHo',coupa:'Coupa',starbucks:'Starbucks'};
 export const colorNames = {black:'검정',navy:'남색',pink:'핑크',yellow:'노랑',ivory:'아이보리',camel:'카멜',taupe:'타이다이'};

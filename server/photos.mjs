@@ -1,6 +1,6 @@
 // Game camera output is always a small 4:3 PNG. Never serve an arbitrary filename or MIME type.
 export const photoLimit = 160 * 1024;
-const places = ['main','gym','oval','starbucks','coupa','alo','aritzia'];
+const places = ['main','gym','oval','coho','starbucks','coupa','alo','aritzia'];
 const base = 'data:image/png;base64,';
 function decodeImage(url) {
   if (typeof url !== 'string' || !url.startsWith(base) || url.length > photoLimit) return;

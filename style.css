@@ -1690,3 +1690,76 @@ body:has(dialog[open],#phoneDevice:not([hidden]),#focusPill:not([hidden]),#log:n
   #exerciseQuestion { margin-top: 6px; }
   #dayEvents { max-height: 16dvh; }
 }
+
+/* Coffee House */
+#campusMapStage [data-place="coho"], body[data-place="coho"] :is(#locationLabel,#placeAction) {
+  color:#fff2ce; background:#2b4440; border-color:#392324; box-shadow:0 3px #392324,inset 0 0 0 2px #dba260;
+}
+#campusMapStage [data-place="coho"]::after {background:#2b4440}
+#campusMapStage [data-place="coho"][aria-pressed=true],
+#campusMap:has([data-place="coho"][aria-pressed=true]) #travelBtn,
+body[data-place="coho"] #cafeStudyBtn, #watchBtn, #cohoWatch {
+  color:#fff9e9; background:#aa3932; border-color:#422321; box-shadow:0 3px #391e21,inset 0 2px #eb8572;
+}
+#watchBtn {padding:7px 11px; white-space:nowrap; font-size:14px}
+body[data-place="coho"] :is(#placeMenu, #cafeOrderMenu, #cafeMeetingMenu), #watchSetup {
+  --pay-ink:#322126; --pay-accent:#2b4943; background:#fff1d4; color:#432629; border-color:#48262a;
+  box-shadow:0 6px 0 #361f1d,inset 0 0 0 3px #daa25c;
+}
+body[data-place="coho"] #cafeOrderList {grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-place="coho"] .cafe-product {
+  flex-direction:column; gap:3px; padding:6px; background:#fffbec; text-align:center; border-color:#cb9563;
+}
+body[data-place="coho"] .cafe-product small {font-size:12px; margin:1px 0}
+body[data-place="coho"] .cafe-product b {margin:0}
+body[data-place="coho"] .cafe-product[aria-pressed=true] {background:#fae2ad}
+body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
+#watchSetup {width:min(410px,94vw); max-height:92dvh; overflow:auto}
+#watchSetup h2 {margin:6px 0}
+#watchSetup p {line-height:1.6; font-size:14px; font-weight:550; word-break:keep-all}
+#watchForm {padding:0!important; height:auto; display:grid; grid-template-columns:1fr; gap:10px; text-align:left; font-size:14px}
+#watchLink {border:2px solid #a98162; background:#fffdf5; padding:10px; border-radius:8px}
+#watchForm button {height:44px}
+#watchHint {font-size:13px; color:#9e2c22}
+#watchHint:empty {display:none}
+.live-check {display:flex; gap:6px; align-items:center}
+#watchLive {width:18px; height:18px; accent-color:#a73733}
+#watchDock {
+  position:fixed; left:2%; top:calc(3% + 121px); z-index:6; width:clamp(300px,27vw,440px);
+  max-width:96vw; padding:0 7px; border-radius:13px; background:#242e2b; color:#fff3d6;
+  border:3px solid #301b20; box-shadow:inset 0 0 0 2px #c48b50,0 5px 0 #301b20,0 12px 28px #20130e4d;
+  font-size:13px;
+}
+.watch-head,.watch-info {display:flex; align-items:center; min-height:40px; gap:7px; padding:6px 4px}
+.watch-head strong,.watch-info span {margin-right:auto; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.watch-head strong::before {content:'▶'; color:#ff7460; margin-right:7px}
+#watchFrame {aspect-ratio:16 / 9; min-height:200px; width:100%; background:#111}
+#watchFrame iframe {width:100%; height:100%; min-height:200px; display:block; border:0}
+#watchDock button, #watchDock a {flex:none; color:#ffdea0; padding:5px 7px; background:#3e4844; border-radius:6px; font-size:12px}
+#watchDock #watchJoin {background:#ffcf82; color:#442123}
+@media(max-width:760px){
+  #watchBtn {font-size:12px; padding:7px; min-height:37px}
+  #watchDock {width:min(96vw,356px); top:calc(3% + 146px)}
+  body[data-place="coho"]:has(#watchDock:not([hidden])) #palmPhone:has(#phoneDevice[hidden]) {top:min(70%, calc(3% + 472px))}
+  body:has(#watchDock:not([hidden])) #palmPhone:has(#phoneDevice:not([hidden])) {z-index:7}
+  .watch-head,.watch-info {min-height:35px; padding-block:4px}
+  #campusMapStage .map-place[data-place="coho"] {top:81%; left:16%}
+}
+@media(max-width:420px) {
+  #watchBtn {font-size:11px; padding-inline:5px}
+  body[data-place="coho"] #locationLabel::before {display:none}
+  body[data-place="coho"] .location-controls {gap:4px}
+  body[data-place="coho"] .cafe-product span {font-size:15px}
+}
+@media(max-height:560px){
+  #watchDock {width:300px; top:auto; bottom:76px; left:auto; right:2%}
+}
+@media(max-height:730px) and (max-width:760px) {
+  body:has(#watchDock:not([hidden])) .scene-friends {display:none}
+  #watchDock {top:calc(3% + 100px); bottom:auto}
+  .watch-info:has(#watchJoin[hidden]):has(#watchSource[hidden]) {display:none}
+}
+@media(max-width:360px) {
+  body[data-place="coho"] #watchBtn {letter-spacing:-.3px; padding-inline:3px}
+  body[data-place="coho"] #locationLabel {font-size:10px; padding-inline:4px}
+}

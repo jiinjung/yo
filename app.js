@@ -1166,7 +1166,7 @@ restGym.onclick = () => {
 function doAction(mode) {
   act.close();
   petMenu.close();
-  if (mode === "cafeSit") { showCafeMeetings(); return; }
+  if (mode === "cafeSit" || (mode === "study" && me.location === "coho")) { showCafeMeetings(); return; }
   if (mode === "photo" || mode === "coffee") {
     startCampusAction(mode);
     return;
@@ -1424,6 +1424,7 @@ function go(x, y, forced = -1, mode = "") {
     if (target) { showPlayerCalendar(target); return; }
   }
   if (!mode && forced < 0 && isCafe(sceneOf(me))) {
+    if (me.location === "coho" && x >= 472 && x <= 558 && y >= 77 && y <= 140) { cohoWatchRoom.open(); return; }
     const seat = cafeSeatAt(x, y);
     if (seat >= 20) { showCafeMeetings(seat); return; }
   }
@@ -1663,7 +1664,7 @@ onkeydown = (ev) => {
     log.hidden = true;
     return;
   }
-  if (document.activeElement === message) return;
+  if (document.activeElement === message || ev.target.closest?.("#watchDock, #watchSetup")) return;
   if (ev.key === "Enter") {
     ev.preventDefault();
     message.focus();
@@ -1840,17 +1841,22 @@ async function sync() {
   let s = me.seat,
     sentLocation = sceneOf(me),
     sentAway = document.hidden,
+    screenCommand = sentLocation === "coho" ? cohoWatchRoom.pending() : undefined,
+    requestStart = performance.now(),
     msg = queue[0];
   try {
     let res = await fetch(ENDPOINT, {
       method: "POST",
       credentials: "include",
       keepalive: true,
-      body: JSON.stringify({ ...me, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      body: JSON.stringify({ ...me, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) throw new Error("Sync failed: " + res.status);
-    let { g, c, t } = await res.json();
+    let { g, c, t, screen } = await res.json();
+    if (sentLocation === "coho" && me.location === "coho") {
+      cohoWatchRoom.receive(screen, t, requestStart, screenCommand);
+    }
     campusSyncReady = typeof g.find((p) => p.self)?.location === "string";
     failures = 0;
     direct.hidden = true;

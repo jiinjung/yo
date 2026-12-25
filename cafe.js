@@ -1,5 +1,11 @@
-// 같은 테이블 배치를 쓰되 매장마다 다른 메뉴와 좌석 번호를 사용합니다.
+// 매장별 메뉴와 좌석 번호입니다. CoHo 앞쪽 두 테이블은 좁은 화면에서도 보이도록 중앙에 둡니다.
 const cafeProducts = {
+  sandwich: { name: "샌드위치", detail: "든든한 클럽 샌드위치", food: true },
+  cocoa: { name: "핫초코", detail: "포근한 초콜릿 한 잔", food: false },
+  risotto: { name: "연어리조토", detail: "연어와 아스파라거스", food: true },
+  coffee: { name: "커피", detail: "따뜻한 오늘의 커피", food: false },
+  lassi: { name: "망고라시", detail: "달콤한 망고와 요거트", food: false },
+  ube: { name: "우베도넛", detail: "보랏빛 우베 글레이즈", food: true },
   americano: { name: "아메리카노", detail: "깔끔하고 진한 커피", food: false },
   latte: { name: "라떼", detail: "부드러운 우유와 커피", food: false },
   mocha: { name: "모카", detail: "달콤한 초콜릿 커피", food: false },
@@ -10,12 +16,14 @@ const cafeProducts = {
   refresher: { name: "리프레셔", detail: "딸기와 얼음을 가득", food: false },
 };
 const cafeTables = [[114, 251], [526, 251], [165, 316], [475, 316]];
-function makeCafeSeats(base) {
-  return cafeTables.flatMap(([x, y], table) => [-26, 26].map((dx, side) => ({
+const cohoTables = [[114, 251], [526, 251], [247, 303], [393, 303]];
+function makeCafeSeats(base, tables = cafeTables) {
+  return tables.flatMap(([x, y], table) => [-26, 26].map((dx, side) => ({
     id: base + table * 2 + side, x: x + dx, y, table: table + 1, side: side ? "오른쪽" : "왼쪽",
   })));
 }
 const cafeShops = {
+  coho: { title: "CoHo · COFFEE HOUSE", tables: cohoTables, seats: makeCafeSeats(40, cohoTables), menu: ["sandwich", "cocoa", "risotto", "coffee", "lassi", "ube"] },
   coupa: { title: "COUPA CAFE", seats: makeCafeSeats(20), menu: ["americano", "latte", "mocha", "arepa", "taco"] },
   starbucks: { title: "STARBUCKS", seats: makeCafeSeats(30), menu: ["americano", "latte", "mocha", "cookie", "croissant", "refresher"] },
 };
@@ -55,6 +63,10 @@ function showCafeMeetings(seat = -1) {
   placeMenu.close(); cafeOrderMenu.close();
   keys = {}; message.blur(); log.hidden = true;
   const cafeSeats = currentShop().seats;
+  const coho = me.location === "coho";
+  $("cafeStudyBtn").hidden = !coho;
+  cafeMeetingTitle.textContent = coho ? "어디에 앉을까요?" : "앉아서 얘기할까?";
+  cafeMeetingMenu.querySelector("p").textContent = coho ? "공부하면서 같이 봐요. 할 일에서 25분 타이머도 시작할 수 있어요." : "같은 테이블의 빈자리에 앉아 함께 미팅해요.";
   cafeMeetingMenu.querySelector(".cafe-eyebrow").textContent = currentShop().title + " · TABLES";
   selectedCafeSeat = cafeSeats.some(s => s.id === seat) ? seat : isCafeSeat(me) ? me.seat :
     [...cafeSeats].filter(s => !cafeSeatGuest(s.id)).sort((a, b) => dist(me.x, me.y, a.x, a.y) - dist(me.x, me.y, b.x, b.y))[0]?.id ?? -1;
@@ -84,12 +96,12 @@ function renderCafeSeats() {
   }
   const chosen = cafeSeats.find(s => s.id === selectedCafeSeat), guest = cafeSeatGuest(selectedCafeSeat);
   const available = !!chosen && !guest;
-  for (const button of [cafeSitBtn, seriousMeetingBtn, casualMeetingBtn]) button.disabled = !available;
+  for (const button of [$("cafeStudyBtn"), cafeSitBtn, seriousMeetingBtn, casualMeetingBtn]) button.disabled = !available;
   cafeStandBtn.hidden = !isCafeSeat(me);
   cafeSeatStatus.textContent = guest ? "이 자리는 " + guest.name + "님이 사용 중이에요. 다른 빈자리를 골라 주세요." : chosen ? chosen.table + "번 테이블 · " + chosen.side + "에서 뭐 할까요?" : "지금은 빈자리가 없어요. 자리가 나면 선택해 주세요.";
 }
 function startCafeMeeting(mode) {
-  if (!currentShop() || !["sit", "meetingSerious", "meetingCasual"].includes(mode)) return;
+  if (!currentShop() || (mode === "study" ? me.location !== "coho" : !["sit", "meetingSerious", "meetingCasual"].includes(mode))) return;
   const seat = currentShop().seats.find(s => s.id === selectedCafeSeat);
   if (!seat || cafeSeatGuest(seat.id)) { cafeSeatJSON = ""; renderCafeSeats(); return; }
   cafeMeetingMenu.close();
@@ -102,7 +114,7 @@ function startCafeMeeting(mode) {
 function renderCafeMenu() {
   const shop = currentShop();
   cafeOrderMenu.querySelector(".cafe-eyebrow").textContent = shop.title;
-  cafeOrderTitle.textContent = sceneOf(me) === "starbucks" ? "음료와 베이커리" : "뭐 먹을까?";
+  cafeOrderTitle.textContent = me.location === "coho" ? "음료와 식사" : sceneOf(me) === "starbucks" ? "음료와 베이커리" : "뭐 먹을까?";
   cafeOrderList.replaceChildren();
   for (const key of shop.menu) {
     const product = cafeProducts[key];
@@ -124,6 +136,7 @@ function renderCafeMenu() {
   shopUI.summary();
 }
 sitCafeBtn.onclick = () => showCafeMeetings();
+$("cafeStudyBtn").onclick = () => startCafeMeeting("study");
 cafeSitBtn.onclick = () => startCafeMeeting("sit");
 seriousMeetingBtn.onclick = () => startCafeMeeting("meetingSerious");
 casualMeetingBtn.onclick = () => startCafeMeeting("meetingCasual");

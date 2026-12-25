@@ -44,6 +44,7 @@ const shopUI = (() => {
     box.append({
       alo:"미국 공식가 기준 · 토트백은 새 상품 재판매 등록가예요.",
       aritzia:"미국 공식가 기준 · 게임 속 디자인과 유사한 상품을 골랐어요.",
+      coho:"Stanford CoHo 공식 메뉴 기준 · 커피와 핫초코는 M 사이즈예요.",
       coupa:"Green Library 공개 메뉴 기준 · 음료는 M 사이즈예요.",
       starbucks:"교내 Med Café(2024)와 팔로알토 배달가를 참고했어요. 북스토어점과 다를 수 있어요."
     }[me.location] + " 세금은 포함하지 않아요.");
