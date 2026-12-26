@@ -1166,7 +1166,7 @@ restGym.onclick = () => {
 function doAction(mode) {
   act.close();
   petMenu.close();
-  if (mode === "cafeSit" || (mode === "study" && me.location === "coho")) { showCafeMeetings(); return; }
+  if (mode === "cafeSit" || (mode === "study" && currentShop()?.study)) { showCafeMeetings(-1, mode === "study"); return; }
   if (mode === "photo" || mode === "coffee") {
     startCampusAction(mode);
     return;
@@ -1417,6 +1417,9 @@ edit.oncancel = (e) => {
 function go(x, y, forced = -1, mode = "") {
   if (!joined) return;
   if (!mode && forced < 0) {
+    if (me.location === "starbucks" && Math.abs(x-baristaX) <= 30 && y >= 91 && y <= 147) {
+      talkAtStarbucks(); return;
+    }
     const target = [me,...others].filter(p =>
       sameScene(p) && Math.abs(x - p.x) <= ([3,5,6].includes(appearanceOf(p)) ? 24 : 18) &&
       y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8
@@ -1424,7 +1427,7 @@ function go(x, y, forced = -1, mode = "") {
     if (target) { showPlayerCalendar(target); return; }
   }
   if (!mode && forced < 0 && isCafe(sceneOf(me))) {
-    if (me.location === "coho" && x >= 472 && x <= 558 && y >= 77 && y <= 140) { cohoWatchRoom.open(); return; }
+    if (me.location === "coho" && x >= 305 && x <= 359 && y >= 56 && y <= 92) { cohoWatchRoom.open(); return; }
     const seat = cafeSeatAt(x, y);
     if (seat >= 20) { showCafeMeetings(seat); return; }
   }
@@ -1580,6 +1583,9 @@ function drawWorldText(background, labels, now) {
       + (focus ? " · 🍅 " + clockText(timeLeft(focus)) : "");
     bubbles.push({ x, y, chat, text });
   }
+  if (me.location === "starbucks" && starbucksPickup?.called != null) {
+    bubbles.push({x:baristaX, y:95, chat:true, text:starbucksPickup.text});
+  }
   const key = JSON.stringify([sceneOf(me), ox, oy, bubbles]);
   if (lastTextFrame === key) return;
   lastTextFrame = key;
@@ -1593,7 +1599,7 @@ function drawWorldText(background, labels, now) {
     ctx.fillText(text, Math.round((ox + x) * scale), Math.round((oy + y) * sy));
   }
   // People often line up on the same small fitting-room rug. Keep name tags off their hats.
-  const occupied = isBoutique(me.location) ? labels.map(([x,y,p]) => {
+  const occupied = (isBoutique(me.location) || currentShop()?.zones) ? labels.map(([x,y,p]) => {
     const center = Math.round((ox+x)*scale), feet = Math.round((oy+y+characterLabelHeight(p))*sy);
     return { left: center - 14*scale, right: center + 14*scale,
       top: feet - (p.outfit?.cap ? 34 : 30)*sy, bottom: feet + 2*sy };
@@ -1727,8 +1733,11 @@ function frame(t) {
   updatePlaceLabel();
   if (gymMenu.open) gymPreview(t);
   // Frame the full shop sign on portrait screens while the player is near the window.
-  const cameraX = me.location === "aritzia" && world.width < 360
+  let cameraX = me.location === "aritzia" && world.width < 360
     ? Math.max(me.x-48, Math.min(264, me.x+48)) : me.x;
+  if (me.location === "starbucks" && world.width < 280 && isCafeSeat(me)) {
+    cameraX = starbucksZones.find(z=>z.ids.includes(me.seat)).cx;
+  }
   ox = Math.round(
     world.width / 2 -
       (world.width >= 640 ? 320 : Math.max(world.width / 2, Math.min(640 - world.width / 2, cameraX))),
@@ -1738,6 +1747,8 @@ function frame(t) {
   c.translate(ox, oy);
   const background = sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me));
   c.drawImage(background, -180, -120);
+  if (me.location === "coho") animateCoho(t);
+  else if (me.location === "starbucks") animateStarbucks(t);
   if ((goal >= 15 && goal <= 16) || (isCafe(sceneOf(me)) && goal >= 20)) {
     for (let i = 0; i < route.length; i += 3) {
       let [x, y] = route[i];
@@ -1803,7 +1814,10 @@ function frame(t) {
       else if (p.activity === "reels" || p.activity === "work")
         gadget(p.activity, x + (p.activity === "reels" ? 7 : 0), y + (bed ? 5 : 0), t);
       else if (p.activity === "photo") drawCampusGadget(p.activity, x, y, t);
-      else if (isCafe(sceneOf(p)) && (p.cafeItem || p.activity === "coffee")) drawCampusGadget("coffee", x, y, t, p.cafeItem || "americano");
+      else if (isCafe(sceneOf(p)) && (p.cafeItem || p.activity === "coffee")) {
+        if (p !== me || !starbucksPickup || (starbucksPickup.called != null && t-starbucksPickup.called>=1250))
+          drawCampusGadget("coffee", x, y, t, p.cafeItem || "americano");
+      }
       else if (!bed && p.seat >= 0) book(x, y - 5);
       labels.push([x, y - characterLabelHeight(p), p]);
     }

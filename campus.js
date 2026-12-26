@@ -6,8 +6,8 @@ const campusPlaces = {
   gym: { name: "Gym", scene: "main", x: 560, y: 220, description: "ACSR 운동관이에요. 상체 조지기, 하체 조지기, 턱걸이 조지기 중에서 골라 함께 운동해요." },
   oval: { name: "Oval", scene: "oval", x: 320, y: 272, description: "나무로 둘러싸인 잔디 광장이에요. 친구들과 기념사진을 찍고 사진을 저장해 보세요." },
   coupa: { name: "Coupa", scene: "coupa", x: 320, y: 272, description: "음료와 간식을 주문하고 테이블에 앉아 미팅해요. 진지하게 얘기해도, 편하게 수다 떨어도 좋아요." },
-  coho: { name: "CoHo", scene: "coho", x: 320, y: 251, description: "Coffee House에서 유튜브를 함께 봐요. 커피와 식사를 주문하고, 테이블에 노트북을 펴고 공부할 수 있어요." },
-  starbucks: { name: "Starbucks", scene: "starbucks", x: 320, y: 274, description: "스탠포드 북스토어 옆 카페예요. 시원한 리프레셔와 크로아상을 주문하고 친구와 미팅해요." },
+  coho: { name: "CoHo", scene: "coho", x: 312, y: 231, description: "창가 소파에서 쉬거나 긴 바에 노트북을 펴 보세요. 4인 테이블에서 친구들과 모여 유튜브도 함께 봐요." },
+  starbucks: { name: "Starbucks", scene: "starbucks", x: 320, y: 274, description: "스탠포드 북스토어 옆 카페예요. 바리스타에게 주문하고 4인 테이블에서 친구들과 공부해요." },
 };
 let selectedPlace = "main", campusSyncReady = false, campusMapJSON = "", currentPlaceLabel = "", sceneFriendsJSON = "";
 function sceneOf(p) { return p.location === "oval" || isBoutique(p.location) || isCafe(p.location) ? p.location : "main"; }
@@ -22,18 +22,28 @@ function campusBlocked(x, y) {
   if (x < 18 || x > 622 || y < 128 || y > 333) return true;
   if (isBoutique(me.location)) return boutiques[me.location].blocked(x, y);
   if (!currentShop()) return false;
-  return (currentShop().tables || cafeTables).some(([tx, ty]) => Math.abs(x - tx) <= 19 && y >= ty - 18 && y <= ty + 5) ||
+  if (me.location === "coho") {
+    return y < 168 || (x < 360 && y < 180) || (x >= 386 && x <= 590 && y < 170) ||
+      (x >= 28 && x <= 341 && y >= 264 && y <= 288) ||
+      (x >= 448 && x <= 528 && y >= 228 && y <= 303) ||
+      (x >= 454 && x <= 522 && y >= 193 && y <= 202);
+  }
+  const atTable = me.location === "starbucks"
+    ? starbucksZones.some(({obstacle:[l,t,r,b]}) => x>=l && x<=r && y>=t && y<=b)
+    : cafeTables.some(([tx,ty]) => Math.abs(x-tx)<=19 && y>=ty-18 && y<=ty+5);
+  return atTable ||
     [[180, 128, 460, 183], [83, 128, 169, 180], [472, 128, 558, 180]]
     .some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom);
 }
 function campusHit(x, y) {
+  if (me.location === "coho") return x >= 15 && x <= 353 && y >= 47 && y <= 174;
   return sceneOf(me) === "oval" ? dist(x, y, 320, 244) < 44 :
     !!currentShop() && ((x >= 180 && x <= 460 && y >= 65 && y <= 183) ||
       (x >= 240 && x <= 400 && y > 183 && y <= 236));
 }
 function actionAtPlace(mode) {
   if (["todo", "reels", "nag", "shout"].includes(mode)) return true;
-  if (mode === "study" && me.location === "coho") return true;
+  if (mode === "study" && currentShop()?.study) return true;
   if (mode === "outfit") return isBoutique(me.location);
   if (mode === "photo") return sceneOf(me) === "oval";
   if (mode === "coffee" || mode === "cafeSit") return !!currentShop();
@@ -48,7 +58,7 @@ function updatePlaceLabel() {
   locationLabel.textContent = campusPlaces[place].name;
   $("watchBtn").hidden = place !== "coho";
   placeAction.hidden = place === "main";
-  placeAction.textContent = { gym: "운동하기", oval: "사진 찍기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 앉기", alo: "옷 입어보기", aritzia: "옷 입어보기" }[place] || "";
+  placeAction.textContent = { gym: "운동하기", oval: "사진 찍기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[place] || "";
   if (campusMap.open) renderCampusMap();
 }
 function updateSceneFriends() {
@@ -101,7 +111,10 @@ function activityLabel(p) {
   if (p.activity === "coffee") return (cafeProducts[p.cafeItem]?.name || "커피") + (cafeProducts[p.cafeItem]?.food ? " 먹는 중" : " 마시는 중");
   if (p.activity === "meetingSerious") return "ㅈㄴ 진지한 미팅 중";
   if (p.activity === "meetingCasual") return "안진지한 미팅 중";
-  if (isCafeSeat(p) && p.activity === "sit") return "테이블에 앉아 쉬는 중";
+  if (isCafeSeat(p) && p.activity === "sit") {
+    const where = cafeShops[p.location].seats.find(s => s.id === p.seat).area?.split(" · ")[0] || "테이블";
+    return where + "에 앉아 쉬는 중";
+  }
   return { photo: "사진 찍는 중", coffee: "커피 마시는 중", pullup: "턱걸이 조지는 중", upper: "상체 운동 중", lower: "스쿼트 중", study: "공부 중", feedLuna: "루나 밥 주는 중", feedKuni: "쿠니 밥 주는 중", play: "루나와 노는 중", sleep: "쉬는 중", work: "일하는 중", reels: "릴스 보는 중" }[p.activity] || "산책 중";
 }
 function renderCampusMap() {
@@ -131,7 +144,7 @@ function renderCampusMap() {
   const destination = campusPlaces[selectedPlace], present = players.filter(p => locationOf(p) === selectedPlace);
   mapPlaceTitle.textContent = destination.name;
   mapPlaceInfo.textContent = destination.description;
-  travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { gym: "운동 고르기", oval: "사진 찍으러 가기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 앉기", alo: "옷 입어보기", aritzia: "옷 입어보기" }[selectedPlace] : destination.name + "로 이동";
+  travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { gym: "운동 고르기", oval: "사진 찍으러 가기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[selectedPlace] : destination.name + "로 이동";
   mapFriends.replaceChildren();
   if (!present.length) {
     const empty = document.createElement("p"); empty.textContent = "아직 아무도 없어요. 먼저 가 볼까요?"; mapFriends.append(empty);
@@ -150,7 +163,7 @@ function renderCampusMap() {
 function arrivalPoint(place) {
   const destination = campusPlaces[place];
   if (destination.scene === "main") return destination;
-  if (isBoutique(place)) {
+  if (isBoutique(place) || place === "coho" || place === "starbucks") {
     for (const [dx,dy] of [[0,0],[44,-5],[-44,-5],[20,-37],[-20,-37]]) {
       const x = destination.x + dx, y = destination.y + dy;
       if (!others.some(p => sameScene(p) && dist(p.tx ?? p.x, p.ty ?? p.y, x, y) < 34)) return { x, y };
@@ -172,6 +185,7 @@ function travelTo(place, openAction = true) {
   keys = {}; route = []; goal = -1; requested = ""; selectedBed = -1;
   selectedCafeSeat = -1;
   if (me.location === "coho" && destination.scene !== "coho") cohoWatchRoom.leave();
+  if (me.location === "starbucks") resetStarbucksOrder();
   if (sceneOf(me) !== destination.scene) { me.cafeItem = ""; me.cafeReceipt = ""; }
   leaveSeat();
   const changeZoom = isBoutique(me.location) !== isBoutique(destination.scene);
@@ -183,7 +197,7 @@ function travelTo(place, openAction = true) {
   updatePlaceLabel();
   toast(isBoutique(place) ? "마네킹이나 ‘옷 입어보기’를 눌러 보세요." : destination.name + "에 도착했어요.");
   sync();
-  if (openAction && place !== "coho" && place !== "main" && !isBoutique(place)) showPlaceMenu();
+  if (openAction && place !== "coho" && place !== "starbucks" && place !== "main" && !isBoutique(place)) showPlaceMenu();
 }
 function showPlaceMenu() {
   const place = locationOf(me);
@@ -196,9 +210,14 @@ function showPlaceMenu() {
   placeDescription.textContent = shop
     ? shop.menu.map(key => cafeProducts[key].name).join(" · ") + "\n빈자리에 앉아 친구와 미팅할 수 있어요."
     : "잔디 광장에서 캐릭터와 친구들의 기념사진을 찍어요. 찍은 사진은 PNG로 저장할 수 있어요.";
+  $("talkToBarista").hidden = place !== "starbucks";
   $("cohoWatch").hidden = place !== "coho";
-  sitCafeBtn.textContent = place === "coho" ? "공부 · 미팅 자리 고르기" : "앉아서 미팅하기";
+  sitCafeBtn.textContent = place === "coho" ? "테이블 · 노트북 바 · 소파" : "앉아서 미팅하기";
   coffeeBtn.textContent = place === "coho" ? "음료와 식사 주문하기" : "커피 사기 · 메뉴 고르기";
+  if (place === "starbucks") {
+    sitCafeBtn.textContent = "공부 · 미팅 자리 고르기";
+    placeDescription.textContent = "음료와 베이커리를 주문하거나 2인석과 4인석에서 함께 공부해요.";
+  }
   if (place === "coho") {
     placeTitle.textContent = "CoHo · Coffee House";
     placeDescription.textContent = campusPlaces.coho.description;
@@ -215,7 +234,7 @@ function startCampusAction(mode) {
 function onCampusArrival(mode) {
   if (mode === "coffee" && pendingCafeItem) {
     me.cafeItem = pendingCafeItem; pendingCafeItem = "";
-    toast(cafeProducts[me.cafeItem].name + " 주문 완료! 테이블에 앉아 쉬어 가요.");
+    if (me.location !== "starbucks") toast(cafeProducts[me.cafeItem].name + " 주문 완료! 테이블에 앉아 쉬어 가요.");
   }
   if (isCafeSeat(me)) toast(activityLabel(me) + " · 움직이면 일어나요.");
   if (mode !== "photo") return;

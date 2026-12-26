@@ -590,17 +590,20 @@ function campusStarbucks() {
     box(x, 132, 8, 12, x % 2 ? brass : green, ink);
     r(x + 1, 134, 6, 2, "#e6dfc2"); r(x + 3, 138, 2, 3, cream);
   }
-  box(292, 116, 48, 29, "#98b7ad", ink);
-  r(294, 118, 44, 3, cream);
-  box(296, 124, 40, 18, "#28493f", "#638778");
-  for (const x of [302, 321]) {
-    r(x + 2, 125, 3, 8, brass); mug(x + 3, 141);
-    r(x + 5, 129, 7, 2, "#292424");
-  }
-  for (const x of [298,308,318,328]) mug(x,114);
-  box(345, 125, 13, 20, "#567a68", ink);
-  box(346, 113, 11, 13, "#ad683b", ink);
-  r(348, 114, 2, 9, brass);
+  // Leave space between the machine and the pastry case for the barista.
+  at(-19,0,()=>{
+    box(292, 116, 48, 29, "#98b7ad", ink);
+    r(294, 118, 44, 3, cream);
+    box(296, 124, 40, 18, "#28493f", "#638778");
+    for (const x of [302, 321]) {
+      r(x + 2, 125, 3, 8, brass); mug(x + 3, 141);
+      r(x + 5, 129, 7, 2, "#292424");
+    }
+    for (const x of [298,308,318,328]) mug(x,114);
+    box(345, 125, 13, 20, "#567a68", ink);
+    box(346, 113, 11, 13, "#ad683b", ink);
+    r(348, 114, 2, 9, brass);
+  });
   // Bakery case, glass highlights and pendant lamps.
   box(373, 119, 65, 26, "#8fbbad", ink);
   r(375, 121, 61, 21, "#645243");
@@ -609,7 +612,7 @@ function campusStarbucks() {
   r(375, 139, 61, 2, cream);
   pixelShape([[380,121],[392,121],[382,142],[375,142]], "#fffde744");
   r(375, 122, 61, 2, "#fffde788");
-  for (const x of [198, 285, 365, 442]) {
+  for (const x of [198, 256, 388, 442]) {
     r(x, 95, 1, 16, ink);
     e(x, 113, 10, 9, "#ffda772b");
     e(x, 111, 5, 4, "#ffe8a4");
@@ -641,7 +644,14 @@ function campusStarbucks() {
       r(x,-10,1,3,cream); r(x-1,-7,1,2,cream);
     }
   });
-  for (const [x, y] of cafeTables) walnutTable(x, y);
+  for (const [i, table] of starbucksZones.entries()) {
+    if (table.large) starbucksStudyTable(table);
+    else walnutTable(table.cx,table.places[0][1]);
+    const y = table.large ? 294 : 248;
+    box(table.cx-6,y-8,13,10,"#133f35","#d6a15d");
+    sign(table.cx,y,String(i+1),cream,7,800);
+
+  }
 }
 
 // The same miniature goes on the menu, into the player's hand and onto the table.
@@ -770,13 +780,19 @@ function drawCafeItem(item, x, y, t, steam = true) {
 
 function drawCafeSeatedGuest(p, x, y, t) {
   const serious = p.activity === "meetingSerious", casual = p.activity === "meetingCasual";
-  const inward = p.seat % 2 === 0 ? 1 : -1;
+  const shop = cafeShops[p.location];
+  const chair = shop.zones && shop.seats.find(s=>s.id===p.seat);
+  const inward = chair?.zone === "sofa" ? (chair.x > 488 ? -1 : 1) : p.seat % 2 === 0 ? 1 : -1;
   const kind = appearanceOf(p), color = characterColors[kind];
   const bob = casual ? Math.round(Math.sin(t / 175)) : serious && Math.sin(t / 700) > 0.7 ? 1 : 0;
   at(x, y, () => {
     // The lifted body and forward feet distinguish sitting from standing beside a chair.
-    at(0, -5 + bob, () => sprite(kind, 0, false, true, false, p.outfit));
-    for (const side of [-1, 1]) oval(side * 5, 1 + (casual && side === -inward ? bob : 0), 4, 2, color);
+    const bodyY = chair && p.activity === "sit" ? -1 : -5;
+    at(0, bodyY + bob, () => sprite(kind, 0, false, true, false, p.outfit));
+    for (const side of [-1, 1]) {
+      const footY = chair ? bodyY - 1 + bob : 1 + (casual && side === -inward ? bob : 0);
+      oval(side * 5, footY, 4, 2, color);
+    }
     if (p.activity === "study") {
       for (const side of [-1,1]) oval(side*9, -7+Math.round(Math.sin(t/95)*side), 3, 2, color);
       box(-10,-12,21,12,"#90aeb6","#302735");
@@ -839,4 +855,260 @@ function drawCampusGadget(activity, x, y, t, cafeItem = "americano") {
       oval(8, -11 - sip, 2, 3, "#ffdbb5");
     }
   });
+}
+
+// A single walnut slab shared by two pairs of chairs. Use the same coordinates
+// for the painted seats, tap targets and walking destinations.
+function starbucksStudyTable({cx, places}) {
+  const ink="#25191b", trim="#e4aa5c";
+  cafeGlow(cx,264,105,80,"#ffb75b29");
+  e(cx,308,67,9,"#220e1245");
+  for (const [x,y] of places) at(x,y,()=>{
+    e(0,7,19,5,"#230e134d");
+    for(const dx of [-12,8]) box(dx,-1,5,13,"#694029",ink);
+    box(-15,-24,31,28,"#643725",ink);
+    r(-13,-23,27,2,"#bb7241");
+    box(-13,-20,27,15,"#215340",ink);
+    r(-12,-19,25,2,"#41775c");
+    for(const dx of [-6,5]) {
+      r(dx,-13,2,2,"#0e382d");
+      r(dx,-11,2,1,"#4c8663");
+    }
+    box(-15,-6,31,11,"#226044",ink);
+    r(-13,-5,27,2,"#6f9b70");r(-13,2,27,2,"#194735");
+  });
+  at(cx,0,()=>{
+    for(const dx of [-32,26]) {
+      box(dx,285,7,25,"#522a1b",ink);r(dx+1,299,2,9,"#965431");
+      r(dx+1,305,5,2,trim);
+    }
+    box(-38,222,77,78,"#53271d",ink);
+    box(-38,222,77,72,"#64321e",ink);
+    for(let i=0;i<7;i++) {
+      const y=223+i*10;
+      r(-37,y,75,9,i%2?"#9b5732":"#a96137");r(-36,y,73,1,"#c78047");
+      for(let j=0;j<6;j++) r(-35+R(53),y+2+R(6),5+R(14),1,j%2?"#602f235c":"#ffc57043");
+    }
+    r(-37,223,75,2,"#e6a764");r(-37,291,75,2,trim);r(-37,295,75,1,"#86452a");
+    for(const dx of [-32,18]) for(const y of [230,278]) {
+      box(dx,y,15,11,"#a86739","#804125");
+      r(dx+2,y+2,11,7,"#ecbf76"); r(dx+3,y+3,9,5,"#7b422b");
+      r(dx+4,y+4,7,3,"#a15932");
+    }
+    // A pleated brass lamp, a notebook and the brass power strip along the spine.
+    e(0,246,10,4,"#683923");
+    box(-7,242,15,5,"#c58640",ink);r(-6,243,13,1,trim);
+    box(-2,229,5,15,"#a6622e",ink);r(-1,231,1,11,"#ffe48c");
+    pixelShape([[-7,218],[8,218],[13,233],[-12,233]],ink);
+    pixelShape([[-6,219],[7,219],[11,231],[-10,231]],"#f2b75c");
+    for(const dx of [-5,0,5]) r(dx,220,2,11,"#ffe49a");
+    r(-9,232,19,2,"#fff4c3");
+    cafeGlow(0,234,40,39,"#ffb03a59");
+    box(-9,253,19,5,"#4d3026",ink);
+    for(const dx of [-6,3]) r(dx,254,4,2,"#dbb077");
+    box(-11,266,22,14,"#164939",ink);r(-9,276,18,2,"#fcdfac");
+    box(-8,263,17,11,"#fff0ca","#693b26");
+    for(let j=0;j<3;j++) r(-5,265+3*j,10,1,"#c4a88c");
+    r(1,263,2,10,"#48333a");r(1,263,2,2,"#efcf73");
+  });
+}
+
+// A separate close-up keeps the eyes crisp without enlarging the shop sprite.
+function drawBaristaPortrait() {
+  const ink="#201926", hair="#191822", mid="#302d40", light="#4b455c";
+  const skin="#ffdcbb", warm="#ed9f7c", blush="#ffb192", shadow="#be705e";
+  const shape=pixelShape;
+  // Shirt, apron straps and the open collar.
+  shape([[1,64],[6,58],[24,51],[41,51],[57,58],[63,64]],ink);
+  shape([[3,64],[7,59],[24,52],[41,52],[56,59],[61,64]],"#fff9e6");
+  shape([[23,43],[41,43],[41,54],[32,64],[23,54]],ink);
+  shape([[24,45],[40,45],[40,54],[32,63],[24,54]],warm);
+  shape([[24,49],[40,49],[40,54],[32,59],[24,54]],shadow);
+  for(const d of [1,-1]) at(32,0,()=>{
+    c.scale(d,1);
+    shape([[0,64],[9,51],[17,55],[12,64]],"#aaa9b1");
+    shape([[1,64],[9,52],[16,55],[11,62],[8,60]],"#fff9e6");
+    shape([[15,55],[19,57],[17,64],[12,64]],"#006241");
+  });
+  // Hair silhouette, ears, angular jaw and a small silver stud.
+  oval(32,24,24,21,hair,ink);
+  for(const d of [-1,1]) {
+    oval(32+20*d,36,4,6,warm,ink);
+    r(31+21*d,34,2,4,shadow);
+  }
+  box(51,40,4,4,"#d1dae1",ink);r(52,41,1,1,"#fff");
+  shape([[11,20],[53,20],[51,39],[48,45],[37,54],[34,55],[30,55],[27,54],[16,45],[13,39]],ink);
+  shape([[12,20],[52,20],[50,39],[47,44],[36,53],[33,54],[30,54],[28,53],[17,44],[14,39]],warm);
+  shape([[15,26],[36,12],[49,24],[49,37],[46,43],[36,51],[33,52],[30,52],[27,51],[18,43],[15,38]],skin);
+  // Mirrored, swept brows and almond-shaped eyes. Both catchlights face the window.
+  for(const d of [1,-1]) at(32,0,()=>{
+    c.scale(d,1);
+    shape([[3,26],[12,23],[17,25],[11,25],[4,28]],"#372331");
+    shape([[4,30],[9,27],[15,28],[10,28]],"#d88769");
+    shape([[3,34],[7,30],[15,30],[14,35],[11,38],[5,37]],"#fffcf1");
+    oval(9,33,4,4,"#844532",ink);
+    e(9,32,3,3,"#261c2b");
+    r(8,36,3,1,"#dc9050");r(11,35,1,1,"#ffc571");
+    shape([[3,34],[5,30],[9,29],[15,29],[18,28],[15,32],[14,34],[13,31],[7,31]],ink);
+    r(d===1?7:10,31,2,2,"#fff");r(d===1?11:7,34,1,1,"#ffe0a4");
+    r(7,37,5,1,"#9c6052");r(12,36,2,1,"#7a4741");
+    r(10,39,5,2,blush);r(8,39,2,1,"#ffc3a1");
+  });
+  r(31,39,1,2,warm);r(32,41,2,1,shadow);r(32,39,1,1,"#fff7da");
+  r(27,45,10,1,"#763838");r(26,44,2,1,"#763838");r(36,44,2,1,"#763838");
+  r(37,43,1,1,shadow);r(30,47,5,1,"#f19b80");
+  // Layered curtain fringe parted above his right eye.
+  shape([[10,36],[6,23],[9,16],[5,18],[12,10],[22,4],[30,4],[36,6],[43,2],
+    [42,5],[52,9],[57,19],[55,18],[57,26],[52,36],[50,29],[48,26],[49,30],
+    [44,25],[41,20],[42,24],[37,19],[36,14],[34,21],[28,26],[30,21],
+    [24,24],[18,25],[15,30],[16,25],[13,29],[13,36]],hair);
+  shape([[9,24],[12,14],[20,8],[29,6],[34,8],[23,10],[16,17],[16,14]],mid);
+  shape([[13,25],[19,16],[26,12],[34,10],[27,15],[24,20],[26,15],[20,21]],mid);
+  shape([[29,22],[32,15],[36,12],[34,18]],mid);
+  shape([[37,9],[42,6],[50,10],[54,18],[49,14],[51,19],[45,13]],mid);
+  shape([[38,12],[45,15],[49,24],[44,19],[45,21]],mid);
+  r(16,13,4,1,light);r(19,11,4,2,light);r(24,10,3,1,light);
+  r(22,16,3,1,light);r(44,10,4,1,light);r(47,11,3,2,light);
+  r(36,10,1,3,"#74504c");
+}
+
+// The barista stays behind the counter and never consumes a player seat.
+function starbucksBaristaFace(t,look,smile) {
+  const edge="#211922", hair="#17161f", mid="#2b2936", shine="#494453";
+  const skin="#ffd6b0", shade="#de8b68";
+  // A tapered jaw, warm shadow under the fringe, and a small silver ear stud.
+  oval(0,-3,16,15,hair,edge);
+  for(const d of [-1,1]) {
+    oval(d*13,3,3,4,skin,edge);
+    r(d*14-1,2,2,3,"#e88f70");
+  }
+  pixelShape([[-14,-7],[13,-7],[13,5],[10,10],[4,14],[-4,14],[-11,10],[-14,5]],edge);
+  pixelShape([[-13,-6],[12,-6],[12,5],[9,9],[4,13],[-3,13],[-10,9],[-13,5]],shade);
+  pixelShape([[-12,-7],[11,-7],[11,5],[9,8],[4,12],[-3,12],[-10,8],[-12,4]],skin);
+  r(13,6,2,2,"#d5dfdf");r(13,6,1,1,white);
+  // Eyes follow the cup, then look up at the customer.
+  const eyesClosed=t%3950<112;
+  at(look,0,()=>{
+    for(const d of [-1,1]) {
+      const x=6*d;
+      r(x-3,-4,6,2,"#36232a");r(x+3*d,-5,2,1,"#36232a");
+      if (eyesClosed) {
+        r(x-2,1,5,1,edge);r(x-3,2,1,1,edge);r(x+3,2,1,1,edge);
+      } else {
+        r(x-3,0,7,5,"#fffaf2");
+        r(x-2,0,5,6,"#452837");r(x-2,0,5,4,edge);
+        r(x-1,4,3,1,"#b86b40");
+        r(x-3,-1,7,2,edge);r(x+4*d,-2,1,2,edge);
+        r(x-1,0,2,2,"#ffffff");
+      }
+      r(x-2+d*2,6,4,1,"#f29476");
+    }
+    r(0,4,1,2,"#d98963");
+    r(-2,9,5,1,"#853733");r(3,8,1,1,"#853733");
+    if(smile>.25){r(-3,8,1,1,"#853733");r(-1,10,3,1,"#df7256");}
+  });
+  // Swept curtain bangs cut around the eyebrows, shaded in three tones.
+  pixelShape([[-15,4],[-18,-5],[-16,-11],[-18,-10],[-14,-15],[-8,-18],[-2,-17],
+    [0,-16],[6,-19],[5,-17],[12,-16],[17,-10],[16,-6],[18,-7],[15,3],[12,1],
+    [10,-6],[10,-2],[5,-6],[2,-11],[1,-7],[-4,-3],[-3,-7],[-9,-3],[-11,1],[-11,-5],[-13,3]],hair);
+  pixelShape([[-16,-6],[-13,-14],[-7,-16],[-1,-14],[-7,-12],[-13,-8],[-13,-11]],mid);
+  pixelShape([[-9,-6],[-6,-11],[1,-14],[-2,-10]],mid);
+  pixelShape([[2,-15],[8,-16],[14,-12],[15,-6],[12,-10],[11,-8],[6,-13]],mid);
+  r(-12,-13,4,1,shine);r(-9,-14,4,1,shine);r(7,-14,3,1,shine);r(10,-13,2,1,shine);
+  r(1,-13,1,3,"#76534b");
+}
+
+const baristaFrame = document.createElement("canvas");
+baristaFrame.width = 64;
+baristaFrame.height = 56;
+function animateStarbucks(t) {
+  const edge="#211922", shirt="#fff8e8", cuff="#dbd9ca", green="#00754a", skin="#ffd6b0";
+  if (starbucksPickup) {
+    if (starbucksPickup.called == null && (requested !== "coffee" || !route.length)) {
+      starbucksPickup.called = t;
+      $("baristaCall").textContent = starbucksPickup.text;
+    }
+    if (starbucksPickup.called != null && t-starbucksPickup.called > 4600) {
+      starbucksPickup = null;
+      $("baristaCall").textContent = "";
+    }
+  }
+  const pickup = starbucksPickup, elapsed = pickup?.called == null ? -1 : t-pickup.called;
+  const phase=pickup ? (elapsed<0 ? 2800 : elapsed<1250 ? 12100 : 1200) : t%14200;
+  const smooth=(a,b)=>{
+    const v=Math.max(0,Math.min(1,(phase-a)/(b-a)));
+    return v*v*(3-2*v);
+  };
+  // Greet, step to the espresso machine, pour milk, return with the cup.
+  const wave=smooth(300,750)-smooth(2450,2850);
+  const left=smooth(3100,5000)-smooth(9000,11000);
+  const pour=smooth(5500,6600)-smooth(8150,8750);
+  const serve=smooth(11000,11500)-smooth(13200,14000);
+  const walk=4*left*(1-left);
+  const progress=pickup ? Math.max(0,Math.min(1,(t-pickup.start)/350)) : 0;
+  const x = pickup ? pickup.startX + (334-pickup.startX)*progress : 344-49*left;
+  baristaX = Math.round(x);
+  const bob = Math.round(walk*Math.abs(Math.sin(t/80)));
+  paintPixelCanvas(baristaFrame, () => at(32,56,()=>{
+    // Rolled white sleeves, button-down collar, green apron and gold name pin.
+    pixelShape([[-20,0],[-18,-14],[-7,-19],[6,-19],[17,-15],[21,0]],edge);
+    pixelShape([[-19,0],[-17,-13],[-7,-18],[6,-18],[16,-14],[20,0]],shirt);
+    box(-5,-24,11,12,"#e39b79",edge);
+    for(const d of [-1,1]) {
+      pixelShape([[0,-14],[d*7,-20],[d*10,-15],[d*5,-8]],"#afaaa0");
+      pixelShape([[0,-14],[d*7,-19],[d*9,-15],[d*5,-10]],shirt);
+      r(10*d-1,-16,3,14,green);
+    }
+    box(-12,-11,25,12,green,"#123a31");
+    r(-10,-10,21,1,"#36946b");r(-9,-8,6,3,"#f1bf69");r(-8,-7,4,1,"#80573a");
+    e(5,-5,4,4,shirt);e(5,-5,3,3,green);r(4,-6,3,3,shirt);
+    // Keep the face on the same sampling rows so its one-pixel features stay crisp.
+    at(0,-32,()=>starbucksBaristaFace(t,left>.6?1:0,Math.max(wave,serve)));
+    // His right hand waves, then grips the handle of the milk pitcher.
+    const hx=-17+Math.round(wave*(-5+4*Math.sin(t/117))+pour*10);
+    const hy=-5-Math.round(wave*19+pour*9);
+    const arm=(ax,ay,bx,by)=>{
+      const steps=Math.max(Math.abs(ax-bx),Math.abs(ay-by),1);
+      for(let i=0;i<=steps;i++) e(ax+(bx-ax)*i/steps,ay+(by-ay)*i/steps,3,3,edge);
+      for(let i=0;i<=steps;i++) e(ax+(bx-ax)*i/steps,ay+(by-ay)*i/steps,2,2,skin);
+    };
+    box(-20,-8,8,7,cuff,edge);arm(-17,-5,hx,hy);
+    oval(hx,hy,4,4,skin,edge);
+    if (wave>.25) for (const j of [-2,0,2]) r(hx+j,hy-5,1,3,skin);
+    const carrying=phase>=5050 && phase<13900;
+    const cupX=Math.round(12-25*serve), cupY=-1-Math.round(3*left+3*serve);
+    arm(16,-4,carrying?cupX+5:15,carrying?cupY-4:-5);
+    if (carrying && !pickup) {
+      box(cupX-5,cupY-10,11,11,shirt,edge);
+      oval(cupX,cupY-10,6,2,"#905232",edge);
+      e(cupX,cupY-5,3,3,green);r(cupX-1,cupY-6,3,2,shirt);
+      if (phase>7400) e(cupX,cupY-10,3,1,"#ffeab3");
+      if (phase>8500) for (let i=0;i<2;i++) {
+        const rise=(t/109+6*i)%13;
+        r(cupX-3+i*5+Math.sin(rise/3),cupY-13-rise,1,3,"#fff6ddbb");
+      }
+    }
+    if (phase>=5200 && phase<8830) {
+      const lip=hx+12, top=hy-8;
+      box(hx+1,top,10,13,"#92a3a8",edge);
+      r(hx+3,top+1,3,10,shirt);r(hx+8,top+2,1,10,"#536d73");
+      r(hx+10,top+1,4,2,"#c9d5ce");
+      if(pour>.55) for(let j=0;j<cupY-11-top;j++)
+        r(lip+(cupX-lip)*j/(cupY-11-top),top+2+j,1,2,shirt);
+    }
+  }));
+  // Downsample the whole sprite on the pixel grid, anchored at the countertop.
+  c.drawImage(baristaFrame,baristaX-24,143-42+bob,48,42);
+  if (!pickup) {
+    // A small speech icon marks the moving, clickable character.
+    const xx=baristaX+15, yy=96+Math.round(Math.sin(t/380));
+    box(xx,yy,14,9,"#fffbe7",edge);
+    r(xx+2,yy+8,3,2,edge);r(xx+3,yy+7,2,2,white);
+    for(const dx of [3,6,9]) r(xx+dx,yy+4,2,1,green);
+  } else if (elapsed>=0 && elapsed<1250) {
+    // Send the exact item from the paid receipt into the customer's hands.
+    const f=Math.max(0,(elapsed-750)/500);
+    const fromX=baristaX-11, fromY=142, sip=Math.sin(t/720)>.65?5:0;
+    drawCafeItem(pickup.item,fromX+(me.x+14-fromX)*f,fromY+(me.y-10-sip-fromY)*f-16*Math.sin(Math.PI*f),t);
+  }
 }

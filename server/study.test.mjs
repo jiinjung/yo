@@ -530,3 +530,58 @@ test('each of the six CoHo items requires its own paid receipt and can accompany
   }
   assert.equal((await bank()).balance,210.25);
 });
+
+test('CoHo has one four-top, five bar stools and three sofa seats, with exclusive occupancy',async t=>{
+  const {call}=fixture(t);
+  const clients=Array.from({length:13},()=>crypto.randomUUID());
+  const sit=async (user,seat,activity='sit',location='coho')=>{
+    const {data,status}=await call('/sync',{id:clients[user],name:'친구'+user,kind:0,x:300,y:250,seat,location,activity});
+    assert.equal(status,200);
+    return {self:data.g.find(p=>p.self),peers:data.g.filter(p=>!p.self)};
+  };
+  for (let i=0;i<12;i++){
+    const activity=i>=4&&i<9?'study':i<4?'meetingCasual':'sit';
+    const {self}=await sit(i,40+i,activity);
+    assert.equal(self.seat,i+40);
+    assert.equal(self.activity,activity);
+  }
+  for(const seat of [39,40,43,48,51,52]){
+    const {self,peers}=await sit(12,seat,'study');
+    assert.equal(self.seat,null);
+    assert.equal(self.activity,'');
+    assert.equal(peers.length,12);
+    assert.equal(new Set(peers.map(p=>p.seat)).size,12);
+  }
+  await sit(11,-1,'','main');
+  assert.equal((await sit(12,51)).self.seat,51);
+  assert.equal((await sit(11,38,'sit','starbucks')).self.seat,null);
+  assert.equal((await sit(11,28,'sit','coupa')).self.seat,null);
+});
+
+test('Starbucks reserves two two-tops and two four-tops without taking seats from CoHo',async t=>{
+  const {call}=fixture(t);
+  const ids=Array.from({length:14},()=>crypto.randomUUID());
+  const visit=async (i,seat,location='starbucks',activity='study')=>{
+    const {status,data}=await call('/sync',{id:ids[i],name:'손님'+i,kind:0,x:280,y:250,seat,location,activity});
+    assert.equal(status,200);
+    return data.g;
+  };
+  const seats=[30,31,32,33,34,35,52,53,36,37,54,55];
+  await visit(12,51,'coho');
+  for(const [i,id] of seats.entries()){
+    const guest=(await visit(i,id)).find(p=>p.self);
+    assert.equal(guest.seat,id);
+    assert.equal(guest.activity,'study');
+  }
+  for(const id of [34,52,55,40,51,56]){
+    const guests=await visit(13,id);
+    const self=guests.find(p=>p.self);
+    assert.equal(self.seat,null);
+    assert.equal(self.activity,'');
+    assert.equal(guests.filter(p=>!p.self && p.location==='starbucks' && p.activity==='study').length,12);
+    assert.equal(guests.find(p=>p.location==='coho').seat,51);
+  }
+  await visit(6,-1,'main','');
+  assert.equal((await visit(13,52,'coho')).find(p=>p.self).seat,null);
+  assert.equal((await visit(13,52,'starbucks','meetingCasual')).find(p=>p.self).seat,52);
+});

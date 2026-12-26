@@ -22,7 +22,8 @@ export default {async fetch(req,{DB,BUCKET}){
  if(typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)||typeof name!=='string'||(msg!=null&&typeof msg!=='string')||![kind,x,y,seat].every(Number.isInteger)||kind<0||kind>4||x<0||x>640||y<100||y>355)return bad()
  const location=data.location===undefined?'main':data.location
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
- const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:[...cafeActivities,'study'],coupa:cafeActivities,starbucks:cafeActivities,alo:['','reels'],aritzia:['','reels']}
+ const studyCafeActivities=[...cafeActivities,'study']
+ const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
@@ -32,13 +33,16 @@ export default {async fetch(req,{DB,BUCKET}){
  if(seq!==null&&(!Number.isSafeInteger(seq)||seq<0))return bad();
  const requestedCafeItem=data.cafeItem===undefined?'':data.cafeItem
  // Seat IDs are unique across the room, including different cafés.
- const isCafe=location==='coho'||allowed[location]===cafeActivities
+ const isCafe=allowed[location]===studyCafeActivities||allowed[location]===cafeActivities
  const firstSeat=location==='coho'?40:location==='starbucks'?30:20
+ const seatCount=location==='coho'?12:8
  // Older clients can carry a Coupa item for one tick when returning to Main.
  const menu=isCafe?catalog[location]:catalog.coupa
  if(typeof requestedCafeItem!=='string'||(requestedCafeItem&&!Object.hasOwn(menu,requestedCafeItem)))return bad()
  let cafeItem=isCafe?requestedCafeItem:''
- const validSeat=location==='main'?seat>=0&&seat<=16:isCafe&&seat>=firstSeat&&seat<firstSeat+8
+ // Starbucks has a second row on each four-top. CoHo occupies IDs 40–51.
+ const extraChair=location==='starbucks'&&seat>=52&&seat<=55
+ const validSeat=location==='main'?seat>=0&&seat<=16:isCafe&&((seat>=firstSeat&&seat<firstSeat+seatCount)||extraChair)
  const assignedSeat=!away&&validSeat?seat:null
  const seatedCafeActivities=['study','sit','meetingSerious','meetingCasual']
  let activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:

@@ -1725,7 +1725,7 @@ body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
 .live-check {display:flex; gap:6px; align-items:center}
 #watchLive {width:18px; height:18px; accent-color:#a73733}
 #watchDock {
-  position:fixed; left:2%; top:calc(3% + 121px); z-index:6; width:clamp(300px,27vw,440px);
+  position:fixed; left:2%; top:calc(3% + 121px); z-index:6; width:clamp(376px,35vw,580px);
   max-width:96vw; padding:0 7px; border-radius:13px; background:#242e2b; color:#fff3d6;
   border:3px solid #301b20; box-shadow:inset 0 0 0 2px #c48b50,0 5px 0 #301b20,0 12px 28px #20130e4d;
   font-size:13px;
@@ -1737,9 +1737,23 @@ body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
 #watchFrame iframe {width:100%; height:100%; min-height:200px; display:block; border:0}
 #watchDock button, #watchDock a {flex:none; color:#ffdea0; padding:5px 7px; background:#3e4844; border-radius:6px; font-size:12px}
 #watchDock #watchJoin {background:#ffcf82; color:#442123}
+#watchDock.expanded {
+  width:min(83vw,1120px,calc((100dvh - 132px)*16/9));
+  left:50%; top:50%; right:auto; bottom:auto; transform:translate(-50%,-50%);
+  box-shadow:inset 0 0 0 2px #c48b50,0 5px #301b20,0 18px 75px #1a1120aa;
+}
+#watchDock.expanded #watchSide {display:none}
+@media(min-width:761px) {
+  #watchDock.on-right:not(.expanded) {left:auto;right:80px}
+}
+@media(max-width:760px) { #watchDock #watchSide {display:none} }
+@media(max-width:552px), (max-height:390px) { #watchDock:not(.expanded) #watchSize {display:none} }
+@media(orientation:portrait) and (max-width:552px), (max-height:390px) {
+  #watchDock.expanded {width:min(96vw,456px)}
+}
 @media(max-width:760px){
   #watchBtn {font-size:12px; padding:7px; min-height:37px}
-  #watchDock {width:min(96vw,356px); top:calc(3% + 146px)}
+  #watchDock {width:min(96vw,456px); top:calc(3% + 146px)}
   body[data-place="coho"]:has(#watchDock:not([hidden])) #palmPhone:has(#phoneDevice[hidden]) {top:min(70%, calc(3% + 472px))}
   body:has(#watchDock:not([hidden])) #palmPhone:has(#phoneDevice:not([hidden])) {z-index:7}
   .watch-head,.watch-info {min-height:35px; padding-block:4px}
@@ -1752,7 +1766,7 @@ body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
   body[data-place="coho"] .cafe-product span {font-size:15px}
 }
 @media(max-height:560px){
-  #watchDock {width:300px; top:auto; bottom:76px; left:auto; right:2%}
+  #watchDock {width:min(96vw,370px); top:auto; bottom:76px; left:auto; right:2%}
 }
 @media(max-height:730px) and (max-width:760px) {
   body:has(#watchDock:not([hidden])) .scene-friends {display:none}
@@ -1763,3 +1777,65 @@ body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
   body[data-place="coho"] #watchBtn {letter-spacing:-.3px; padding-inline:3px}
   body[data-place="coho"] #locationLabel {font-size:10px; padding-inline:4px}
 }
+
+/* The seat picker follows each study café's furniture. */
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu {width:min(510px,96vw); padding:20px; max-height:94dvh}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu p {margin:6px auto; line-height:1.45; word-break:keep-all}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList {display:flex; flex-direction:column; gap:8px; margin:14px 0 10px}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList section {
+  display:grid; grid-template-columns:repeat(var(--seats),minmax(0,1fr)); gap:6px;
+  padding:8px 10px 10px; background:#f2dbb6; border-color:#d9b17c;
+}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList [data-zone=sofa] {background:#f4d0b9}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList [data-zone=bar] {background:#dfe6cb; border-color:#b2bc9d}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList h3 {grid-column:1/-1; display:flex; align-items:center; color:#54302a; margin:0; font-size:14px}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList h3 small {margin-left:auto; font-size:12px; font-weight:650}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button {
+  display:block; min-width:0; margin:0; padding:5px 2px; line-height:1.35; font-size:14px;
+  border-width:1px; box-shadow:0 2px #906042; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button small {display:block; font-size:12px; font-weight:550; overflow:hidden; text-overflow:ellipsis}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button:disabled {opacity:1; background:#d9c5ae; color:#6e4537; box-shadow:none}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button[aria-pressed=true]:enabled {border-color:#183a37; box-shadow:0 2px #192f2e}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu > button {margin-top:6px; min-height:40px; padding:7px 8px}
+body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu :is(#seriousMeetingBtn,#casualMeetingBtn) {display:inline-flex; width:48.5%; font-size:14px}
+@media(max-width:500px), (max-height:760px){
+  body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu {padding:15px}
+  body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList section {padding:6px 6px 8px; gap:5px}
+  body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button {font-size:12px}
+  body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu p {font-size:13px}
+  body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu :is(#seriousMeetingBtn,#casualMeetingBtn) {font-size:12px; padding-inline:0}
+}
+
+body[data-place="starbucks"] #cafeSeatList section {background:#e5f0e5; border-color:#a8c6b6}
+body[data-place="starbucks"] #cafeSeatList h3 {color:#145342}
+body[data-place="starbucks"] #cafeSeatList button {box-shadow:0 2px #709481}
+body[data-place="starbucks"] #cafeSeatList button:disabled {background:#cedcd2; color:#42574c}
+body[data-place="starbucks"] #cafeMeetingMenu #cafeStudyBtn {
+  background:#006241; color:white; border-color:#123e32;
+  box-shadow:inset 0 -3px #004a33,0 2px #123e32;
+}
+
+#baristaTalk {
+  width:min(450px,94vw); background:#f7f5eb; color:#153d32; padding:22px;
+  border-color:#12392d; box-shadow:inset 0 6px #00754a,0 5px #12392d;
+}
+.barista-greeting {display:flex; align-items:center; text-align:left; gap:14px; margin-bottom:16px}
+#baristaPortrait {
+  flex:none; width:clamp(100px,30vw,132px); height:auto;
+  border-radius:50%; border:2px solid #174632; background:#d6e6d1;
+}
+.barista-greeting small {font-size:11px; letter-spacing:1.5px; color:#006241}
+#baristaHello {margin:4px 0; font-size:22px; line-height:1.16; text-wrap:balance}
+@media (max-width:400px) {
+  #baristaTalk {padding:16px}
+  .barista-greeting {gap:10px}
+  .barista-greeting small {letter-spacing:.7px}
+}
+#baristaForm {height:auto; padding:0!important; display:grid; gap:10px; text-align:left; font-size:14px}
+#pickupName {border:2px solid #72947e; background:white; border-radius:7px; padding:10px}
+#baristaForm .panel {color:#fff; background:#006241; border-color:#153d32; box-shadow:0 3px #153d32; height:44px}
+#leaveBarista {padding:8px; font-size:13px; text-decoration:underline}
+#baristaCall {position:fixed; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none}
+body[data-place="starbucks"] #cafeOrderTitle {font-size:21px; overflow-wrap:anywhere}
+body[data-place="starbucks"] #cafeOrderTitle + p {margin:6px 0}

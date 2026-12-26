@@ -99,6 +99,17 @@ const cohoWatchRoom = (() => {
     // Reserve the screen first. Guests wait for the host's first PLAYING event.
     send({op:"start", session:crypto.randomUUID(), video:link.video, live, position:live ? 0 : link.position, playing:false, rate:1});
   };
+  // Resize the same iframe, keeping the room clock and playback intact.
+  $("watchSize").onclick = () => {
+    const large = dock.classList.toggle("expanded");
+    $("watchSize").textContent = large ? "축소" : "확대";
+    $("watchSize").setAttribute("aria-pressed",String(large));
+  };
+  $("watchSide").onclick = () => {
+    const side = dock.classList.toggle("on-right") ? "왼쪽" : "오른쪽";
+    $("watchSide").textContent = side;
+    $("watchSide").setAttribute("aria-label","플레이어를 " + side + "으로 옮기기");
+  };
   $("watchExit").onclick = () => {
     if (!room) return;
     dismissed = room.session;
