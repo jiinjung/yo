@@ -192,14 +192,102 @@ const studioArt = (() => {
       for(let n=-6;n<9;n+=6)for(let m=-39;m<-23;m+=6)e(x+n,m,2,2,d<0?"#e5a474":"#ffe094");
     }
   }
+  // Side and rear views keep the floor and shadows below the furniture.
+  // A clockwise turn moves the bed's pillows to the foot of the screen.
+  function longBed(angle) {
+    const blue="#426885", deep="#214c68", south=angle===90;
+    panel(-31,-122,62,117,oak);
+    for(const x of [-31,24])panel(x,-17,7,17,gold);
+    panel(-32,-128,64,23,oak);r(-30,-126,60,3,gold);
+    panel(-30,-117,60,103,milk);r(-29,-21,58,6,"#d9cbb2");
+    const y=south?-116:-85;
+    panel(-29,y,58,70,blue,deep);r(-18,y+1,36,68,"#9bc6b0");
+    r(-18,y+1,2,68,"#cce3bf");
+    for(let j=4;j<68;j+=5)r(-28,y+j,56,1,"#c8edf72e");
+    for(let i=-15;i<17;i+=4)r(i,y+1,1,68,"#598d8536");
+    panel(-30,south?-53:-87,60,9,"#6898ae",deep);
+    r(-28,south?-52:-81,56,2,"#b6d5dc");
+    const py=south?-42:-115;
+    for(const [x,dy,k] of [[-24,0,"#acc7a5"],[0,0,"#5795a5"],[-11,south?-3:6,deep]]) {
+      panel(x,py+dy,24,20,k,deep);r(x+2,py+dy+2,20,2,"#fff8da75");r(x+2,py+dy+16,20,2,"#29244444");
+    }
+    panel(-32,-18,64,13,oak);r(-31,-17,62,3,gold);r(-29,-8,58,2,rim);
+    for(const x of [-32,26])panel(x,-19,6,19,gold);
+  }
+  function sideDesk() {
+    // Oak worktop, empty shelves and the side of the cardinal-red desk chair.
+    panel(-29,-89,34,84,oak);panel(-24,-23,25,17,"#be804e",rim);
+    r(-23,-21,23,3,rim);r(-24,-7,25,2,gold);
+    for(const x of [-29,2])panel(x,-25,5,25,gold);
+    panel(16,-49,5,24,"#63515b");r(8,-26,22,3,ink);
+    for(const x of [8,25])panel(x,-24,5,4,ink);
+    panel(2,-55,27,12,"#8e2d3c");r(7,-53,19,4,"#b84c53");
+    panel(23,-79,9,32,"#712030");r(24,-76,4,26,"#ba3a43");r(25,-77,5,2,"#f1947f");
+    panel(7,-61,17,4,"#4d3843");r(18,-57,3,7,ink);
+    panel(-32,-104,42,82,gold);r(-30,-102,38,2,milk);r(-30,-26,38,3,"#ffdfa5");
+    r(-26,-91,1,35,"#dfa86f");r(3,-62,1,27,"#dfa86f");r(6,-100,2,75,"#e5b478");
+  }
+  function backDesk() {
+    panel(-49,-50,98,43,oak);panel(-46,-31,92,21,"#cb8b55",rim);
+    for(const x of [-49,43])panel(x,-24,6,23,gold);
+    panel(-52,-63,104,34,gold);r(-50,-61,100,2,milk);r(-50,-33,100,3,"#ffdfa5");
+    r(-45,-51,33,1,"#e6b579");r(7,-44,37,1,"#e6b579");
+    panel(-4,-21,8,17,"#5e5053");r(-19,-5,38,3,ink);
+    for(const x of [-17,-2,13])r(x,-3,5,3,ink);
+    panel(-19,-32,38,16,ink);panel(-17,-38,34,26,"#772134");
+    panel(-14,-36,28,21,"#a23646");r(-12,-34,24,2,"#c65a60");
+    r(-3,-29,6,10,"#60404a");r(-9,-21,18,4,"#4e3841");
+  }
+  function sideSofa() {
+    const edge="#34323c";
+    for(const x of [-26,19])panel(x,-15,7,15,rim);
+    panel(-26,-114,53,108,"#625e67",edge);
+    for(let i=0;i<3;i++){
+      const y=-105+i*30;
+      panel(-26,y,38,31,"#90898a",edge);r(-25,y+1,4,29,"#afa4a2");r(-24,y+27,31,2,"#746c78");
+      panel(9,y,15,31,"#79737b",edge);r(11,y+2,3,26,"#aca2a2");
+    }
+    panel(20,-119,8,112,"#595763",edge);r(21,-117,2,104,"#90878a");
+    for(const y of [-119,-23]) {
+      panel(-28,y,52,16,"#706d78",edge);r(-26,y+2,47,7,"#96919a");r(-25,y+2,44,2,"#c3b9b4");
+    }
+    for(const y of [-101,-44]){
+      panel(-5,y,19,20,y<-80?"#963f42":"#c2843e");
+      for(let a=-2;a<13;a+=6)for(let b=4;b<19;b+=6)e(a,y+b,2,2,y<-80?"#e5a474":"#ffe094");
+    }
+  }
+  function backSofa() {
+    for(const x of [-53,47])panel(x,-15,6,15,rim);
+    panel(-56,-54,112,47,"#4c4952");
+    for(let i=0;i<3;i++){panel(-49+i*33,-54,34,23,"#8b858b");r(-46+i*33,-52,28,2,"#b1aaaa");}
+    for(const d of [-1,1]){
+      panel(d*53-6,-55,13,49,"#75717b");r(d*53-4,-53,9,32,"#99949a");
+      panel(37*d-8,-49,17,14,d>0?"#963f42":"#c2843e");
+    }
+    panel(-55,-40,110,35,"#625e69","#34323c");r(-53,-38,106,6,"#8d858b");r(-53,-38,106,2,"#b6acaa");
+    panel(-52,-31,104,23,"#77727b","#494451");r(-49,-11,98,2,"#69636d");
+    for(const x of [-17,17])r(x,-30,1,21,"#605d6a");
+  }
+  function drawPiece(key,angle=0) {
+    if(!angle){({bed,desk,sofa})[key]();return;}
+    if(key==="bed") {
+      if(angle===180){c.scale(-1,1);bed();}
+      else longBed(angle);
+    } else if(angle===180) {
+      (key==="desk"?backDesk:backSofa)();
+    } else {
+      if(angle===270)c.scale(-1,1);
+      (key==="desk"?sideDesk:sideSofa)();
+    }
+  }
   function furniture(layout) {
     for(const key of studioPlan.items) {
-      const [x,y]=layout[key], [w,h]=studioPlan.sizes[key];
+      const [x,y,angle]=layout[key], [w,h]=studioPlan.size(key,angle);
       r(x-w/2+2,y-h+10,w,h-5,"#5236472c");e(x,y-1,w/2+3,5,"#492a3945");
     }
     for (const key of studioPlan.items.slice().sort((a,b)=>layout[a][1]-layout[b][1])) {
-      const [x,y]=layout[key];
-      at(x,y,({bed,desk,sofa})[key]);
+      const [x,y,angle]=layout[key];
+      at(x,y,()=>drawPiece(key,angle));
     }
   }
   return {background,furniture};

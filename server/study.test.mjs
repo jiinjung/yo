@@ -631,3 +631,56 @@ test('Studio visits separate presence, chat and seats by room and clear the room
   assert.equal(back.g.find(r=>r.self).studio_id,null);
   assert.equal(back.c.length,0);
 });
+
+test('Studio turns preserve old layouts and validate oriented bounds, collisions and saved positions', async t => {
+  const {call,signup}=fixture(t), user=await signup('turn_room'), id=user.data.account.id;
+  const plan=globalThis.studioPlan, original=plan.initial;
+  assert.ok(plan.valid(original));
+  for (const key of plan.items) {
+    let layout=original;
+    for(const angle of [90,180,270,0]){
+      layout=plan.turn(layout,key,90);
+      assert.ok(plan.valid(layout));
+      assert.equal(layout[key][2]??0,angle);
+      const a=plan.rect(layout,key),[w,h]=plan.size(key);
+      assert.equal(a.r-a.l,angle%180?h:w);
+      for(const [x,y] of plan.spots(layout,key))assert.ok(x>a.l && x<a.r && y>a.t && y<a.b);
+      for(const other of plan.items.filter(item=>item!==key))assert.deepEqual(layout[other],original[other]);
+    }
+  }
+  const save=layout=>call('/studio',{op:'save',id,version:0,layout},user.cookie);
+  for(const bed of [[536,164,90],[380,224,270],[536,164,360],[536,164,-90],[536,164,"90"],[536,164,null]]){
+    assert.equal((await save({...original,bed})).status,400);
+  }
+  let layout=original;
+  for(const key of plan.items)layout=plan.turn(layout,key,-90);
+  assert.equal((await save(layout)).status,200);
+  assert.deepEqual((await call('/studio',{op:'visit',id},user.cookie)).data.layout,layout);
+  const [[x,y],[x2,y2]]=plan.spots(layout,'sofa');
+  assert.equal(x,x2);assert.notEqual(y,y2);
+  const person={name:'guest',kind:0,seat:-1,location:'studio',studio_id:id,activity:'sit',x,y};
+  const sit=(py)=>call('/sync',{...person,id:crypto.randomUUID(),y:py},user.cookie);
+  await sit(y);await sit(y2);
+  const {g}=(await sit(y)).data;
+  assert.equal(g.filter(p=>p.activity==='sit').length,2);
+  assert.equal(g.find(p=>p.self).activity,'');
+});
+
+test('Studio outfits can mix owned purchases without charging again or changing another account',async t=>{
+  const {db,call,signup}=fixture(t),user=await signup('closet_owner'),guest=await signup('closet_guest');
+  const {buy,bank,credit}=wallet(db,call,user);
+  credit();
+  await buy({store:'alo',outfit:{cap:'black'},expectedCents:6800});
+  await buy({store:'aritzia',outfit:{hoodie:'navy'},expectedCents:8500});
+  const before=await bank(),owner=user.data.account.id;
+  const wear=(outfit,cookie=user.cookie)=>call('/auth/profile',{owner,name:'코디',kind:3,outfit},cookie);
+  const combo={cap:'black',hoodie:'navy'};
+  assert.equal((await wear(combo,guest.cookie)).status,409);
+  assert.equal((await wear({cap:'pink'})).status,403);
+  assert.deepEqual((await wear(combo)).data.account.outfit,combo);
+  assert.deepEqual((await wear({})).data.account.outfit,{});
+  assert.deepEqual((await wear(combo)).data.account.outfit,combo);
+  assert.deepEqual((await call('/auth/me',undefined,guest.cookie)).data.account.outfit,{});
+  assert.deepEqual((await call('/study',undefined,user.cookie)).data.owned,['cap:black','hoodie:navy']);
+  assert.deepEqual((await bank()).history,before.history);
+});

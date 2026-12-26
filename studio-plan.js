@@ -1,11 +1,16 @@
-// Pixel coordinates use the centre of the bottom edge. The same rules run
-// in the room editor and the server, including for old and new accounts.
+// Bottom-centre anchors. Existing two-coordinate layouts face forward (0°).
+// The editor, renderer and server use the same oriented footprints.
 globalThis.studioPlan = (() => {
   const sizes = {bed:[128,64], desk:[104,64], sofa:[120,56]};
   const initial = {bed:[536,164], desk:[380,204], sofa:[520,288]};
   const items = Object.keys(sizes);
+  const bounds={l:276,t:96,r:620,b:308};
+  function size(key, angle=0) {
+    const [w,h]=sizes[key];
+    return angle%180 ? [h,w] : [w,h];
+  }
   function rect(layout, key) {
-    const [x,y] = layout[key], [w,h] = sizes[key];
+    const [x,y,angle]=layout[key], [w,h]=size(key,angle);
     return {l:x-w/2, t:y-h, r:x+w/2, b:y};
   }
   function valid(layout) {
@@ -13,13 +18,51 @@ globalThis.studioPlan = (() => {
     const placed = [];
     for (const key of items) {
       const pos = layout[key];
-      if (!Array.isArray(pos) || pos.length !== 2 || !pos.every(v => Number.isInteger(v) && v%4===0)) return false;
+      if (!Array.isArray(pos) || (pos.length!==2 && pos.length!==3) ||
+          !pos.slice(0,2).every(v => Number.isInteger(v) && v%4===0) ||
+          (pos.length===3 && ![0,90,180,270].includes(pos[2]))) return false;
       const {l,t,r,b} = rect(layout,key);
-      if (l<276 || r>620 || t<96 || b>308) return false;
+      if (l<bounds.l || r>bounds.r || t<bounds.t || b>bounds.b) return false;
       if (placed.some(p => l<p.r+8 && r>p.l-8 && t<p.b+8 && b>p.t-8)) return false;
       placed.push({l,t,r,b});
     }
     return true;
   }
-  return {initial,sizes,items,rect,valid};
+  function position(x,y,angle=0) {
+    const pos=[Math.round(x/4)*4,Math.round(y/4)*4];
+    if(angle) pos.push(angle);
+    return pos;
+  }
+  function turn(layout,key,delta) {
+    const [x,y,old=0]=layout[key],angle=(old+delta+360)%360;
+    const [w,h]=size(key,angle), cy=y+(h-size(key,old)[1])/2;
+    // Keep the centre fixed. At an edge, slide just this piece to the nearest free grid point.
+    let best=null, distance=Infinity;
+    for(let top=bounds.t;top+h<=bounds.b;top+=4) {
+      for(let left=bounds.l;left+w<=bounds.r;left+=4) {
+        const nx=left+w/2,ny=top+h,d=(nx-x)**2+(ny-cy)**2;
+        if(d>=distance)continue;
+        const next={...layout,[key]:position(nx,ny,angle)};
+        if(!valid(next))continue;
+        if(!d)return next;
+        distance=d;best=next;
+      }
+    }
+    return best;
+  }
+  // Offset each usable spot from the centre, then turn it with the furniture.
+  function spots(layout,key) {
+    const [x,y,angle=0]=layout[key], [,h]=size(key,angle);
+    // The chair faces the desk. Its seat moves to the right/left in the two side views.
+    if(key==="desk") {
+      if(angle===90 || angle===270)return [[x+(angle===90?17:-17),y-49]];
+      return [[x,y-(angle===180?23:33)]];
+    }
+    const offsets=key==="sofa"?[[-21,9],[21,9]]:[[22,8]];
+    return offsets.map(([u,v])=>{
+      const [dx,dy]=angle===90?[-v,u]:angle===180?[-u,-v]:angle===270?[v,-u]:[u,v];
+      return [x+dx,y-h/2+dy+6];
+    });
+  }
+  return {initial,items,rect,valid,position,turn,spots,size,bounds};
 })();

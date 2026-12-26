@@ -60,3 +60,65 @@
   .studio-tools div {flex:1}
   .studio-tools button {flex:1;white-space:nowrap}
 }
+
+/* Keep the wardrobe shortcut reachable when the camera crops the built-in closet. */
+#openCloset {font-size:14px; padding:7px 11px; background:#ffe4b2}
+#openCloset[hidden],#closetStatus:empty {display:none}
+#studioTurn {gap:0; background:#fffcf0; border:2px solid #aa9169; border-radius:9px}
+#studioTurn button {display:grid;place-items:center;border:none; padding:6px 12px; background:#f7e7c9}
+#rotateLeft svg {transform:scaleX(-1)}
+#studioTurn button:hover {background:#d7eadd}
+#studioTurn output {min-width:54px; text-align:center; font-size:15px; font-variant-numeric:tabular-nums; color:#215955}
+#studioClosetDialog {width:min(94vw,550px)}
+.closet-mirror {
+  display:flex; align-items:center; gap:16px; background:#f6ebd0; padding:9px;
+  border:2px solid #c9a574; border-radius:12px;
+}
+#closetPreview {width:43%; height:auto; border-radius:7px; flex:none}
+.closet-mirror > div {min-width:0}
+.closet-mirror strong {color:#215652; font-size:14px}
+#closetWearing {display:flex; flex-wrap:wrap; gap:4px; font-size:13px; margin-top:6px; max-height:116px; overflow:auto}
+#closetWearing button {font-size:12px; border:1px solid #b89364; border-radius:6px; padding:5px 7px; background:#fffdf3}
+#closetFilters {display:flex; gap:5px; align-items:center; margin:14px 0 10px}
+#closetFilters button {background:#f5e6c9; border:2px solid #d6bf96; border-radius:8px; padding:6px 13px; font-size:14px}
+#closetFilters button[aria-pressed=true],#closetApply {color:#fffdf2; background:#21635f; border-color:#183d3c}
+#closetApply {box-shadow:0 3px #183d3c}
+#closetCount {margin-left:auto; font-size:13px; color:#654b35}
+#closetList {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; max-height:min(37dvh,300px);
+  overflow:auto; overscroll-behavior:contain; margin-bottom:15px;
+}
+#closetList p {grid-column:1/-1; font-size:14px; text-align:center; line-height:1.65; padding:14px; color:#72543f}
+#closetList button {
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 2px;
+  font-size:14px; background:#fffdf4; border:2px solid #dcc6a5; border-radius:9px;
+}
+#closetList button:hover {border-color:#978058}
+#closetList button[aria-pressed=true] {background:#dff0dc; border-color:#24645d}
+#closetList button[aria-pressed=true]::after {
+  content:"✓"; background:#24645d; color:white; font-size:13px; line-height:18px; width:18px;
+  border-radius:50%; position:absolute; top:4px; right:4px;
+}
+#closetList canvas {width:56px;height:auto}
+#closetList small {display:flex;align-items:center;gap:4px; color:#624936; font-size:12px}
+#closetList small::before {content:"";width:10px;height:10px;border-radius:50%;border:1px solid #66473578;background:var(--swatch)}
+#closetStatus {font-size:13px;color:#a73531}
+#studioClosetDialog button:disabled {opacity:.54;cursor:default}
+@media(max-width:650px){
+  #openCloset {padding:7px 6px; font-size:11px;white-space:nowrap}
+  body[data-place="studio"] .location-controls {gap:4px}
+  #studioEditor .studio-tools {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #studioPieces {grid-column:1/-1}
+  #studioEditor .studio-tools button {flex:1; padding:8px 4px}
+  #studioTurn output {min-width:44px}
+  .closet-mirror {gap:9px;padding:6px}
+  #closetWearing {max-height:90px}
+  #closetFilters button {padding:6px 10px}
+  #closetList {grid-template-columns:repeat(3,minmax(0,1fr));max-height:34dvh}
+  #closetList button {font-size:13px}
+  #closetList canvas {width:48px}
+}
+@media(max-width:365px) {
+  body[data-place="studio"] #locationLabel {display:none}
+  #closetList button {font-size:12px}
+}

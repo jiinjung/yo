@@ -261,6 +261,7 @@
       <div class="location-controls" aria-label="현재 장소">
         <span class="panel" id="locationLabel">Main Quad</span>
         <button class="panel" id="placeAction" hidden></button>
+        <button class="panel" id="openCloset" hidden>옷장</button>
         <button class="panel" id="arrangeStudio" hidden>가구 배치</button>
         <button class="panel" id="watchBtn" hidden>▶ 같이 보기</button>
       </div>
@@ -416,6 +417,29 @@
       <p class="studio-help">로그인한 친구들은 방 주인이 자리를 비워도 놀러 올 수 있어요. 가구는 주인만 옮겨요.</p>
     </dialog>
 
+    <dialog id="studioClosetDialog" class="studio-panel" aria-labelledby="closetTitle">
+      <div class="studio-heading">
+        <div><small>STUDIO · WARDROBE</small><h2 id="closetTitle">내 옷장</h2></div>
+        <button id="closetReset" class="panel">모두 벗기</button>
+      </div>
+      <div class="closet-mirror">
+        <canvas id="closetPreview" width="104" height="68" aria-label="내 캐릭터 미리보기"></canvas>
+        <div><strong>착용 미리보기</strong><div id="closetWearing" aria-live="polite"></div></div>
+      </div>
+      <div id="closetFilters" role="group" aria-label="브랜드">
+        <button data-brand="all" aria-pressed="true">전체</button>
+        <button data-brand="alo" aria-pressed="false">Alo</button>
+        <button data-brand="aritzia" aria-pressed="false">Aritzia</button>
+        <span id="closetCount"></span>
+      </div>
+      <div id="closetList" role="group" aria-label="내가 보유한 옷"></div>
+      <p id="closetStatus" role="status"></p>
+      <div class="studio-actions">
+        <button class="panel" id="closetCancel">취소</button>
+        <button class="panel" id="closetApply">갈아입기</button>
+      </div>
+    </dialog>
+
     <dialog id="studioEditor" class="studio-panel" aria-labelledby="arrangeTitle">
       <div class="studio-heading">
         <div><small>MY STUDIO</small><h2 id="arrangeTitle">가구 배치</h2></div>
@@ -424,6 +448,11 @@
       <div class="studio-tools">
         <div id="studioPieces" role="group" aria-label="옮길 가구">
           <button data-piece="bed">침대</button><button data-piece="desk">책상</button><button data-piece="sofa">소파</button>
+        </div>
+        <div id="studioTurn" role="group" aria-label="가구 돌리기">
+          <button id="rotateLeft" title="왼쪽으로 90도 (Shift + R)" aria-label="왼쪽으로 90도 돌리기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0-1.8 7.4"/></svg></button>
+          <output id="pieceAngle" aria-label="가구 각도">0°</output>
+          <button id="rotateRight" title="오른쪽으로 90도 (R)" aria-label="오른쪽으로 90도 돌리기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0-1.8 7.4"/></svg></button>
         </div>
         <div id="studioArrows" role="group" aria-label="조금씩 옮기기">
           <button data-dx="-4" aria-label="왼쪽">←</button><button data-dy="-4" aria-label="위">↑</button><button data-dy="4" aria-label="아래">↓</button><button data-dx="4" aria-label="오른쪽">→</button>

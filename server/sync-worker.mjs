@@ -79,7 +79,7 @@ export default {async fetch(req,{DB,BUCKET}){
   // activity until this same transaction has successfully reserved its seat.
   q("update guests set activity='' where id=? and studio_id is null and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','meetingSerious','meetingCasual')",id)]
  if(inStudio && ['study','sleep','sit'].includes(activity)) {
-  batch.push(q("UPDATE guests SET activity='' WHERE id=? AND studio_id=? AND EXISTS (SELECT 1 FROM guests WHERE studio_id=? AND id<>? AND activity=? AND x=?)",id,roomId,roomId,id,activity,x))
+  batch.push(q("UPDATE guests SET activity='' WHERE id=? AND studio_id=? AND EXISTS (SELECT 1 FROM guests WHERE studio_id=? AND id<>? AND activity=? AND x=? AND y=?)",id,roomId,roomId,id,activity,x,y))
  }
  let screenIndex=-1
  if(location==='coho'){

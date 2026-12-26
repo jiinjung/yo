@@ -185,6 +185,7 @@ export async function studyRoute(req, DB, bucket) {
     return shopRoute(DB, account, data, reply, error);
   }
   if (path === '/auth/profile') {
+    if (data.owner !== undefined && data.owner !== account.id) return error('계정이 바뀌었어요. 옷장을 다시 열어 주세요.',409);
     if (typeof data.name !== 'string' || !data.name.trim() || !Number.isInteger(data.kind) || data.kind < 0 || data.kind > 4) return error('이름과 캐릭터를 확인해 주세요.');
     account.name = data.name.trim().slice(0, 16); account.kind = data.kind;
     if (data.outfit !== undefined && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');

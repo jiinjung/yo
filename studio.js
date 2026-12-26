@@ -2,7 +2,7 @@
 const studioUI = (() => {
   const hall=$("studioHall"), directory=$("studioDirectory"), search=$("roomSearch");
   const editor=$("studioEditor"), canvas=$("floorPlan"), status=$("planStatus");
-  const {items,rect,sizes,valid,initial}=studioPlan;
+  const {items,rect,size,valid,initial,turn,position,spots,bounds}=studioPlan;
   const actions={bed:"sleep",desk:"study",sofa:"sit"};
   const selectedAction=()=>items.find(k=>actions[k]===me.activity);
   const inside=()=>me.location==="studio";
@@ -79,6 +79,7 @@ const studioUI = (() => {
     room=state||null;
     me.studio_id=room?.id||null;
     me.studio_name=room?.name||"";
+    $("openCloset").hidden=!room;
     $("arrangeStudio").hidden=!room || room.id!==account?.id;
     message.placeholder=room?"방 채팅...":"공개 채팅...";
     log.replaceChildren();message.value="";
@@ -120,17 +121,19 @@ const studioUI = (() => {
       const a=rect(layout,k);return x>=a.l&&x<=a.r&&y>=a.t&&y<=a.b;
     });
   }
-  function use(key) {
-    const [x,y]=room.layout[key], action=actions[key];
-    const options=key==="sofa"?[x-21,x+21]:[key==="bed"?x+22:x];
-    const target=options.find(px=>!others.some(p=>sameScene(p)&&p.activity===action&&p.tx===px));
+  function use(key,clickX=me.x,clickY=me.y) {
+    const action=actions[key];
+    const options=spots(room.layout,key).sort(([ax,ay],[bx,by])=>
+      dist(clickX,clickY,ax,ay)-dist(clickX,clickY,bx,by));
+    const target=options.find(([px,py])=>!others.some(p=>
+      sameScene(p)&&p.activity===action&&p.tx===px&&p.ty===py));
     if(target==null){toast("친구가 사용 중이에요.");return;}
-    go(target,y-19,-1,action);
+    go(...target,-1,action);
   }
   function interact(x,y) {
     const key=hit(room.layout,x,y);
-    if(key)use(key);
-    else if(x>=202&&x<=269&&y>=44&&y<=144)toast("붙박이 옷장이에요.");
+    if(key)use(key,x,y);
+    else if(x>=202&&x<=269&&y>=44&&y<=144)studioCloset.open();
     else if(x>=17&&x<=66&&y>=217&&y<=306)toast("주방 냉장고예요.");
     else if(x<66&&y>=179&&y<=210)open();
     else return false;
@@ -143,7 +146,11 @@ const studioUI = (() => {
     if(sleeping){
       box(x-16,y-7,33,14,"#8bbba6","#315978");r(x-15,y-6,31,3,"#ceebca");
       label(x+17,y-24,"Zz",dark,10);
-    }else if(p.activity==="study")gadget("work",x,y-6,t);
+    }else if(p.activity==="study"){
+      const angle=room.layout.desk[2]||0;
+      const side=angle===90?-1:angle===270?1:0;
+      gadget("work",x+side*18,y+(side?-4:angle===180?-10:4),t);
+    }
     return true;
   }
   function receive(state,self,sent) {
@@ -155,13 +162,15 @@ const studioUI = (() => {
   const draw=()=>studioArt.furniture(room.layout);
 
   let draft,version,piece="bed",drag=null,busy=false;
-  const hint="가구를 끌거나, 가구를 고른 뒤 원하는 자리를 눌러 보세요.";
+  const hint="가구를 끌어 옮기고 둥근 화살표로 90°씩 돌려 보세요.";
   function preview(layout=draft,ok=true) {
+    $("pieceAngle").textContent=(layout[piece][2]||0)+"°";
     paintPixelCanvas(canvas,()=>{
       c.drawImage(makeCampusBackground("studio"),-180,-120);
       r(0,0,640,360,"#1c263254");
-      c.drawImage(makeCampusBackground("studio"),456,216,344,212,276,96,344,212);
-      for(let x=276;x<=620;x+=8)for(let y=96;y<=308;y+=8)r(x,y,1,1,"#33213265");
+      const {l,t,r:right,b}=bounds;
+      c.drawImage(makeCampusBackground("studio"),l+180,t+120,right-l,b-t,l,t,right-l,b-t);
+      for(let x=l;x<=right;x+=8)for(let y=t;y<=b;y+=8)r(x,y,1,1,"#33213265");
       studioArt.furniture(layout);
       const a=rect(layout,piece),color=ok?"#00746d":"#bb263c";
       c.strokeStyle="#fffcdf";c.lineWidth=4;c.strokeRect(a.l-2,a.t-2,a.r-a.l+4,a.b-a.t+4);
@@ -172,13 +181,25 @@ const studioUI = (() => {
   }
   function choose(key) {piece=key;status.classList.remove("invalid");status.textContent=hint;preview();}
   function movePiece(x,y,commit) {
-    const target={...draft,[piece]:[Math.round(x/4)*4,Math.round(y/4)*4]};
+    const target={...draft,[piece]:position(x,y,draft[piece][2])};
     const ok=valid(target);
     if(commit&&ok)draft=target;
     status.textContent=ok?hint:"생활 공간 안에서 다른 가구와 조금 떨어뜨려 주세요.";
     status.classList.toggle("invalid",!ok);
     preview(commit?draft:target,!commit?ok:true);
   }
+  function rotate(delta) {
+    if(busy||drag)return;
+    const next=turn(draft,piece,delta);
+    if(!next){
+      status.textContent="돌릴 공간이 부족해요. 다른 가구를 조금 옮겨 주세요.";
+      status.classList.add("invalid");
+      return;
+    }
+    draft=next;choose(piece);
+  }
+  $("rotateLeft").onclick=()=>rotate(-90);
+  $("rotateRight").onclick=()=>rotate(90);
   function nudge(dx,dy) {const [x,y]=draft[piece];movePiece(x+dx,y+dy,true);}
   $("arrangeStudio").onclick=()=>{
     if(!mine())return;
@@ -188,6 +209,9 @@ const studioUI = (() => {
   for(const b of $("studioPieces").children)b.onclick=()=>choose(b.dataset.piece);
   for(const b of $("studioArrows").children)b.onclick=()=>nudge(+b.dataset.dx||0,+b.dataset.dy||0);
   editor.onkeydown=e=>{
+    if(e.code==="KeyR"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.preventDefault();rotate(e.shiftKey?-90:90);return;
+    }
     const d={ArrowUp:[0,-4],ArrowDown:[0,4],ArrowLeft:[-4,0],ArrowRight:[4,0]}[e.key];
     if(d&&!busy){e.preventDefault();nudge(...d);}
   };
@@ -200,7 +224,7 @@ const studioUI = (() => {
     const [x,y]=point(e), key=hit(draft,x,y);
     if(key)choose(key);
     const [px,py]=draft[piece];
-    drag={id:e.pointerId,dx:key?px-x:0,dy:key?py-y:sizes[piece][1]/2};
+    drag={id:e.pointerId,dx:key?px-x:0,dy:key?py-y:size(piece,draft[piece][2])[1]/2};
     canvas.setPointerCapture(e.pointerId);
     movePiece(x+drag.dx,y+drag.dy,false);
   };

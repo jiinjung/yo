@@ -102,12 +102,15 @@ function drawDressedSprite(kind, step, sleep, hideFeet, look) {
 }
 
 let fittingLook = {}, fittingItem = "leggings";
-function tryItem(item, color) {
+function wearItem(look,item,color) {
   for (const slot of slots) {
-    if (slot.includes(item)) for (const key of slot) delete fittingLook[key];
+    if (slot.includes(item)) for (const key of slot) delete look[key];
   }
+  look[item] = color;
+}
+function tryItem(item, color) {
+  wearItem(fittingLook,item,color);
   fittingItem = item;
-  fittingLook[item] = color;
   renderFitting();
 }
 function renderFitting() {
@@ -208,3 +211,113 @@ actOptions.append(fittingAction);
 me.outfit = guestOutfit();
 profileView();
 
+
+// Wardrobe previews are personal, even in another player's Studio.
+const studioCloset = (() => {
+  const panel=$("studioClosetDialog"), list=$("closetList"), wearing=$("closetWearing");
+  const status=$("closetStatus"), apply=$("closetApply"), reset=$("closetReset");
+  let owner, look={}, brand="all", busy=false, lastOwned="";
+  const sameLook=(a,b)=>Object.keys(itemNames).every(key=>a[key]===b[key]);
+  function mirror() {
+    paintPixelCanvas($("closetPreview"),()=>{
+      r(0,0,104,68,"#efd7ac");
+      for(let x=4;x<104;x+=9)r(x,0,1,68,"#e5c79b");
+      r(0,51,104,17,"#d7a474");r(0,50,104,2,"#995f42");
+      for(const [width,y,k] of [[31,2,"#714633"],[29,4,"#e2ab6b"],[26,7,"#fdf4d8"],[25,8,"#c3e3da"]]){
+        e(52,28,width,28-y,k);r(52-width,28,width*2+1,27,k);
+      }
+      pixelShape([[33,19],[41,13],[29,40],[29,30]],"#ffffff90");
+      pixelShape([[67,29],[76,18],[76,30],[66,49],[61,49]],"#ffffff60");
+      for(const x of [12,91]){
+        r(x,0,1,17,"#654742");e(x,18,3,4,"#fffbca");e(x,17,6,2,"#267971");r(x-3,14,7,3,"#448c7d");
+        r(x,29,1,7,"#fff8d7");r(x-3,32,7,1,"#fff8d7");
+      }
+      oval(52,56,34,8,"#fef3d4","#98603f");e(52,56,31,6,"#7eaca0");
+      shadow(52,56,17,3);
+      at(look.tote?58:52,54,()=>sprite(me.kind,0,false,false,true,look));
+    });
+    wearing.replaceChildren();
+    for(const [item,color] of Object.entries(look)) {
+      const b=document.createElement("button");
+      const label=palettes[color].name+" "+itemNames[item];
+      b.textContent=label+" ×";b.setAttribute("aria-label",label+" 벗기");
+      b.onclick=()=>{delete look[item];mirror();};
+      wearing.append(b);
+    }
+    reset.disabled=!wearing.childElementCount;
+    if(reset.disabled)wearing.textContent="기본 모습";
+    for(const button of list.querySelectorAll("button")){
+      const {item,color}=button.dataset;
+      button.setAttribute("aria-pressed",String(look[item]===color));
+    }
+    apply.disabled=busy||sameLook(look,me.outfit);
+    status.textContent="";
+  }
+  function render() {
+    const variants=[];
+    for(const item of Object.keys(itemNames)) {
+      for(const color of colorsFor(item))if(shopUI.owns(item,color))
+        variants.push({item,color,store:Object.hasOwn(aloItems,item)?"alo":"aritzia"});
+    }
+    lastOwned=JSON.stringify(phoneStatus?.owned);
+    list.replaceChildren();
+    for(const b of $("closetFilters").children)if(b.dataset.brand)b.setAttribute("aria-pressed",String(brand===b.dataset.brand));
+    for(const {item,color,store} of variants){
+      if(brand!=="all"&&store!==brand)continue;
+      const b=document.createElement("button"),cv=document.createElement("canvas"),shade=document.createElement("small");
+      cv.width=32;cv.height=34;
+      paintPixelCanvas(cv,()=>at(16,17,()=>boutiques[store].product(item,palettes[color])));
+      b.dataset.item=item;b.dataset.color=color;
+      b.setAttribute("aria-label",palettes[color].name+" "+itemNames[item]);
+      shade.style.setProperty("--swatch",palettes[color].main);shade.textContent=palettes[color].name;
+      b.append(cv,document.createTextNode(itemNames[item]),shade);
+      b.onclick=()=>{
+        if(look[item]===color)delete look[item];else wearItem(look,item,color);
+        mirror();
+      };
+      list.append(b);
+    }
+    $("closetCount").textContent="보유 "+list.childElementCount+"개";
+    if(!list.childElementCount){
+      const empty=document.createElement("p");
+      empty.textContent=brand==="all"?"옷장이 비어 있어요. Alo와 Aritzia에서 구입한 옷이 여기에 모여요.":"이 매장에서 구입한 옷이 없어요.";
+      list.append(empty);
+    }
+    mirror();
+  }
+  function open(){
+    if(!account||me.location!=="studio")return;
+    keys={};message.blur();log.hidden=true;
+    owner=account.id;brand="all";look={...me.outfit};
+    render();panel.showModal();list.scrollTop=0;
+    refreshStudy();
+  }
+  for(const b of $("closetFilters").querySelectorAll("button"))b.onclick=()=>{
+    brand=b.dataset.brand;render();list.scrollTop=0;
+  };
+  $("openCloset").onclick=open;
+  reset.onclick=()=>{look={};mirror();};
+  $("closetCancel").onclick=()=>panel.close();
+  panel.oncancel=e=>{if(busy)e.preventDefault();};
+  panel.onclose=()=>{if(!panel.open){list.replaceChildren();wearing.replaceChildren();look={};}};
+  document.addEventListener("palm-account-change",()=>panel.close());
+  // The shop updates the account's inventory on the same event.
+  document.addEventListener("palm-inbox",()=>queueMicrotask(()=>{
+    if(!panel.open||busy||owner!==account?.id)return;
+    if(JSON.stringify(phoneStatus.owned)!==lastOwned)render();
+    else apply.disabled=sameLook(look,me.outfit);
+  }));
+  apply.onclick=async()=>{
+    if(busy||owner!==account?.id||!panel.open)return;
+    busy=panel.inert=true;apply.textContent="갈아입는 중…";
+    try {
+      const data=await api("/auth/profile",{owner,kind:account.kind,name:account.name,outfit:look});
+      if(owner!==account?.id||data.account.id!==owner)return;
+      ++studyRevision;
+      setAccount(data.account);panel.close();sync();
+      toast(Object.keys(data.account.outfit).length?"옷을 갈아입었어요.":"기본 모습으로 돌아왔어요.");
+    } catch(e) {status.textContent=e.message;}
+    finally{busy=panel.inert=false;apply.textContent="갈아입기";}
+  };
+  return {open};
+})();
