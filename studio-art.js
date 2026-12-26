@@ -1,0 +1,206 @@
+// Studio, looking into the long side of the apartment. All furniture uses a
+// bottom-centre anchor, shared by the room, hit tests and scaled floor planner.
+const studioArt = (() => {
+  const ink="#533c40", oak="#d99c62", gold="#f1c58b", rim="#976348",
+    milk="#fff9e9", ceramic="#eee8d7", seam="#b8afa5", teal="#31747a", darkTeal="#264653";
+  const panel=(x,y,w,h,k,border=ink)=>box(x,y,w,h,k,border);
+  function plant(x,y,n=1) {
+    at(x,y,()=>{
+      e(1,0,9,2,"#39263638");
+      for (let i=-2;i<=2;i++) {
+        const top=-25+(Math.abs(i)*4);
+        pixelShape([[0,-6],[i*4-2,top+2],[i*5,top-3],[i*4+2,top+1],[2,-6]],i%2?"#357263":"#549059");
+        r(i*4,top+1,1,4,"#b5cf75");
+      }
+      panel(-6,-10,13,10,"#b86245"); panel(-7,-11,15,4,"#e49460");
+      r(-4,-7,3,5,"#df845c");r(3,-7,2,6,"#984236");
+    },n);
+  }
+  function windowView(x) {
+    at(x,42,()=>{
+      r(-4,1,90,58,"#76604640");
+      panel(-3,-3,88,60,milk,rim);panel(0,0,82,54,"#99d9ec",darkTeal);
+      for(let i=0;i<4;i++)r(1,10+i*4,80,4,["#afe5ef","#c8edef","#dcf2e9","#e4f3de"][i]);
+      e(55,14,13,2,milk);e(59,12,6,3,milk);
+      for(let j=0;j<2;j++)for(let i=0;i<9;i++){
+        let y=34+j*13+R(5),x=5+i*9;
+        e(x,y,5+R(3),8,j?"#498971":"#84b671");
+        e(x-2,y-4,4,4,j?"#76ab58":"#a9d46d");
+      }
+      for(const tx of [15,62]) {
+        r(tx,16,2,37,"#936c4b");
+        for(let d of [-1,1]) {
+          pixelShape([[tx,18],[tx+d*7,12],[tx+d*13,13],[tx+d*9,14],[tx+d*6,17]],"#357464");
+          pixelShape([[tx,18],[tx+d*8,17],[tx+d*12,24],[tx+d*6,20],[tx+d*2,24]],"#235c54");
+        }
+        r(tx,10,2,9,"#477d52");
+      }
+      r(0,1,80,52,"#fff9d61c");
+      for(const u of [13,57]) pixelShape([[u,1],[u+10,1],[u-5,52],[Math.max(0,u-15),52]],"#fffef62b");
+      panel(39,0,4,54,milk,seam);panel(0,25,82,4,milk,seam);
+      panel(-5,51,92,6,milk,"#89746a");r(-3,55,88,1,"#e2cba5");
+      for(let i=0;i<4;i++) { r(-3,-5+i*2,88,2,"#cdb38e");r(-3,-5+i*2,88,1,"#f3dfb8"); }
+      r(77,1,1,19,milk);r(76,19,3,3,rim);
+    });
+  }
+  function bath() {
+    // Porcelain tile, shower curtain, enamel bath, wc and vanity with a mirror.
+    r(12,32,184,139,"#c5d6cd");
+    for(let y=36;y<164;y+=12)for(let x=14;x<188;x+=15)
+      r(x,y,14,11,y<95?"#edf3e4":(x+y)%3?"#e5ddc9":"#f5ead4");
+    panel(10,29,190,7,oak); panel(194,31,6,145,gold);
+    panel(10,169,118,7,gold);panel(182,169,18,7,gold);
+    r(11,176,117,4,"#74433745");r(182,176,19,4,"#74433745");
+    r(20,151,62,7,"#4a4d5960");
+    panel(19,82,60,72,"#e6e6db","#59676d");panel(22,85,54,59,"#b0c5c4","#839791");
+    panel(25,89,48,51,"#e3f6f1","#8ca6ac");r(27,93,44,36,"#badee1");
+    for(let i=0;i<12;i++)r(28+R(38),95+R(30),5,1,milk);
+    r(21,145,55,3,milk);
+    panel(32,136,28,17,teal,darkTeal);r(34,138,24,2,"#65b7a9");r(34,149,24,1,milk);
+    r(65,57,3,35,"#879b9a");r(54,56,14,3,"#879b9a");e(54,59,6,3,"#697878");r(50,59,8,1,milk);
+    panel(16,44,67,4,"#a7b1aa");
+    for(let i=0;i<5;i++){
+      r(20+i*5,44,2,5,"#937e59");r(18+i*5,48,6,78-i%2*3,i%2?"#e9dcb3":"#fff9d9");
+      r(18+i*5,48,1,76,"#c0b698");
+    }
+    panel(91,49,27,26,milk,seam);r(104,50,1,23,seam);r(101,63,1,6,rim);r(107,63,1,6,rim);
+    e(106,128,17,4,"#66544644");
+    panel(89,82,32,24,milk,"#647777");r(94,86,6,2,"#789593");
+    oval(105,113,16,16,milk,"#647777");e(105,111,12,10,"#bbcacc");e(105,109,9,7,"#95baba");
+    panel(132,40,49,46,milk,rim);panel(134,42,45,42,"#a3caca",seam);
+    for(let n of [0,8])pixelShape([[160+n,43],[165+n,43],[147+n,83],[142+n,83]],"#e5f4ed");
+    panel(128,89,58,30,"#e0dcc9");panel(130,96,54,21,ceramic,seam);r(156,97,1,19,seam);
+    panel(125,82,64,15,milk);oval(156,90,16,5,"#b1cbcb","#a4988f");r(154,81,4,9,"#789393");r(155,81,1,7,milk);
+    panel(178,78,6,9,teal);panel(126,134,56,22,"#478a85",darkTeal);r(129,138,50,1,"#bde5c6");r(129,151,50,1,"#bde5c6");
+  }
+  function kitchen() {
+    r(10,216,226,110,"#b8aca1");
+    for(let y=217;y<320;y+=17)for(let x=12;x<232;x+=20)r(x,y,19,16,"#efdfc6");
+    panel(18,218,48,87,milk);panel(20,221,44,28,"#f3f2e4",seam);panel(20,250,44,53,ceramic,seam);
+    r(23,234,3,12,"#716469");r(23,254,3,23,"#716469");r(57,251,5,51,"#dbd9cc");
+    panel(34,256,19,17,milk,"#cdad84");r(36,260,15,1,"#af6656");r(36,265,11,1,"#af6656");e(43,256,3,3,"#b62f42");e(50,235,4,4,teal);
+    r(66,293,165,16,"#43212d45");
+    panel(65,265,131,40,ceramic);
+    for(let i=0;i<4;i++){panel(66+32*i,276,32,27,"#f3e7ce","#938272");r(78+32*i,280,9,2,rim);}
+    panel(64,246,132,30,milk);r(66,271,127,4,"#d7c5a8");
+    panel(70,247,48,25,"#bab7af");panel(71,277,46,26,"#58565d");r(75,281,38,3,"#aaa996");r(75,287,38,11,"#343843");
+    for(let x of [81,105])for(let y of [254,265]){oval(x,y,9,5,"#343238","#807975");e(x,y,4,2,"#625b5e");}
+    oval(81,247,8,7,ink,ink);e(81,247,6,5,milk);
+    oval(81,254,10,7,"#bb3538");r(77,248,8,2,"#f96b48");r(72,255,18,2,"#762335");
+    panel(129,250,47,20,"#acb9b5","#706970");panel(132,253,41,15,"#849699","#fdf3e4");
+    r(148,242,4,15,"#5e686d");r(149,242,10,3,"#94b5b0");r(156,244,3,5,"#5e686d");r(137,265,15,16,"#a73e37");r(137,277,15,2,"#f0785d");
+    panel(189,227,42,82,ceramic); panel(184,225,50,71,milk);r(186,291,46,4,"#dcc19c");
+    panel(193,233,14,17,"#398682");oval(200,232,7,3,darkTeal);oval(209,242,5,6,milk,teal);
+    for(let yy of [254,271]){oval(217,yy,6,4,teal,darkTeal);e(217,yy,4,2,darkTeal);}
+    for(let yy of [251,287]){e(251,yy+13,14,5,"#54342541");for(let d of [-8,7])panel(250+d,yy,4,13,oak);oval(251,yy,13,8,oak);e(251,yy-2,11,5,gold);}
+  }
+  function background() {
+    r(-180,-120,1000,600,"#665050");
+    r(-180,-120,1000,212,"#e8ceaa");
+    r(-180,0,1000,100,"#f5e7c9");r(-180,0,1000,12,"#c68c63");r(-180,13,1000,4,"#e1bf94");
+    for(let x=0;x<640;x+=29)r(x,18,1,80,"#bf805414");
+    r(-180,96,1000,386,"#905d4a");
+    for(let y=98;y<480;y+=14)for(let x=-185-R(63);x<820;) {
+      const w=64+R(43);
+      r(x,y,w-1,13,["#d1986a","#dca372","#e0a877","#e8b883"][R(4)]);
+      r(x,y,w-1,1,"#ffddb280");r(x+6+R(15),y+5+R(6),w/3,1,"#87443627");x+=w;
+    }
+    panel(4,10,632,334,"#eacba3",ink);r(10,16,620,321,"#f9ecd1");r(10,15,620,10,"#ebd0ad");
+    r(10,95,620,243,"#c2a082"); r(10,95,620,8,rim);r(10,95,620,2,gold);
+    r(11,103,618,233,"#d6bda3");
+    for(let i=0;i<4900;i++)r(11+R(616),104+R(231),R(3)+1,1,["#ffedcc4a","#ab76512e"][i%2]);
+    for(let x of [10,626])r(x,15,4,320,"#bc865d");
+    r(9,332,622,5,"#bd8057");r(9,332,622,2,"#f6cb99");r(4,343,632,6,"#643c35");
+    // Wool rug under the desk and sofa with a woven diamond border.
+    panel(308,167,276,124,"#7f9b91","#826754");
+    panel(312,171,268,116,"#c9cead","#f7e4b7");panel(318,177,256,104,"#8cae9f","#386f70");
+    for(let x=320;x<574;x+=12)for(let y of [181,276]){e(x+3,y,3,2,"#fce2b1");r(x+2,y,3,1,teal);}
+    for(let y=171;y<288;y+=4)for(let x of [304,584])r(x,y,4,2,"#ffeac0");
+    for(let i=0;i<800;i++) r(320+R(250),185+R(87),2,1,"#24525c14");
+    for(let x of [300,464]){
+      windowView(x);
+      pixelShape([[x,103],[x+84,103],[x+35,222],[x-49,222]],"#fffbd435");
+      pixelShape([[x+43,103],[x+47,103],[x-2,222],[x-6,222]],"#995e3d24");
+    }
+    // Empty maple shelving between the windows.
+    panel(393,39,60,53,oak,rim);
+    for(let y of [40,56,72]){
+      r(396,y+3,51,13,"#ba7d4e");r(396,y+3,51,3,"#90573f");
+      r(396,y+6,3,10,"#a16341");r(447,y+3,3,13,"#e5a868");
+      r(396,y+14,54,2,"#dc995d");
+    }
+    for(let y of [40,56,72,88]){r(393,y,60,4,rim);r(393,y,60,2,"#ffcf87");}
+    panel(563,44,48,37,milk);panel(566,47,42,31,"#a4dfe4",rim);r(567,67,40,10,"#82a053");
+    r(574,60,25,13,"#af3937");pixelShape([[571,61],[586,50],[602,61]],milk);r(583,64,7,9,"#693e3b");
+    r(577,64,3,4,milk);r(593,64,3,4,milk);plant(609,117,1.3);
+    bath();
+    // Built-in maple wardrobe between the bathroom and windows.
+    r(203,139,70,9,"#633d3744");panel(202,44,67,98,oak);
+    for(let x of [205,236]){panel(x,49,30,89,gold,rim);panel(x+3,52,24,62,"#e7b67d","#c28b5d");panel(x+3,118,24,17,oak,rim);r(x+10,122,10,2,milk);}
+    for(let x of [229,239])panel(x,85,3,12,"#fff0ab");
+    r(201,43,69,4,rim);r(201,43,69,2,gold);
+    kitchen();
+    panel(12,181,63,26,teal,darkTeal);
+    for(let i=0;i<4;i++)r(16+4*i,183,2,22,"#75ad94");
+    for(let y of [181,204])panel(6,y,9,6,gold);
+    r(6,186,8,18,"#885538");
+    // Sunlight across the threshold.
+    r(14,187,55,15,"#ffefb933");
+  }
+  function bed() {
+    const blue="#426885", deep="#214c68";
+    panel(-63,-55,126,51,oak);r(-60,-12,119,5,rim);
+    for(let x of [-63,56])panel(x,-13,7,13,gold);
+    panel(55,-64,9,60,oak);r(57,-62,4,26,gold);
+    panel(-61,-53,120,40,milk);r(-60,-20,118,6,"#dfd3bd");
+    panel(-59,-53,88,39,blue,deep);r(-58,-21,86,6,"#315978");
+    r(-58,-44,86,18,"#9bc6b0");r(-58,-44,86,2,"#cce3bf");
+    for(let x=-56;x<27;x+=5)r(x,-51,1,35,"#c8edf72e");
+    for(let y=-41;y<-25;y+=3)r(-58,y,86,1,"#598d8536");
+    panel(21,-54,10,41,"#6898ae",deep);r(22,-52,2,38,"#b6d5dc");
+    for(let [x,y,w,h,k] of [[34,-52,21,25,"#acc7a5"],[30,-36,24,16,"#5795a5"],[27,-46,17,16,deep]]){
+      panel(x,y,w,h,k,deep);r(x+2,y+2,w-4,2,"#fffde359");r(x+2,y+h-4,w-4,2,"#1832414d");
+    }
+    panel(-64,-41,6,41,oak);r(-63,-39,3,25,gold);
+    panel(-63,-22,6,22,gold);
+  }
+  function desk() {
+    for(let dx of [-49,43])panel(dx,-32,7,32,oak);
+    panel(-4,-25,8,18,"#605254");r(-19,-6,38,3,ink);for(let x of [-18,-2,14])r(x,-3,4,3,ink);
+    panel(-17,-60,34,41,"#6b2138");panel(-14,-58,28,27,"#a53946");r(-13,-57,26,2,"#dc6559");
+    for(let [x,y,w] of [[-4,-55,9],[-5,-54,3],[-5,-53,3],[-4,-52,8],[2,-51,3],[2,-50,3],[-4,-49,8]])r(x,y,w,1,milk);
+    panel(-51,-39,102,21,oak);panel(-52,-42,104,20,gold);r(-50,-40,100,2,milk);r(-50,-25,100,2,"#fff1bc");
+    // Empty desktop and open cubby. The laptop belongs to the seated player.
+    r(-47,-36,48,1,"#e6b579");r(18,-36,29,1,"#e6b579");r(-12,-30,42,1,"#ffdb9f");
+    panel(25,-21,26,19,oak);panel(27,-19,22,15,rim);
+    r(30,-15,18,9,"#c48953");r(28,-6,20,2,gold);
+  }
+  function sofa() {
+    const edge="#34323c", trim="#64616b", cloth="#89838a";
+    for(let x of [-54,48])panel(x,-10,6,10,rim);
+    panel(-56,-55,112,50,trim,edge);r(-53,-53,106,3,"#aaa0a0");
+    for(let i=0;i<3;i++){
+      const x=-48+i*32;
+      panel(x,-52,33,28,cloth,edge);r(x+2,-50,29,2,"#b5aaaa");
+      panel(x,-27,33,17,"#90898a",edge);r(x+1,-16,31,5,trim);r(x+2,-25,29,2,"#b5aaaa");
+    }
+    r(-54,-9,108,3,"#45434f");
+    for(let d of [-1,1]){
+      panel(53*d-6,-34,13,29,trim,edge);r(53*d-4,-32,9,9,cloth);r(53*d-4,-32,9,2,"#b7a8a0");
+      const x=36*d;
+      panel(x-9,-43,18,20,d<0?"#963f42":"#c2843e");
+      for(let n=-6;n<9;n+=6)for(let m=-39;m<-23;m+=6)e(x+n,m,2,2,d<0?"#e5a474":"#ffe094");
+    }
+  }
+  function furniture(layout) {
+    for(const key of studioPlan.items) {
+      const [x,y]=layout[key], [w,h]=studioPlan.sizes[key];
+      r(x-w/2+2,y-h+10,w,h-5,"#5236472c");e(x,y-1,w/2+3,5,"#492a3945");
+    }
+    for (const key of studioPlan.items.slice().sort((a,b)=>layout[a][1]-layout[b][1])) {
+      const [x,y]=layout[key];
+      at(x,y,({bed,desk,sofa})[key]);
+    }
+  }
+  return {background,furniture};
+})();

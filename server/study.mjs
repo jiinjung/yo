@@ -1,5 +1,6 @@
 import { scryptAsync } from '@noble/hashes/scrypt.js';
 
+import { studioRoute } from './studio.mjs';
 import { calendarRoute, campusDay } from './calendar.mjs';
 import { shopRoute, variants, ownedFor } from './shop.mjs';
 import { photosRoute, photoLimit } from './photos.mjs';
@@ -113,7 +114,7 @@ export async function studyBoard(DB, account) {
 export async function studyRoute(req, DB, bucket) {
   const path = new URL(req.url).pathname;
   const photoPath = path.startsWith('/photos/');
-  if (!photoPath && path !== '/photos' && !path.startsWith('/auth/') && path !== '/study' && path !== '/inbox' && path !== '/shop' && path !== '/calendar') return null;
+  if (!photoPath && path !== '/photos' && !path.startsWith('/auth/') && path !== '/study' && path !== '/inbox' && path !== '/shop' && path !== '/calendar' && path !== '/studio') return null;
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
   const reply = (body, status = 200, extra = {}) => Response.json(body, { status, headers: { ...headers, ...extra } });
   const error = (message, status = 400) => reply({ error: message }, status);
@@ -175,6 +176,7 @@ export async function studyRoute(req, DB, bucket) {
     return calendarRoute(DB, account, data, reply, error);
   }
   if (!account) return error('먼저 로그인해 주세요.', 401);
+  if (path === '/studio') return studioRoute(DB, account, data, reply, error);
   if (path === '/photos') return photosRoute(DB, bucket, account, data, null, headers, reply, error);
   if (path === '/inbox') return inboxRoute(DB, account, data, reply, error);
   if (path === '/shop') {

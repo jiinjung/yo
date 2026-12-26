@@ -90,18 +90,19 @@
     const self = players.find(p => p.self);
     const own = p => p.self || (p.account_id && p.account_id === self?.account_id);
     const peers = players.filter(p => !own(p) && !bots.has(p.uid));
-    const places = new Map(peers.map(p => [p.uid,locationOf(p)]));
+    const placeKey=p=>p.studio_id||locationOf(p);
+    const places = new Map(peers.map(p => [p.uid,placeKey(p)]));
     const accounts = new Set(peers.map(p => p.account_id).filter(Boolean));
     // The initial snapshot and a long reconnect are a baseline, not a set of arrivals.
     if (previousRoom && time-lastRoomTime < 20000) {
       const arrivals = peers.filter(p => {
-        if (p.away) return false;
+        if (p.away || ((me.studio_id || p.studio_id) && !sameScene(p))) return false;
         const before = previousRoom.places.get(p.uid);
         if (!before) return !p.account_id || !previousRoom.accounts.has(p.account_id);
-        return before !== places.get(p.uid) && places.get(p.uid) === locationOf(me);
+        return before !== places.get(p.uid) && places.get(p.uid) === placeKey(me);
       });
       if (arrivals.length) {
-        const p = arrivals[0], place = campusPlaces[places.get(p.uid)].name;
+        const p = arrivals[0], place = p.studio_id ? studioUI.name(p) : campusPlaces[places.get(p.uid)].name;
         const label = arrivals.length > 1 ? p.name + "님 외 " + (arrivals.length-1) + "명" : p.name + "님";
         notify("join",p,"친구 입장 · " + place,label + "이 들어왔어요");
       }
@@ -109,7 +110,7 @@
         !bots.has(m.uid) && m.uid !== me.id.slice(0,10) && !players.some(p => p.uid === m.uid && own(p)));
       if (fresh.length) {
         const msg = fresh.at(-1);
-        notify("chat",msg,"공개 채팅 · " + msg.name,msg.msg);
+        notify("chat",msg,(me.studio_id?"방 채팅 · ":"공개 채팅 · ") + msg.name,msg.msg);
       }
     }
     previousRoom = {places,accounts};

@@ -1166,6 +1166,7 @@ restGym.onclick = () => {
 function doAction(mode) {
   act.close();
   petMenu.close();
+  if(me.location==="studio" && ["sleep","study"].includes(mode)){studioUI.use(mode==="study"?"desk":"bed");return;}
   if (mode === "cafeSit" || (mode === "study" && currentShop()?.study)) { showCafeMeetings(-1, mode === "study"); return; }
   if (mode === "photo" || mode === "coffee") {
     startCampusAction(mode);
@@ -1351,13 +1352,14 @@ feedKuni.onclick = () => doAction("feedKuni");
 playLuna.onclick = () => doAction("play");
 const friendKey = (p) => p.uid || p.id;
 function renderFriends() {
-  if (!others.some((p) => friendKey(p) === selectedFriend)) selectedFriend = "";
-  const json = JSON.stringify([others.map((p) => [friendKey(p), p.name, p.kind, p.away]), selectedFriend]);
+  const friends=others.filter(p=>me.studio_id ? sameScene(p) : !p.studio_id);
+  if (!friends.some((p) => friendKey(p) === selectedFriend)) selectedFriend = "";
+  const json = JSON.stringify([friends.map((p) => [friendKey(p), p.name, p.kind, p.away]), selectedFriend]);
   if (json === friendJSON) return;
   friendJSON = json;
   friendList.replaceChildren();
-  if (!others.length) friendList.textContent = "지금은 함께 있는 다른 친구가 없어요.";
-  for (const p of others) {
+  if (!friends.length) friendList.textContent = "지금은 함께 있는 다른 친구가 없어요.";
+  for (const p of friends) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = p.name + " · " + characterName(p) + (p.away ? " · 다른 탭에 가 있는 중이에요" : "");
@@ -1368,7 +1370,7 @@ function renderFriends() {
     };
     friendList.append(button);
   }
-  const target = others.find((p) => friendKey(p) === selectedFriend);
+  const target = friends.find((p) => friendKey(p) === selectedFriend);
   friendStatus.textContent = target ? "선택한 친구: " + target.name : "친구를 선택해 주세요.";
   nagFriend.disabled = !target;
 }
@@ -1425,6 +1427,7 @@ function go(x, y, forced = -1, mode = "") {
       y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8
     ).sort((a,b) => dist(x,y,a.x,a.y-13) - dist(x,y,b.x,b.y-13))[0];
     if (target) { showPlayerCalendar(target); return; }
+    if(me.location==="studio" && studioUI.interact(x,y))return;
   }
   if (!mode && forced < 0 && isCafe(sceneOf(me))) {
     if (me.location === "coho" && x >= 305 && x <= 359 && y >= 56 && y <= 92) { cohoWatchRoom.open(); return; }
@@ -1561,9 +1564,10 @@ function go(x, y, forced = -1, mode = "") {
       route.push([x, 220], [x, 226]);
     }
   }
-  if (goal >= 0 || isFeeding(mode) || mode === "photo" || mode === "coffee") route.push([x, y]);
+  if (goal >= 0 || (me.location==="studio" && mode) || isFeeding(mode) || mode === "photo" || mode === "coffee") route.push([x, y]);
 }
 function leaveSeat() {
+  if(me.location==="studio")studioUI.unstick();
   pendingCafeItem = "";
   me.activity = "";
   if (me.seat >= 10 && me.seat < 14) me.y += 29;
@@ -1648,7 +1652,7 @@ function isBoutique(place) { return place === "alo" || place === "aritzia"; }
 function resize() {
   let ratio = innerWidth / innerHeight;
   world.width =
-    ratio < 1 ? Math.round((isBoutique(me.location) ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
+    ratio < 1 ? Math.round(((isBoutique(me.location)||me.location==="studio") ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
   world.height = Math.round(world.width / ratio);
   world.style.width = innerWidth + "px";
   world.style.height = innerHeight + "px";
@@ -1735,6 +1739,8 @@ function frame(t) {
   // Frame the full shop sign on portrait screens while the player is near the window.
   let cameraX = me.location === "aritzia" && world.width < 360
     ? Math.max(me.x-48, Math.min(264, me.x+48)) : me.x;
+  if (me.location === "studio" && world.width < 360)
+    cameraX = Math.max(me.x-42,Math.min(434,me.x+42));
   if (me.location === "starbucks" && world.width < 280 && isCafeSeat(me)) {
     cameraX = starbucksZones.find(z=>z.ids.includes(me.seat)).cx;
   }
@@ -1747,7 +1753,8 @@ function frame(t) {
   c.translate(ox, oy);
   const background = sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me));
   c.drawImage(background, -180, -120);
-  if (me.location === "coho") animateCoho(t);
+  if (me.location === "studio") studioUI.draw();
+  else if (me.location === "coho") animateCoho(t);
   else if (me.location === "starbucks") animateStarbucks(t);
   if ((goal >= 15 && goal <= 16) || (isCafe(sceneOf(me)) && goal >= 20)) {
     for (let i = 0; i < route.length; i += 3) {
@@ -1778,6 +1785,7 @@ function frame(t) {
         y = Math.round(p.y) - (p.seat >= 0 && p.seat < 14 ? 4 : 0),
         b = p.walk ? Math.round(Math.sin(t / 60) * 1.6) : 0;
       shadow(x, y, 13, 3);
+      if (p.location==="studio" && studioUI.seated(p,x,y,t)) {labels.push([x,y-characterLabelHeight(p),p]);continue;}
       if (isCafeSeat(p)) {
         drawCafeSeatedGuest(p, x, y, t);
         labels.push([x, y - characterLabelHeight(p), p]);
@@ -1854,6 +1862,7 @@ async function sync() {
   busy = true;
   let s = me.seat,
     sentLocation = sceneOf(me),
+    sentStudio = me.studio_id, sentAction=me.activity,
     sentAway = document.hidden,
     screenCommand = sentLocation === "coho" ? cohoWatchRoom.pending() : undefined,
     requestStart = performance.now(),
@@ -1866,8 +1875,13 @@ async function sync() {
       body: JSON.stringify({ ...me, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
+    if (res.status===401 && sentStudio && sentStudio===me.studio_id) {
+      travelTo("main",false);refreshStudy();toast("Studio는 로그인 후 이용해 주세요.");return;
+    }
     if (!res.ok) throw new Error("Sync failed: " + res.status);
-    let { g, c, t, screen } = await res.json();
+    let { g, c, t, screen, studio } = await res.json();
+    if((sentStudio||null)!==(me.studio_id||null))return;
+    if(sentStudio)studioUI.receive(studio,g.find(p=>p.self),sentAction);
     if (sentLocation === "coho" && me.location === "coho") {
       cohoWatchRoom.receive(screen, t, requestStart, screenCommand);
     }
@@ -1891,10 +1905,11 @@ async function sync() {
       .filter((p) => !p.self)
       .map((p) => {
         let prev = others.find((o) => o.uid === p.uid);
-        const movedScene = prev && sceneOf(prev) !== sceneOf(p);
+        const movedScene = prev && (sceneOf(prev) !== sceneOf(p) || prev.studio_id !== p.studio_id);
         return {
           ...prev,
           ...p,
+          ...(movedScene?{said:"",until:0}:{}),
           visitor: false,
           seat: p.seat ?? -1,
           x: movedScene ? p.x : prev?.x ?? p.x,
@@ -1914,7 +1929,7 @@ async function sync() {
           roster.close();
           showPlayerCalendar(p);
         };
-        a.textContent = p.name + " · " + campusPlaces[locationOf(p)].name + " · " + characterName(p) + " · " + activityLabel(p);
+        a.textContent = p.name + " · " + (p.studio_id?studioUI.name(p):campusPlaces[locationOf(p)].name) + " · " + characterName(p) + " · " + activityLabel(p);
         return a;
       }),
     );
@@ -1935,7 +1950,7 @@ async function sync() {
         log.append(line);
         if (m.id > seenChat && t - m.t < 6000) {
           let p = [me, ...others].find((o) => (o === me ? id.slice(0, 10) : o.uid) === m.uid);
-          if (p) {
+          if (p && (p.studio_id||null)===(me.studio_id||null)) {
             p.said = m.msg;
             p.until = performance.now() + 6000;
           }

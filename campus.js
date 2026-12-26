@@ -1,5 +1,6 @@
 // 캠퍼스 지도, 장소 이동, 장소별 행동. 실제 위치는 /sync로 함께 공유합니다.
 const campusPlaces = {
+  studio: {name:"Studio", scene:"studio", x:360, y:232, description:"내 방을 꾸미거나 친구 방에 놀러 가요. 침대와 소파에서 쉬고 책상에서 공부할 수 있어요."},
   alo: { name: "Alo", scene: "alo", x: 320, y: 267, description: "팜트리 길 끝, Stanford Shopping Center의 알로 매장이에요. 운동복을 입고 타이다이 토트백을 들어 보세요." },
   aritzia: { name: "Aritzia", scene: "aritzia", x: 264, y: 267, description: "Stanford Shopping Center의 아리치아예요. 쇼윈도에서 코트, 원피스, 로고 후드티와 튜브탑을 입어 보세요." },
   main: { name: "Main Quad", scene: "main", x: 320, y: 276, description: "익숙한 Main Quad에서 공부하고 쉬어요. 루나와 쿠니에게 따로 밥을 줄 수도 있어요." },
@@ -10,8 +11,8 @@ const campusPlaces = {
   starbucks: { name: "Starbucks", scene: "starbucks", x: 320, y: 274, description: "스탠포드 북스토어 옆 카페예요. 바리스타에게 주문하고 4인 테이블에서 친구들과 공부해요." },
 };
 let selectedPlace = "main", campusSyncReady = false, campusMapJSON = "", currentPlaceLabel = "", sceneFriendsJSON = "";
-function sceneOf(p) { return p.location === "oval" || isBoutique(p.location) || isCafe(p.location) ? p.location : "main"; }
-function sameScene(p) { return sceneOf(p) === sceneOf(me); }
+function sceneOf(p) { return p.location === "studio" || p.location === "oval" || isBoutique(p.location) || isCafe(p.location) ? p.location : "main"; }
+function sameScene(p) { return sceneOf(p) === sceneOf(me) && (me.location !== "studio" || me.studio_id === p.studio_id); }
 function locationOf(p) {
   const scene = sceneOf(p);
   if (scene !== "main") return scene;
@@ -19,6 +20,7 @@ function locationOf(p) {
   return p.seat >= 15 || (x >= gymArea.left && x <= gymArea.right && y >= gymArea.top && y <= gymArea.bottom) ? "gym" : "main";
 }
 function campusBlocked(x, y) {
+  if(me.location==="studio")return studioUI.blocked(x,y);
   if (x < 18 || x > 622 || y < 128 || y > 333) return true;
   if (isBoutique(me.location)) return boutiques[me.location].blocked(x, y);
   if (!currentShop()) return false;
@@ -43,6 +45,7 @@ function campusHit(x, y) {
 }
 function actionAtPlace(mode) {
   if (["todo", "reels", "nag", "shout"].includes(mode)) return true;
+  if(me.location==="studio" && ["study","sleep"].includes(mode))return true;
   if (mode === "study" && currentShop()?.study) return true;
   if (mode === "outfit") return isBoutique(me.location);
   if (mode === "photo") return sceneOf(me) === "oval";
@@ -58,7 +61,7 @@ function updatePlaceLabel() {
   locationLabel.textContent = campusPlaces[place].name;
   $("watchBtn").hidden = place !== "coho";
   placeAction.hidden = place === "main";
-  placeAction.textContent = { gym: "운동하기", oval: "사진 찍기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[place] || "";
+  placeAction.textContent = { studio:"방 찾기", gym: "운동하기", oval: "사진 찍기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[place] || "";
   if (campusMap.open) renderCampusMap();
 }
 function updateSceneFriends() {
@@ -69,14 +72,14 @@ function updateSceneFriends() {
     sceneFriendsJSON = "";
     return;
   }
-  const present = [me, ...others].filter((p) => sceneOf(p) === scene);
-  const signature = JSON.stringify([scene, present.map((p) => [friendKey(p), p.account_id, p.name, p.kind, p.outfit, p.away])]);
+  const present = [me, ...others].filter(sameScene);
+  const signature = JSON.stringify([scene, me.studio_id, me.studio_name, present.map((p) => [friendKey(p), p.account_id, p.name, p.kind, p.outfit, p.away])]);
   sceneFriends.hidden = false;
   if (signature === sceneFriendsJSON) return;
   sceneFriendsJSON = signature;
   sceneFriends.replaceChildren();
   const title = document.createElement("strong");
-  title.textContent = campusPlaces[scene].name + " · " + present.length + "명";
+  title.textContent = (scene==="studio" ? studioUI.name(me) : campusPlaces[scene].name) + " · " + present.length + "명";
   sceneFriends.append(title);
   for (const p of present) {
     const badge = document.createElement("button"), face = document.createElement("canvas");
@@ -111,6 +114,7 @@ function activityLabel(p) {
   if (p.activity === "coffee") return (cafeProducts[p.cafeItem]?.name || "커피") + (cafeProducts[p.cafeItem]?.food ? " 먹는 중" : " 마시는 중");
   if (p.activity === "meetingSerious") return "ㅈㄴ 진지한 미팅 중";
   if (p.activity === "meetingCasual") return "안진지한 미팅 중";
+  if(p.location==="studio" && p.activity==="sit")return "소파에서 쉬는 중";
   if (isCafeSeat(p) && p.activity === "sit") {
     const where = cafeShops[p.location].seats.find(s => s.id === p.seat).area?.split(" · ")[0] || "테이블";
     return where + "에 앉아 쉬는 중";
@@ -119,7 +123,7 @@ function activityLabel(p) {
 }
 function renderCampusMap() {
   const players = joined ? [me, ...others] : [];
-  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.account_id, p.name, p.kind, p.outfit, locationOf(p), p.activity, p.cafeItem, p.away, activityLabel(p)])]);
+  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.account_id, p.name, p.kind, p.outfit, locationOf(p), p.studio_id, p.studio_name, p.activity, p.cafeItem, p.away, activityLabel(p)])]);
   if (signature === campusMapJSON) return;
   campusMapJSON = signature;
   for (const button of document.querySelectorAll(".map-place")) {
@@ -145,6 +149,7 @@ function renderCampusMap() {
   mapPlaceTitle.textContent = destination.name;
   mapPlaceInfo.textContent = destination.description;
   travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { gym: "운동 고르기", oval: "사진 찍으러 가기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[selectedPlace] : destination.name + "로 이동";
+  if(selectedPlace==="studio")travelBtn.textContent="내 방 · 친구 방 찾기";
   mapFriends.replaceChildren();
   if (!present.length) {
     const empty = document.createElement("p"); empty.textContent = "아직 아무도 없어요. 먼저 가 볼까요?"; mapFriends.append(empty);
@@ -153,7 +158,7 @@ function renderCampusMap() {
     const row = document.createElement("button"), cv = document.createElement("canvas"), text = document.createElement("span"), state = document.createElement("small");
     cv.width = cv.height = 36; icon(cv, appearanceOf(p), p.outfit);
     text.textContent = p.name + (p === me ? " (나)" : "");
-    state.textContent = activityLabel(p); text.append(document.createElement("br"), state);
+    state.textContent = (p.location==="studio"?studioUI.name(p)+" · ":"")+activityLabel(p); text.append(document.createElement("br"), state);
     row.append(cv, text);
     row.type = "button"; row.onclick = () => { campusMap.close(); showPlayerCalendar(p); };
     mapFriends.append(row);
@@ -177,7 +182,8 @@ function arrivalPoint(place) {
   }
   return destination;
 }
-function travelTo(place, openAction = true) {
+function travelTo(place, openAction = true, room = null) {
+  if(place==="studio"&&!room){campusMap.close();studioUI.open();return;}
   const destination = campusPlaces[place];
   if (!joined || !destination) return;
   campusMap.close(); placeMenu.close(); gymMenu.close(); act.close(); petMenu.close(); photoAlbum.close();
@@ -188,20 +194,22 @@ function travelTo(place, openAction = true) {
   if (me.location === "starbucks") resetStarbucksOrder();
   if (sceneOf(me) !== destination.scene) { me.cafeItem = ""; me.cafeReceipt = ""; }
   leaveSeat();
-  const changeZoom = isBoutique(me.location) !== isBoutique(destination.scene);
+  if(me.location==="studio" || room)studioUI.enter(room);
+  const changeZoom = (isBoutique(me.location)||me.location==="studio") !== (isBoutique(destination.scene)||place==="studio");
   me.location = destination.scene;
   if (changeZoom && innerWidth < innerHeight) resize();
   const spot = arrivalPoint(place);
   me.x = spot.x; me.y = spot.y; me.walk = false;
   me.said = ""; me.until = 0;
   updatePlaceLabel();
-  toast(isBoutique(place) ? "마네킹이나 ‘옷 입어보기’를 눌러 보세요." : destination.name + "에 도착했어요.");
+  toast(room ? studioUI.name(me)+"에 왔어요. 가구를 눌러 보세요." : isBoutique(place) ? "마네킹이나 ‘옷 입어보기’를 눌러 보세요." : destination.name + "에 도착했어요.");
   sync();
   if (openAction && place !== "coho" && place !== "starbucks" && place !== "main" && !isBoutique(place)) showPlaceMenu();
 }
 function showPlaceMenu() {
   const place = locationOf(me);
   keys = {}; message.blur(); log.hidden = true;
+  if (place==="studio") {studioUI.open();return;}
   if (isBoutique(place)) { showFitting(); return; }
   if (place === "gym") { doAction("gym"); return; }
   if (place !== "oval" && !isCafe(place)) return;

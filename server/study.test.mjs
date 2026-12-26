@@ -585,3 +585,49 @@ test('Starbucks reserves two two-tops and two four-tops without taking seats fro
   assert.equal((await visit(13,52,'coho')).find(p=>p.self).seat,null);
   assert.equal((await visit(13,52,'starbucks','meetingCasual')).find(p=>p.self).seat,52);
 });
+
+test('Studio belongs to the account, supports offline visits, validates furniture and handles conflicting saves', async t => {
+  const {call,signup} = fixture(t);
+  const one=await signup('first_room'), two=await signup('second_room');
+  const id=one.data.account.id, other=two.data.account.id;
+  const visit={op:'visit',id};
+  assert.equal((await call('/studio',visit)).status,401);
+  const first=(await call('/studio',visit,two.cookie)).data;
+  assert.equal(first.version,0);
+  const directory=(await call('/studio',{op:'list'},two.cookie)).data.rooms;
+  assert.deepEqual(directory.map(a=>a.id),[other,id]);
+  assert.ok(directory.every(r=>!r.closet && !r.password_hash && !r.studio_layout));
+  const layout={...first.layout,bed:[540,172]}, save={op:'save',id,version:0,layout};
+  assert.equal((await call('/studio',save,two.cookie)).status,403);
+  for(const bed of [null,[0,0],[540.1,172],layout.sofa,[350,180],[544,321],[544,160,3]]) {
+    assert.equal((await call('/studio',{...save,layout:{...layout,bed}},one.cookie)).status,400);
+  }
+  assert.equal((await call('/studio',save,one.cookie)).data.version,1);
+  assert.equal((await call('/studio',save,one.cookie)).status,409);
+  await call('/auth/logout',{},one.cookie);
+  assert.deepEqual((await call('/studio',visit,two.cookie)).data.layout,layout);
+  assert.deepEqual((await call('/studio',{...visit,id:other},two.cookie)).data.layout,first.layout);
+  const login=await call('/auth/login',{username:'first_room',password:'a test passphrase 123'});
+  assert.deepEqual((await call('/studio',visit,login.cookie)).data.layout,layout);
+});
+test('Studio visits separate presence, chat and seats by room and clear the room on campus travel', async t => {
+  const {call,signup} = fixture(t);
+  const a=await signup('room_a'), b=await signup('room_b');
+  const id=a.data.account.id, other=b.data.account.id;
+  const p={id:crypto.randomUUID(),name:'Owner',location:'studio',studio_id:id,x:536,y:144,seat:-1,activity:'sleep',kind:1};
+  const q={...p,id:crypto.randomUUID(),name:'Visitor',studio_id:other};
+  assert.equal((await call('/sync',p)).status,401);
+  assert.equal((await call('/sync',{...p,studio_id:crypto.randomUUID()},a.cookie)).status,400);
+  await call('/sync',{...p,msg:'안녕'},a.cookie);
+  const apart=(await call('/sync',q,b.cookie)).data;
+  assert.equal(apart.c.length,0);
+  assert.equal(apart.g.filter(r=>r.activity==='sleep').length,2);
+  const together=(await call('/sync',{...q,studio_id:id},b.cookie)).data;
+  assert.equal(together.g.filter(r=>r.studio_id===id).length,2);
+  assert.equal(together.g.find(r=>r.self).activity,'');
+  assert.equal(together.studio.id,id);
+  assert.equal(together.c[0].msg,'안녕');
+  const back=(await call('/sync',{...q,location:'main',activity:''},b.cookie)).data;
+  assert.equal(back.g.find(r=>r.self).studio_id,null);
+  assert.equal(back.c.length,0);
+});

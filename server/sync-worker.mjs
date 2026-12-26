@@ -1,3 +1,4 @@
+import { readStudio } from './studio.mjs';
 import { validScreen, syncScreen } from './coho.mjs';
 import { catalog } from './catalog.mjs';
 import { paidCafeItem } from './shop.mjs';
@@ -23,7 +24,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const location=data.location===undefined?'main':data.location
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
  const studyCafeActivities=[...cafeActivities,'study']
- const allowed={main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
+ const allowed={studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
@@ -45,13 +46,18 @@ export default {async fetch(req,{DB,BUCKET}){
  const validSeat=location==='main'?seat>=0&&seat<=16:isCafe&&((seat>=firstSeat&&seat<firstSeat+seatCount)||extraChair)
  const assignedSeat=!away&&validSeat?seat:null
  const seatedCafeActivities=['study','sit','meetingSerious','meetingCasual']
- let activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):location==='oval'?requestedActivity:
+ let activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):(location==='oval'||location==='studio')?requestedActivity:
   assignedSeat>=15?(['upper','lower','pullup'].includes(requestedActivity)?requestedActivity:'gym'):
   assignedSeat!==null&&assignedSeat<10&&requestedActivity==='study'?'study':
   assignedSeat===14?'play':requestedActivity==='reels'?'reels':
   assignedSeat>=10?(requestedActivity==='work'?'work':'sleep'):
   ['feedLuna','feedKuni'].includes(requestedActivity)?requestedActivity:''
  const account=await currentAccount(req,DB);
+ const inStudio=location==='studio'&&!leave;
+ if(inStudio&&!account)return new Response('Login required',{status:401,headers});
+ const studio=inStudio?await readStudio(DB,data.studio_id):null;
+ if(inStudio&&!studio)return bad();
+ const roomId=studio?.id??null;
  const outfit=account?.outfit || '{}'
  if(isCafe && (cafeItem || activity==='coffee') && !await paidCafeItem(DB,account,location,cafeItem,data.cafeReceipt)){
   cafeItem=''
@@ -68,10 +74,13 @@ export default {async fetch(req,{DB,BUCKET}){
   await DB.batch([...departure,releaseScreen]);
   return Response.json({},{headers});
  }
- let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id,outfit) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,outfit,seq,id,seq),
+ let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id,outfit,studio_id) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,outfit,roomId,seq,id,seq),
   // A requested seat may belong to someone else. Never broadcast a seated
   // activity until this same transaction has successfully reserved its seat.
-  q("update guests set activity='' where id=? and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','meetingSerious','meetingCasual')",id)]
+  q("update guests set activity='' where id=? and studio_id is null and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','meetingSerious','meetingCasual')",id)]
+ if(inStudio && ['study','sleep','sit'].includes(activity)) {
+  batch.push(q("UPDATE guests SET activity='' WHERE id=? AND studio_id=? AND EXISTS (SELECT 1 FROM guests WHERE studio_id=? AND id<>? AND activity=? AND x=?)",id,roomId,roomId,id,activity,x))
+ }
  let screenIndex=-1
  if(location==='coho'){
   // Expire disconnected hosts before refreshing presence, including throttled background tabs.
@@ -79,9 +88,9 @@ export default {async fetch(req,{DB,BUCKET}){
   screenIndex=syncScreen(batch,q,id,seq,t,data.screen)
  } else batch.push(releaseScreen)
  if(seq!==null)batch.push(remember(),q('DELETE FROM presence_receipts WHERE t<?',t-300000));
- if(msg)batch.push(q('insert into chat(uid,name,kind,msg,t) select ?,?,?,?,? where not exists(select 1 from chat where uid=? and t>?)',uid,n,kind,msg.slice(0,100),t,uid,t-650))
+ if(msg)batch.push(q('insert into chat(uid,name,kind,msg,t,studio_id) select ?,?,?,?,?,? where not exists(select 1 from chat where uid=? and t>?)',uid,n,kind,msg.slice(0,100),t,roomId,uid,t-650))
  const guestIndex=batch.length+1
- batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where uid like 'p:%' order by id desc limit 40"))
+ batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,studio_id,(select a.name from accounts a where a.id=guests.studio_id) as studio_name,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where studio_id IS ? and uid like 'p:%' order by id desc limit 40",roomId))
  const owner=typeof data.owner==='string'&&/^[a-f0-9-]{36}$/.test(data.owner)?data.owner:token
  const job=data.job
  batch.push(q('delete from tasks where account_id is null and t<?',t-86400000))
@@ -92,5 +101,5 @@ export default {async fetch(req,{DB,BUCKET}){
  }
  batch.push(q('select id,name,body,done,owner=? as mine from tasks where account_id is null order by mine desc,t desc limit 100',owner))
  const results=await DB.batch(batch),[g,c]=results.slice(guestIndex),tasks=results.at(-1).results
- return Response.json({screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
+ return Response.json({studio:studio??undefined,screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
 }}

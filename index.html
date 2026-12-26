@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="extras.css" />
+    <link rel="stylesheet" href="studio.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -260,6 +261,7 @@
       <div class="location-controls" aria-label="현재 장소">
         <span class="panel" id="locationLabel">Main Quad</span>
         <button class="panel" id="placeAction" hidden></button>
+        <button class="panel" id="arrangeStudio" hidden>가구 배치</button>
         <button class="panel" id="watchBtn" hidden>▶ 같이 보기</button>
       </div>
       <button class="panel" id="accountBtn">로그인</button>
@@ -344,7 +346,7 @@
       <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
       <div class="map-layout">
         <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
-          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo와 Aritzia, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어와 Starbucks가 있는 캠퍼스 약도" />
+          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo와 Aritzia, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
           <button class="map-place" data-place="alo" style="--map-x:30%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Alo</span>
             <span class="map-count">0명</span>
@@ -378,6 +380,10 @@
             <span class="map-place-name">Starbucks</span>
             <span class="map-count">0명</span>
           </button>
+          <button class="map-place" data-place="studio" style="--map-x:81%;--map-y:84%" aria-pressed="false">
+            <span class="map-place-name">Studio</span>
+            <span class="map-count">0명</span>
+          </button>
           <span class="bookstore-label">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>
             Stanford Bookstore
@@ -394,6 +400,38 @@
           <p id="mapStatus" role="status" aria-live="polite"></p>
         </div>
       </div>
+    </dialog>
+
+    <dialog id="studioHall" class="studio-panel" aria-labelledby="hallTitle">
+      <div class="studio-heading">
+        <div><small>STUDIO · RESIDENCES</small><h2 id="hallTitle">기숙사 방 찾기</h2></div>
+        <button class="panel square" id="hallClose" aria-label="방 목록 닫기">×</button>
+      </div>
+      <button id="myStudio" class="room-row" type="button"></button>
+      <div class="room-search"><label for="roomSearch">친구 방</label>
+        <input type="search" id="roomSearch" placeholder="이름 또는 아이디 검색" maxlength="32" autocomplete="off" />
+      </div>
+      <div id="studioDirectory"></div>
+      <p id="hallStatus" role="status"></p>
+      <p class="studio-help">로그인한 친구들은 방 주인이 자리를 비워도 놀러 올 수 있어요. 가구는 주인만 옮겨요.</p>
+    </dialog>
+
+    <dialog id="studioEditor" class="studio-panel" aria-labelledby="arrangeTitle">
+      <div class="studio-heading">
+        <div><small>MY STUDIO</small><h2 id="arrangeTitle">가구 배치</h2></div>
+        <button id="studioReset" class="panel">기본 배치</button>
+      </div>
+      <div class="studio-tools">
+        <div id="studioPieces" role="group" aria-label="옮길 가구">
+          <button data-piece="bed">침대</button><button data-piece="desk">책상</button><button data-piece="sofa">소파</button>
+        </div>
+        <div id="studioArrows" role="group" aria-label="조금씩 옮기기">
+          <button data-dx="-4" aria-label="왼쪽">←</button><button data-dy="-4" aria-label="위">↑</button><button data-dy="4" aria-label="아래">↓</button><button data-dx="4" aria-label="오른쪽">→</button>
+        </div>
+      </div>
+      <canvas width="640" height="360" id="floorPlan" aria-label="가구를 끌거나 선택한 뒤 원하는 자리를 누르세요"></canvas>
+      <p id="planStatus" role="status"></p>
+      <div class="studio-actions"><button class="panel" id="studioCancel">취소</button><button class="panel" id="studioSave">배치 저장</button></div>
     </dialog>
 
     <dialog id="fitting" aria-labelledby="fittingTitle">
@@ -672,6 +710,9 @@
     <script defer src="alo.js"></script>
     <script defer src="aritzia.js"></script>
     <script defer src="wardrobe.js"></script>
+    <script defer src="studio-plan.js"></script>
+    <script defer src="studio-art.js"></script>
+    <script defer src="studio.js"></script>
     <script defer src="campus.js"></script>
     <script defer src="watch.js"></script>
     <script defer src="study.js"></script>
