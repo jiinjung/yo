@@ -3,8 +3,7 @@ const studioUI = (() => {
   const hall=$("studioHall"), directory=$("studioDirectory"), search=$("roomSearch");
   const editor=$("studioEditor"), canvas=$("floorPlan"), status=$("planStatus");
   const {items,rect,size,valid,initial,turn,position,spots,bounds}=studioPlan;
-  const actions={bed:"sleep",desk:"study",sofa:"sit"};
-  const selectedAction=()=>items.find(k=>actions[k]===me.activity);
+  const selectedAction=()=>room&&studioPlan.occupiedKey(room.layout,me.activity,me.x,me.y);
   const inside=()=>me.location==="studio";
   const mine=()=>inside() && room?.id===account?.id;
   let room=null, rooms=[], pending=0, debounce, waitingLogin=false, signature="";
@@ -69,14 +68,14 @@ const studioUI = (() => {
     const ticket=++pending;
     $("hallStatus").textContent="방으로 이동하고 있어요…";
     try {
-      const state=await api("/studio",{op:"visit",id,roomFormat:2});
+      const state=await api("/studio",{op:"visit",id,roomFormat:3});
       if(ticket!==pending||!account||!hall.open)return;
       hall.close();
       travelTo("studio",false,state);
     } catch(e){if(ticket===pending)$("hallStatus").textContent=e.message;}
   }
   function enter(state) {
-    room=state||null;
+    room=state?{...state,layout:studioPlan.upgrade(state.layout)}:null;
     me.studio_id=room?.id||null;
     me.studio_name=room?.name||"";
     $("openCloset").hidden=!room;
@@ -110,7 +109,7 @@ const studioUI = (() => {
     me.studio_name=state.name;
     if(state.version===room.version)return;
     const seated=selectedAction(),before=room.layout;
-    room=state;
+    room={...state,layout:studioPlan.upgrade(state.layout)};
     route=[];goal=-1;requested="";
     if(!seated || String(before[seated])!==String(state.layout[seated])) {
       leaveSeat();unstick();
@@ -122,7 +121,9 @@ const studioUI = (() => {
     });
   }
   function use(key,clickX=me.x,clickY=me.y) {
-    const action=actions[key];
+    if(!room.layout[key])key=plan.keys(room.layout).find(k=>plan.furnitureType(k)===key);
+    if(!key){toast("먼저 방에 가구를 놓아 주세요.");return;}
+    const action=plan.actionFor(key);
     const options=spots(room.layout,key).sort(([ax,ay],[bx,by])=>
       dist(clickX,clickY,ax,ay)-dist(clickX,clickY,bx,by));
     const target=options.find(([px,py])=>!others.some(p=>
@@ -132,8 +133,8 @@ const studioUI = (() => {
   }
   function interact(x,y) {
     const key=hit(room.layout,x,y);
-    if(key && !items.includes(key))toast("IKEA · "+studioPlan.product(key).name);
-    else if(key)use(key,x,y);
+    if(key&&plan.actionFor(key))use(key,x,y);
+    else if(key)toast("IKEA · "+studioPlan.product(key).name);
     else if(x>=202&&x<=269&&y>=44&&y<=144)studioCloset.open();
     else if(x>=17&&x<=66&&y>=217&&y<=306)toast("주방 냉장고예요.");
     else if(x<66&&y>=179&&y<=210)open();
@@ -148,7 +149,8 @@ const studioUI = (() => {
       box(x-16,y-7,33,14,"#8bbba6","#315978");r(x-15,y-6,31,3,"#ceebca");
       label(x+17,y-24,"Zz",dark,10);
     }else if(p.activity==="study"){
-      const angle=room.layout.desk[2]||0;
+      const key=plan.occupiedKey(room.layout,p.activity,p.tx??p.x,p.ty??p.y);
+      const angle=room.layout[key]?.[2]||0;
       const side=angle===90?-1:angle===270?1:0;
       gadget("work",x+side*18,y+(side?-4:angle===180?-10:4),t);
     }
@@ -164,13 +166,18 @@ const studioUI = (() => {
 
   const plan=studioPlan,collection=$("roomCollection");
   let draft,version,piece="bed",drag=null,busy=false;
-  const origin=[256,20];
+  let origin=[256,20],full=false;
+  const isLayer=()=>plan.layerType(piece);
+  const isRug=()=>plan.furnitureType(piece)==="rug";
   const isDecor=()=>!!draft.decor?.[piece];
   const attachedTo=k=>items.includes(k)?({desk:"책상",bed:"침대",sofa:"소파"})[k]:
     k.startsWith("shelf")?"책장 "+(+k.slice(-1)+1)+"단":plan.product(k)?.name;
-  const titleOf=key=>ikeaCatalog.byId[draft.fittings?.[key]]?.name||attachedTo(key);
-  const canTurn=()=>!isDecor()&&items.includes(plan.furnitureType(piece));
-  const hint=()=>isDecor()?"민트색 자리를 누르거나 소품을 끌어 옮기세요. 화살표로 미세 조절해요.":
+  const titleOf=key=>key?ikeaCatalog.byId[draft.fittings?.[key]]?.name||plan.basics[key]||attachedTo(key):"가구를 선택하세요";
+  const canTurn=()=>plan.rotatable(piece);
+  const hint=()=>!piece?"‘내 가구’에서 보관한 가구를 꺼내 보세요.":
+    isRug()?"러그를 끌거나 바닥을 눌러 놓으세요. 가구 아래에도 놓을 수 있어요.":
+    isLayer()?"창문 옆 빈 벽을 누르거나 끌어서 걸어 보세요.":
+    isDecor()?"민트색 자리를 누르거나 소품을 끌어 옮기세요. 화살표로 미세 조절해요.":
     canTurn()?"가구를 끌어 옮기고 둥근 화살표로 90°씩 돌려 보세요.":"끌어서 옮기거나 화살표로 위치를 조절하세요.";
   function notify(text,invalid=false){
     status.classList.toggle("invalid",invalid);
@@ -179,11 +186,18 @@ const studioUI = (() => {
   function preview(layout=draft,ok=true,ghost=null){
     const small=isDecor(),placed=layout.decor?.[piece];
     const loc=placed?plan.point(layout,placed):null;
-    const id=layout.fittings?.[piece]||(!items.includes(piece)?plan.sku(piece):null);
+    const id=layout.fittings?.[piece]||plan.product(piece)?.id;
+    const wide=full||isRug();
+    origin=wide?[0,0]:[256,20];
+    if(canvas.width!==(wide?640:384)){
+      canvas.width=wide?640:384;canvas.height=wide?360:304;
+    }
+    $("studioZoom").textContent=wide?"확대":"방 전체";
+    $("studioArrows").hidden=!piece;
     $("studioTurn").hidden=!canTurn();
     $("decorDone").hidden=!small;
-    $("ikeaStow").hidden=!id;
-    $("pieceAngle").textContent=(layout[piece]?.[2]||0)+"°";
+    $("ikeaStow").hidden=!piece;
+    $("pieceAngle").textContent=((layout.layers[piece]||layout[piece])?.[2]||0)+"°";
     $("pieceLabel").textContent=titleOf(piece)+(loc?"  ·  "+attachedTo(loc.parent):"");
     $("pieceIcon").hidden=!id;
     if(id)paintPixelCanvas($("pieceIcon"),()=>ikeaArt.draw(id,27,47,46));
@@ -192,6 +206,7 @@ const studioUI = (() => {
       c.translate(-origin[0],-origin[1]);
       c.drawImage(makeCampusBackground("studio"),-180,-120);
       studioArt.furniture(layout);
+      if(!piece){c.restore();return;}
       if(small){
         for(const s of plan.surfaces(layout)){
           const active=s.key===loc?.parent;
@@ -216,14 +231,32 @@ const studioUI = (() => {
       for(const x of [a.l,a.r])for(const y of [a.t,a.b])box(x-2,y-2,5,5,color,"#fff8dd");
       c.restore();
     });
-    for(const b of $("studioPieces").children)b.setAttribute("aria-pressed",String(b.dataset.piece===piece));
+    for(const b of $("studioPieces").children){
+      b.disabled=!draft[b.dataset.piece];
+      b.setAttribute("aria-pressed",String(b.dataset.piece===piece));
+    }
   }
-  function choose(key) {piece=key;notify(hint());preview();}
+  function choose(key) {
+    piece=key&&(draft[key]||draft.layers[key]||draft.decor[key])?key:null;
+    notify(hint());preview();
+  }
+  $("studioZoom").onclick=()=>{
+    full=!(full||isRug());
+    if(isRug())choose(null);else preview();
+  };
   function pick(key){
-    choose(key==="cover"?"bed":key==="rug"?"desk":key);
-    if(key==="cover"||key==="rug")notify(titleOf(key)+" 배치 중 · ‘내 가구’에서 교체하거나 보관할 수 있어요.");
+    full=false;choose(key==="cover"?"bed":key);
+    if(key==="cover")notify(titleOf(key)+" 배치 중 · ‘내 가구’에서 교체하거나 보관할 수 있어요.");
   }
   function movePiece(x,y,commit){
+    if(!piece)return;
+    if(isLayer()){
+      const target=plan.slide(draft,piece,x,y),ok=valid(target);
+      if(commit&&ok)draft=target;
+      notify(ok?hint():"창문과 책장, 다른 액자를 피해 빈 벽에 걸어 주세요.",!ok);
+      preview(commit?draft:target,commit||ok);
+      return;
+    }
     if(isDecor()){
       const pose=plan.nearest(draft,x,y);
       const validPose=pose&&plan.fits(draft,piece,pose);
@@ -254,18 +287,19 @@ const studioUI = (() => {
   }
   $("rotateLeft").onclick=()=>rotate(-90);
   $("rotateRight").onclick=()=>rotate(90);
-  $("decorDone").onclick=()=>choose(items.includes(draft.decor[piece][0])?draft.decor[piece][0]:"desk");
+  $("decorDone").onclick=()=>choose(draft.decor[piece][0]);
   function nudge(dx,dy){
+    if(!piece||drag||busy)return;
     if(isDecor()){
       const {x,y}=plan.point(draft,draft.decor[piece]);movePiece(x+dx/2,y+dy/2,true);
     }else{
-      const [x,y]=draft[piece];movePiece(x+dx,y+dy,true);
+      const [x,y]=draft.layers[piece]||draft[piece];movePiece(x+dx,y+dy,true);
     }
   }
   function showEditor(){
     if(!mine())return;
     keys={};message.blur();draft=plan.upgrade(room.layout);version=room.version;
-    choose("bed");editor.showModal();
+    full=false;choose(plan.keys(draft)[0]);editor.showModal();
   }
   function place(id){
     if(!mine()||!editor.open||busy)return false;
@@ -274,13 +308,13 @@ const studioUI = (() => {
     const p=ikeaCatalog.byId[id];
     const key=next.fittings[p.mode]===id&&draft.fittings[p.mode]!==id?p.mode:plan.freeKey(draft,id);
     draft=next;pick(key);
-    if(!isDecor())notify(p.name+" 배치 · ‘배치 저장’을 누르면 내 방에 반영돼요.");
+    if(!isDecor()&&!isLayer())notify(p.name+" 배치 · ‘배치 저장’을 누르면 내 방에 반영돼요.");
     return true;
   }
   function stow(key){
     const name=titleOf(key);
     draft=plan.stow(draft,key);
-    choose(items.includes(key)?key:"desk");
+    choose(null);
     notify(name+" 보관 · ‘배치 저장’을 누르면 내 방에 반영돼요.");
   }
   $("arrangeStudio").onclick=showEditor;
@@ -306,12 +340,29 @@ const studioUI = (() => {
   canvas.onpointerdown=e=>{
     if(!e.isPrimary||busy||e.button!==0)return;
     const [x,y]=point(e),ornament=decorHit(x,y);
-    if(ornament||isDecor()){
+    const under=(key)=>{
+      const a=rect(draft,key);return x>=a.l&&x<=a.r&&y>=a.t&&y<=a.b;
+    };
+    const layer=Object.keys(draft.layers).reverse().find(under);
+    const active=isRug()&&y>=100||isLayer()&&!isRug()&&y<100;
+    if(active||layer&&!hit(draft,x,y)&&!ornament&&!isDecor()){
+      if(!active){
+        if(plan.furnitureType(layer)==="rug"&&!full){choose(layer);return;}
+        choose(layer);
+      }
+      const [px,py]=draft.layers[piece],grab=under(piece);
+      drag={id:e.pointerId,dx:grab?px-x:0,dy:grab?py-y:0};
+    }else if(ornament||isDecor()){
+      if(isRug())full=true;
       if(ornament)choose(ornament.key);
       drag={id:e.pointerId,dx:ornament?ornament.x-x:0,dy:ornament?ornament.y-y:0};
     }else{
       const key=hit(draft,x,y);
-      if(key)choose(key);
+      if(key){
+        if(isRug())full=true;
+        choose(key);
+      }
+      if(!piece||isLayer())return;
       const [px,py]=draft[piece];
       drag={id:e.pointerId,dx:key?px-x:0,dy:key?py-y:size(piece,draft[piece][2])[1]/2};
     }
@@ -336,7 +387,7 @@ const studioUI = (() => {
     grid.replaceChildren();
     const used=plan.placements(draft);
     const total=Object.values(inventory.counts).reduce((a,b)=>a+b,0);
-    $("collectionTotals").textContent="보유 "+total+"개   ·   보관 중 "+(total-used.length)+"개   ·   배치 중 "+used.length+"개";
+    $("collectionTotals").textContent="구매 "+total+"개   ·   보관 중 "+(total-used.length)+"개   ·   배치 중 "+used.length+"개";
     const term=query.value.toLowerCase().trim();
     for(const b of $("collectionTabs").children)b.setAttribute("aria-pressed",String(tab===b.dataset.tab));
     for(const id of inventory.owned){
@@ -348,18 +399,18 @@ const studioUI = (() => {
       const name=document.createElement("b"),qty=document.createElement("small");
       card.dataset.id=id;face.width=98;face.height=70;
       paintPixelCanvas(face,()=>ikeaArt.draw(id,49,68,68));
-      name.textContent=p.name;
+      name.textContent=p.name+(p.shape==="rect"?" · 사각":"");
       qty.textContent="보관 "+free+" · 배치 "+placed.length;
       card.append(face,name,qty);
       if(free&&tab!=="used"){
         const add=document.createElement("button");
         add.dataset.add=id;
-        const single=p.mode==="rug"||p.mode==="cover";
+        const single=p.mode==="cover";
         add.disabled=single&&!!placed.length;
         add.textContent=add.disabled?"사용 중":draft.fittings[p.mode]&&draft.fittings[p.mode]!==id?"교체하기":"놓기";
         add.onclick=()=>{
           if(place(id))collection.close();
-          else note.textContent="빈자리가 부족해요. 다른 가구를 옮기거나 보관해 주세요.";
+          else note.textContent=p.mode==="cover"&&!draft.bed?"침대를 먼저 배치해 주세요.":"빈자리가 부족해요. 다른 가구를 옮기거나 보관해 주세요.";
         };
         card.append(add);
       }
@@ -378,6 +429,28 @@ const studioUI = (() => {
         row.append(remove);card.append(row);
       });
       grid.append(card);
+    }
+    if(!group.value||group.value==="기본 가구")for(const [key,label] of Object.entries(plan.basics)){
+      const used=plan.isDefault(draft,key);
+      if(!label.includes(term)||tab==="stored"&&used||tab==="used"&&!used)continue;
+      const card=document.createElement("article"),face=document.createElement("canvas"),
+        name=document.createElement("b"),qty=document.createElement("small"),row=document.createElement("div");
+      face.width=98;face.height=70;card.dataset.basic=key;
+      paintPixelCanvas(face,()=>studioArt.basicPreview(key));
+      name.textContent=label;qty.textContent=used?"배치 중":"보관 중";
+      function option(type,text,fn){
+        const b=document.createElement("button");
+        b.dataset[type]=key;b.textContent=text;b.onclick=fn;row.append(b);
+      }
+      if(used){
+        option("select","선택",()=>{pick(key);collection.close();});
+        option("stow","보관",()=>{stow(key);renderCollection();});
+      }else option("add",draft[key]?"교체하기":"놓기",()=>{
+        const next=plan.putDefault(draft,key);
+        if(!next){note.textContent="빈자리가 부족해요. 다른 가구를 옮기거나 보관해 주세요.";return;}
+        draft=next;pick(key);collection.close();
+      });
+      card.append(face,name,qty,row);grid.append(card);
     }
     note.textContent=grid.children.length?"놓거나 선택한 뒤 원하는 위치로 옮기고 배치를 저장하세요.":
       total?"조건에 맞는 물건이 없어요.":"아직 내 가구가 없어요. 지도에서 IKEA를 찾아보세요.";
@@ -408,7 +481,7 @@ const studioUI = (() => {
     if(!mine()||busy||drag)return;
     busy=editor.inert=true;
     try {
-      const state=await api("/studio",{op:"save",id:room.id,layout:draft,version,roomFormat:2});
+      const state=await api("/studio",{op:"save",id:room.id,layout:draft,version,roomFormat:3});
       if(!editor.open||!mine()||state.id!==room.id)return;
       apply(state);editor.close();sync();toast("내 방 배치를 저장했어요.");
     }catch(e){status.textContent=e.message;}

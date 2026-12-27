@@ -1,7 +1,7 @@
 // 캠퍼스 지도, 장소 이동, 장소별 행동. 실제 위치는 /sync로 함께 공유합니다.
 const campusPlaces = {
-  ikea: {name:"IKEA", scene:"ikea", x:320, y:238, description:"쇼룸에서 이불과 가구, 인형 등 100종을 둘러보세요. 구매한 가구는 Studio의 내 방에 놓을 수 있어요."},
-  studio: {name:"Studio", scene:"studio", x:360, y:232, description:"내 방을 꾸미거나 친구 방에 놀러 가요. 침대와 소파에서 쉬고 책상에서 공부할 수 있어요."},
+  ikea: {name:"IKEA", scene:"ikea", x:320, y:238, description:"쇼룸에서 가구와 러그, 거울, 그림 등 270종을 둘러보세요. 구매한 가구는 Studio의 내 방에 놓을 수 있어요."},
+  studio: {name:"Studio", scene:"studio", x:360, y:232, description:"내 방을 꾸미거나 친구 방에 놀러 가요. 의자와 소파를 눌러 친구와 함께 앉거나 책상에서 공부해요."},
   alo: { name: "Alo", scene: "alo", x: 320, y: 267, description: "팜트리 길 끝, Stanford Shopping Center의 알로 매장이에요. 운동복을 입고 타이다이 토트백을 들어 보세요." },
   aritzia: { name: "Aritzia", scene: "aritzia", x: 264, y: 267, description: "Stanford Shopping Center의 아리치아예요. 쇼윈도에서 코트, 원피스, 로고 후드티와 튜브탑을 입어 보세요." },
   main: { name: "Main Quad", scene: "main", x: 320, y: 276, description: "익숙한 Main Quad에서 공부하고 쉬어요. 루나와 쿠니에게 따로 밥을 줄 수도 있어요." },
@@ -116,7 +116,7 @@ function activityLabel(p) {
   if (p.activity === "coffee") return (cafeProducts[p.cafeItem]?.name || "커피") + (cafeProducts[p.cafeItem]?.food ? " 먹는 중" : " 마시는 중");
   if (p.activity === "meetingSerious") return "ㅈㄴ 진지한 미팅 중";
   if (p.activity === "meetingCasual") return "안진지한 미팅 중";
-  if(p.location==="studio" && p.activity==="sit")return "소파에서 쉬는 중";
+  if(p.location==="studio" && p.activity==="sit")return "앉아서 쉬는 중";
   if (isCafeSeat(p) && p.activity === "sit") {
     const where = cafeShops[p.location].seats.find(s => s.id === p.seat).area?.split(" · ")[0] || "테이블";
     return where + "에 앉아 쉬는 중";

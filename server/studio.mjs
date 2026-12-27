@@ -49,6 +49,21 @@ export async function readStudio(db, id, format) {
   const state=studioState(result.results[0]);
   // Older tabs only understand one of each original floor item. Leave their
   // rooms readable and prevent a partial view overwriting the full layout.
+  if(format===3)return state;
+  if(state.layout.layers||studioPlan.items.some(k=>!state.layout[k])){
+    const layout={...state.layout,fittings:{...state.layout.fittings},decor:{...state.layout.decor}};
+    delete layout.layers;
+    for(const key of studioPlan.items){
+      layout[key]??=studioPlan.initial[key];
+      if(ikeaCatalog.byId[layout.fittings[key]]?.i>=150)delete layout.fittings[key];
+    }
+    for(const key of studioPlan.keys(layout)){
+      if(studioPlan.product(key)?.i>=150)delete layout[key];
+      else if(!studioPlan.items.includes(key))layout[key]=layout[key].slice(0,2);
+    }
+    for(const [key,[parent]] of Object.entries(layout.decor))if(!studioPlan.surface(layout,parent))delete layout.decor[key];
+    state.layout=layout;
+  }
   if(format!==2&&state.layout.decor){
     const layout={...state.layout};
     delete layout.decor;
@@ -76,9 +91,9 @@ export async function studioRoute(db, account, data, reply, error) {
   if (op!=='save') return error('방을 다시 선택해 주세요.');
   if (id!==account.id) return error('내 방에서만 가구를 옮길 수 있어요.',403);
   if (!Number.isSafeInteger(version) || version<0 || !studioPlan.valid(layout)) return error('가구가 겹치거나 생활 공간을 벗어났어요.');
-  if(data.roomFormat!==2){
-    const current=await readStudio(db,id,2);
-    if(current?.layout.decor)return error('새 가구가 있는 방이에요. 최신 버전에서 저장해 주세요.',409);
+  if(data.roomFormat!==3){
+    const current=await readStudio(db,id,3);
+    if(current?.layout.layers||data.roomFormat!==2&&current?.layout.decor)return error('새 가구가 있는 방이에요. 최신 버전에서 저장해 주세요.',409);
   }
   const goods=studioPlan.goods(layout);
   if(goods.length) {

@@ -1494,7 +1494,7 @@ function go(x, y, forced = -1, mode = "") {
     } else if (goal >= 15 && goal <= 16) {
       [x, y] = gymSpots[goal - 15];
     } else if (goal !== 14) [x, y] = seats[goal];
-  } else if (y < 110) {
+  } else if (y < 110 && !(me.location==="studio"&&mode)) {
     requested = "";
     return;
   }
@@ -1876,7 +1876,7 @@ async function sync() {
       method: "POST",
       credentials: "include",
       keepalive: true,
-      body: JSON.stringify({ ...me, roomFormat:2, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      body: JSON.stringify({ ...me, roomFormat:3, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (res.status===401 && sentStudio && sentStudio===me.studio_id) {

@@ -3,8 +3,8 @@ const ikeaUI=(()=>{
   const dialog=$("ikeaShop"),grid=$("ikeaCards"),filter=$("ikeaGroup"),search=$("ikeaSearch"),
     action=$("ikeaAction"),status=$("ikeaStatus"),mine=$("ikeaOwned"),home=$("ikeaGoHome");
   const money=cents=>"$"+(cents/100).toFixed(2);
-  const uses={bed:"기존 침대 프레임 교체",desk:"기존 책상 교체",sofa:"기존 소파 교체",
-    cover:"침대에 씌우기",rug:"거실 러그 교체",small:"가구 위에 자유롭게 놓기",floor:"바닥에 자유롭게 배치"};
+  const uses={bed:"침대 교체 또는 추가 배치",desk:"책상 교체 또는 추가 배치",sofa:"소파 교체 또는 추가 배치",
+    cover:"침대에 씌우기",rug:"게임 내 모양별 별도 구매",mirror:"내 방 벽에 거울 걸기",art:"내 방 벽에 그림 걸기",small:"가구 위에 자유롭게 놓기",floor:"바닥에 자유롭게 배치"};
   let inventory=null,onlyOwned=false,onlyNew=false,product=null,busy=false,request=0;
   for(const group of groups)filter.add(new Option(group,group));
   const arrivals=$("ikeaNew");
@@ -17,16 +17,22 @@ const ikeaUI=(()=>{
     product=p;
     status.textContent="";
     grid.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
-    if(p)grid.querySelector('[data-id="'+p.id+'"]').setAttribute("aria-pressed","true");
+    if(p)grid.querySelector('[data-id="'+(onlyOwned?p.id:p.base||p.id)+'"]')?.setAttribute("aria-pressed","true");
     $("ikeaDetail").hidden=!p;
     if(!p)return;
     const have=owned(p);
+    $("rugOptions").hidden=p.mode!=="rug"||onlyOwned;
+    for(const button of $("rugOptions").children){
+      const id=(p.base||p.id)+button.dataset.suffix;
+      button.setAttribute("aria-pressed",String(p.id===id));
+      button.onclick=()=>select(ikeaCatalog.byId[id]);
+    }
     $("ikeaModel").textContent=p.model;
-    $("ikeaName").textContent=p.name;
+    $("ikeaName").textContent=p.name+(p.shape==="rect"?" · 사각":"");
     $("ikeaSpec").textContent=p.variant;
     $("ikeaPrice").textContent=money(p.cents);
     $("ikeaLink").href=p.url;
-    $("ikeaLink").title="품번 "+p.id.slice(1);
+    $("ikeaLink").title="품번 "+p.id.slice(1,9);
     $("ikeaHint").textContent=(have?"보유 "+quantity(p)+"개 · ":"")+uses[p.mode];
     paintPixelCanvas($("ikeaPreview"),()=>ikeaArt.draw(p.id,80,130,126));
     home.hidden=!have;
@@ -41,7 +47,7 @@ const ikeaUI=(()=>{
   }
   function list(reset=false){
     const term=search.value.toLowerCase().trim();
-    const products=all.filter(p=>(!onlyNew||p.i>=100)&&(!onlyOwned||owned(p))&&(!filter.value||p.group===filter.value)&&
+    const products=(onlyOwned&&inventory?inventory.owned.map(id=>ikeaCatalog.byId[id]).filter(Boolean):all).filter(p=>(!onlyNew||p.i>=150)&&(!onlyOwned||owned(p))&&(!filter.value||p.group===filter.value)&&
       [p.name,p.model,p.variant,p.id,p.group].some(v=>v.toLowerCase().includes(term)));
     const pos=reset?0:grid.scrollTop;
     grid.replaceChildren();
@@ -62,7 +68,7 @@ const ikeaUI=(()=>{
       btn.dataset.id=p.id;
       pic.width=100;pic.height=86;
       paintPixelCanvas(pic,()=>ikeaArt.draw(p.id,50,83,80));
-      name.textContent=p.name;
+      name.textContent=p.name+(onlyOwned&&p.shape==="rect"?" · 사각":"");
       price.textContent=money(p.cents);
       btn.append(pic,name,price);
       if(owned(p)){
@@ -73,12 +79,12 @@ const ikeaUI=(()=>{
       grid.append(btn);
     }
     grid.scrollTop=pos;
-    select(!reset&&products.includes(product)?product:products[0]);
+    select(!reset&&product&&products.some(p=>p===product||!onlyOwned&&p.id===product.base)?product:products[0]);
   }
   function lock(value){
     busy=value;
     for(const control of [search,mine,arrivals,filter,action,home])control.disabled=value;
-    grid.inert=value;
+    grid.inert=value; $("rugOptions").inert=value;
   }
   async function open(zone=""){
     const featured=typeof zone==="number"?all[zone]:null;
@@ -109,7 +115,7 @@ const ikeaUI=(()=>{
     }
   }
   search.oninput=()=>list(true);
-  filter.onchange=()=>{onlyNew=false;list(true);};
+  filter.onchange=()=>{if(groups.indexOf(filter.value)<15)onlyNew=false;list(true);};
   arrivals.onclick=()=>{onlyNew=!onlyNew;onlyOwned=false;search.value="";filter.value="";list(true);};
   mine.onclick=()=>{onlyNew=false;onlyOwned=!onlyOwned;search.value="";filter.value="";list(true);};
   $("ikeaClose").onclick=()=>dialog.close();
@@ -128,7 +134,7 @@ const ikeaUI=(()=>{
     if(owned(p)&&!confirmAgain){
       confirmAgain=true;
       action.textContent=money(p.cents)+" 결제하기";
-      status.textContent=["cover","rug"].includes(p.mode)?"이 상품은 여러 장을 사도 한 번에 한 장만 사용해요.":"하나 더 사면 총 "+(quantity(p)+1)+"개가 돼요.";
+      status.textContent=p.mode==="cover"?"이 상품은 여러 장을 사도 한 번에 한 장만 사용해요.":"하나 더 사면 총 "+(quantity(p)+1)+"개가 돼요.";
       return;
     }
     lock(true);status.textContent="결제 중…";
@@ -148,11 +154,11 @@ const ikeaUI=(()=>{
     const p=product,ticket=request,id=account.id;
     lock(true);status.textContent="내 방으로 이동 중…";
     try{
-      const state=await api("/studio",{op:"visit",id,roomFormat:2});
+      const state=await api("/studio",{op:"visit",id,roomFormat:3});
       if(ticket!==request||!dialog.open||account?.id!==id)return;
       dialog.close();travelTo("studio",false,state);studioUI.showEditor();
-      const copies=studioPlan.placements(state.layout).filter(item=>item.id===p.id);
-      if(copies.length>=quantity(p)||copies.length&&["cover","rug"].includes(p.mode)){
+      const copies=studioPlan.placements(studioPlan.upgrade(state.layout)).filter(item=>item.id===p.id);
+      if(copies.length>=quantity(p)||copies.length&&p.mode==="cover"){
         studioUI.pick(copies[0].key);
       }else if(!studioUI.place(p.id))$("planStatus").textContent="공간이 부족해요. 다른 물건을 보관한 뒤 ‘내 가구’에서 꺼내세요.";
     }catch(err){

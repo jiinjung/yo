@@ -1,7 +1,7 @@
-// IKEA US, prices in cents, checked 2026-12-26 (Pacific). Non-member item prices
+// IKEA US, prices in cents. Articles 1–150 checked Dec 26, 151–270 Dec 27, 2026. Non-member prices
 // before tax and delivery. Each slug identifies the exact article and size.
 globalThis.ikeaCatalog=(()=>{
-  const groups=["이불","기본 가구","의자·테이블","수납","조명","식물","소품","인형","놀이","러그","식탁 의자","회전의자·스툴","커피 테이블","식탁","테이블 장식"];
+  const groups=["이불","기본 가구","의자·테이블","수납","조명","식물","소품","인형","놀이","러그","식탁 의자","회전의자·스툴","커피 테이블","식탁","테이블 장식","소파","침대","책상","패턴 러그","거울","그림"];
   const rows=[
     // Bedding
     ["aengslilja-duvet-cover-and-pillowcase-s-white-60318543","ÄNGSLILJA","화이트 이불커버",2999,"white, Twin"],
@@ -167,17 +167,152 @@ globalThis.ikeaCatalog=(()=>{
     ["konstfull-vase-green-brown-10511963","KONSTFULL","올리브 유리 꽃병",2499,"Vase, green-brown, 6 ¼″"],
     ["daksjus-vase-set-of-3-mixed-colors-40567109","DAKSJUS","컬러 꽃병 세트",1499,"Vase, set of 3, mixed colors"],
     ["raeffelbjoerk-vase-mother-of-pearl-color-10537656","RÄFFELBJÖRK","오팔 아치 꽃병",1999,"Vase, mother-of-pearl color, 4 ¾″"],
-    ["kaellarhals-vase-yellow-70583711","KÄLLARHALS","레몬 유리 꽃병",2499,"Vase, yellow, 8 ¾″"]
+    ["kaellarhals-vase-yellow-70583711","KÄLLARHALS","레몬 유리 꽃병",2499,"Vase, yellow, 8 ¾″"],
+    // Sofas
+    ["kivik-sofa-grann-bomstad-black-80519531","KIVIK","블랙 가죽 소파",129900,"Sofa, Grann/Bomstad black"],
+    ["morabo-sofa-gunnared-light-green-wood-s09318339","MORABO","민트 버튼 소파",59900,"Sofa, Gunnared light green/wood"],
+    ["slatorp-sofa-vissle-yellow-green-90594370","SLATORP","라임 헤드레스트 소파",64900,"Sofa, Vissle yellow-green"],
+    ["klippan-loveseat-grimsmala-black-beige-s19654127","KLIPPAN","제브라 러브시트",37900,"Loveseat, Grimsmåla black/beige"],
+    ["stockholm-2025-3-seat-sofa-alhamn-dark-turquoise-s79574302","STOCKHOLM 2025","딥블루 벨벳 소파",132900,"3-seat sofa, Alhamn dark turquoise"],
+    ["saltsjoebaden-sofa-with-chaise-tonerud-red-brown-s89627569","SALTSJÖBADEN","테라코타 카우치",74900,"Sofa with chaise, Tonerud red-brown"],
+    ["hyltarp-sofa-gransel-natural-s69489639","HYLTARP","내추럴 린넨 소파",127900,"Sofa, Gransel natural"],
+    ["kivik-sectional-4-seat-with-chaise-somneryd-light-brown-beige-s79641599","KIVIK","샌드 코너 카우치",148999,"Sectional, 4-seat with chaise, Somneryd light brown-beige"],
+    ["stockholm-2025-sofa-sundhamn-beige-00586096","STOCKHOLM 2025","베이지 라운지 소파",199900,"Sofa, Sundhamn beige"],
+    ["uppland-sectional-4-seat-corner-kilanda-light-beige-s39442460","UPPLAND","크림 코너 소파",169900,"Sectional, 4-seat corner, Kilanda light beige"],
+    ["kivik-sofa-tibbleby-brown-beige-s09641753","KIVIK","모카 와이드 소파",79900,"Sofa, Tibbleby brown-beige"],
+    ["kivik-3-seat-sofa-with-chaise-kelinge-brown-red-s29637566","KIVIK","브릭 롱 카우치",124900,"3-seat sofa, with chaise/Kelinge brown-red"],
+    ["saltsjoebaden-3-seat-sofa-blekinge-white-s79579192","SALTSJÖBADEN","화이트 클래식 소파",49900,"3-seat sofa, Blekinge white"],
+    ["glostad-sofa-knisa-dark-gray-40595942","GLOSTAD","차콜 컴팩트 소파",19900,"Sofa, Knisa dark gray"],
+    ["vimle-sofa-gunnared-medium-gray-s09656438","VIMLE","웜그레이 소파",99900,"Sofa, Gunnared medium gray"],
+    ["jaettebo-3-5-seat-mod-sofa-w-chaise-armrests-samsala-dark-yellow-green-s39469497","JÄTTEBO","모듈 수납 카우치",308500,"3.5-seat mod sofa w chaise, armrests Samsala/dark yellow-green"],
+    ["vimle-sectional-4-seat-corner-grann-bomstad-black-s49633708","VIMLE","블랙 가죽 코너 소파",294900,"Sectional, 4-seat corner, Grann/Bomstad black"],
+    ["lillesaeter-sofa-axvall-off-white-40619085","LILLESÄTER","구름 곡선 소파",99900,"Sofa, Axvall off-white"],
+    ["grunnarp-sleeper-sofa-gunnared-beige-70585079","GRUNNARP","베이지 소파베드",99900,"Sleeper sofa, Gunnared beige"],
+    ["balkarp-sleeper-sofa-vissle-gray-50307936","BALKARP","그레이 폴딩 소파",39900,"Sleeper sofa, Vissle gray"],
+    // Beds
+    ["hemnes-daybed-frame-with-3-drawers-white-30349329","HEMNES","화이트 서랍 데이베드",44900,"Daybed frame with 3 drawers, white, Twin"],
+    ["fyresdal-daybed-frame-black-30424366","FYRESDAL","블랙 철제 데이베드",24900,"Daybed frame, black, Twin"],
+    ["flekke-daybed-frame-with-2-drawers-black-brown-70320135","FLEKKE","다크 코너 데이베드",39900,"Daybed frame with 2 drawers, black-brown, Twin"],
+    ["glamberget-extendable-bed-with-storage-pine-80547063","GLAMBERGET","소나무 수납 침대",44900,"Extendable bed with storage, pine, Twin"],
+    ["kura-reversible-bed-white-pine-80253814","KURA","하우스 프레임 침대",29999,"Reversible bed, white/pine, Twin"],
+    ["tuffing-loft-bed-frame-dark-gray-30299447","TUFFING","스틸 벙커 침대",19999,"Loft bed frame, dark gray, Twin"],
+    ["tarva-bed-frame-pine-luroey-s29007794","TARVA","파인 원목 침대",19900,"Bed frame, pine/Luröy, Queen"],
+    ["brimnes-bed-frame-with-storage-headboard-black-luroey-s79129608","BRIMNES","책장 헤드 수납 침대",54900,"Bed frame with storage & headboard, black/Luröy, Queen"],
+    ["malm-bed-frame-oak-veneer-luroey-s59574398","MALM","오크 킹 침대",39900,"Bed frame, oak veneer/Luröy, King"],
+    ["stjaernoe-bed-frame-anthracite-40570183","STJÄRNÖ","앤티크 철제 침대",22900,"Bed frame, anthracite, Queen"],
+    ["radmansoe-bed-frame-brown-walnut-effect-40599172","RÅDMANSÖ","월넛 침대",24900,"Bed frame, brown walnut effect, Queen"],
+    ["ramnefjaell-upholstered-bed-frame-idekulla-beige-luroey-s29627261","RAMNEFJÄLL","패브릭 포근 침대",29900,"Upholstered bed frame, Idekulla beige/Luröy, Queen"],
+    ["tonstad-bed-frame-oak-veneer-20603622","TONSTAD","화이트 오크 침대",39900,"Bed frame, oak veneer, Queen"],
+    ["brimnes-bed-frame-with-storage-black-luroey-s29069763","BRIMNES","블랙 수납 침대",36900,"Bed frame with storage, black/Luröy, Full"],
+    ["mellgrund-bed-frame-off-white-70603752","MELLGRUND","아이보리 침대",18900,"Bed frame, off-white, Full"],
+    ["vevelstad-bed-frame-white-50506436","VEVELSTAD","화이트 철제 침대",14900,"Bed frame, white, Queen"],
+    ["gullaberg-bed-frame-white-20608097","GULLABERG","클래식 패널 침대",27900,"Bed frame, white, Full/Double"],
+    ["idanaes-bed-frame-white-30458912","IDANÄS","화이트 크로스 침대",26900,"Bed frame, white, Queen"],
+    ["mandal-bed-frame-with-headboard-birch-white-s89094948","MANDAL","자작나무 헤드 침대",79900,"Bed frame with headboard, birch/white, 63x78 3/4″"],
+    ["idanaes-upholstered-storage-bed-naggen-beige-20588103","IDANÄS","베이지 퀼팅 침대",84900,"Upholstered storage bed, Naggen beige, Queen"],
+    // Desks
+    ["utespelare-gaming-desk-black-80507627","UTESPELARE","블랙 게이밍 데스크",27999,"Gaming desk, black, 63x31 1/2″"],
+    ["malomrade-gaming-desk-sit-stand-with-monitor-arms-electric-black-80585818","MÅLOMRÅDE","모니터 암 스탠딩 데스크",89900,"Gaming desk sit/stand, with monitor arms/electric black, 70 7/8x31 1/2″"],
+    ["braennboll-gaming-station-light-gray-white-40586462","BRÄNNBOLL","폴딩 게이밍 부스",44999,"Gaming station, light gray/white, 39 3/8x28 3/8x70 7/8″"],
+    ["mittzon-desk-walnut-veneer-black-s19529058","MITTZON","월넛 오피스 데스크",37999,"Desk, walnut veneer/black, 63x23 5/8″"],
+    ["micke-corner-workstation-white-50250713","MICKE","화이트 코너 책상",29999,"Corner workstation, white, 39 3/8x55 7/8″"],
+    ["kallax-linnmon-workstation-white-s89614388","KALLAX / LINNMON","큐브 책장 데스크",13998,"Workstation, white, 30 1/8x54 3/4x57 5/8″"],
+    ["utvisning-gaming-desk-with-shelf-black-40586400","UTVISNING","블랙 선반 게이밍 책상",17999,"Gaming desk with shelf, black, 47 1/4x23 5/8″"],
+    ["froeskelas-gaming-desk-black-00619681","FRÖSKELÅS","와이드 게이밍 데스크",32999,"Gaming desk, black, 56 3/4x28″"],
+    ["froeskelas-gaming-desk-with-storage-black-s39627835","FRÖSKELÅS","수납 게이밍 데스크",44999,"Gaming desk, with storage/black"],
+    ["utmaning-gaming-desk-sit-stand-electric-black-s89571690","UTMANING","전동 스탠딩 책상",64999,"Gaming desk sit/stand, electric/black, 63x31 1/2″"],
+    ["utmaning-gaming-desk-black-s29571706","UTMANING","컴팩트 게임 책상",32999,"Gaming desk, black, 47 1/4x31 1/2″"],
+    ["lagkapten-alex-desk-white-s99431982","LAGKAPTEN / ALEX","화이트 서랍 책상",23999,"Desk, white, 55 1/8x23 5/8″"],
+    ["lagkapten-alex-desk-black-brown-black-s89417057","LAGKAPTEN / ALEX","블랙브라운 책상",15999,"Desk, black-brown/black, 47 1/4x23 5/8″"],
+    ["kallax-desk-white-30582445","KALLAX","화이트 슬림 책상",7999,"Desk, white, 43 3/4x15 3/8″"],
+    ["utespelare-gaming-desk-ash-effect-gray-10571532","UTESPELARE","애쉬 게이밍 책상",27999,"Gaming desk, ash effect/gray, 63x31 1/2″"],
+    ["tonstad-desk-off-white-70538200","TONSTAD","아이보리 서재 책상",24999,"Desk, off-white, 55 1/8x29 1/2″"],
+    ["lagkapten-adils-desk-gray-wood-effect-black-s09584026","LAGKAPTEN / ADILS","그레이 우드 책상",6499,"Desk, gray/wood effect black, 47 1/4x23 5/8″"],
+    ["anfallare-alex-desk-bamboo-black-brown-s89417745","ANFALLARE / ALEX","밤부 서랍 책상",22999,"Desk, bamboo/black-brown, 55 1/8x25 5/8″"],
+    ["mullsjoe-desk-oak-veneer-30553240","MULLSJÖ","오크 작업대",29999,"Desk, oak veneer, 53 1/8x27 1/2″"],
+    ["utvisning-gaming-desk-with-shelf-ash-effect-white-00586398","UTVISNING","애쉬 선반 책상",17999,"Gaming desk with shelf, ash effect/white, 47 1/4x23 5/8″"],
+    // Rugs
+    ["grejsimojs-rug-high-pile-green-00602001","GREJSIMOJS","모스 그린 러그",15999,"Rug, high pile, green, 5′ 0″x7′ 1″"],
+    ["busenkel-rug-harlequin-pattern-multicolor-60520427","BUSENKEL","컬러 다이아 러그",8999,"Rug, harlequin pattern/multicolor, 4′ 3″x5′ 3″"],
+    ["barndroem-rug-pink-80548208","BARNDRÖM","핑크 하트 러그",5999,"Rug, pink, 4′ 4″x5′ 3″"],
+    ["len-rug-low-pile-beige-dot-pattern-40625109","LEN","베이지 도트 러그",5999,"Rug, low pile, beige/dot pattern, 4′ 4″x5′ 3″"],
+    ["natthaeger-rug-low-pile-blue-orange-toucan-50595324","NATTHÄGER","투칸 러그",4999,"Rug, low pile, blue orange/toucan, 2′ 9″x4′ 1″"],
+    ["alptall-rug-beige-paw-print-pattern-90625164","ALPTALL","발바닥 러그",3999,"Rug, beige/paw print pattern, 2′ 11″x4′ 3″"],
+    ["vallaby-rug-green-10548216","VALLABY","초록 마을 러그",2999,"Rug, green, 3′ 3″x4′ 4″"],
+    ["lillabo-rug-green-70609990","LILLABO","도로 놀이 러그",1499,"Rug, green, 2′ 6″x4′ 4″"],
+    ["hussparv-rug-green-30612174","HUSSPARV","초원 러그",2999,"Rug, green, 3′ 3″x4′ 4″"],
+    ["staeppsparv-rug-beige-60603026","STÄPPSPARV","사막 모래 러그",3999,"Rug, beige, 3′ 3″x5′ 3″"],
+    ["len-rug-dotted-gray-90589043","LEN","그레이 도트 러그",5999,"Rug, dotted/gray, 4′ 4″x5′ 3″"],
+    ["markkrypare-rug-dark-gray-20558573","MARKKRYPARE","다크 그레이 매트",999,"Rug, dark gray, 2′ 5″x3′ 3″"],
+    ["skogsduva-rug-high-pile-green-40578278","SKOGSDUVA","초록 숲 러그",6999,"Rug, high pile, green, 4′ 4″x5′ 3″"],
+    ["blaskata-rug-black-gray-00569520","BLÅSKATA","모노크롬 러그",5999,"Rug, black/gray, 41x63″"],
+    ["lokaltag-rug-low-pile-beige-gray-20623408","LOKALTÅG","베이지 기하학 러그",14999,"Rug, low pile, beige/gray, 8′ 0″x10′ 0″"],
+    ["stockholm-2025-rug-flatwoven-white-brown-light-blue-handwoven-40593815","STOCKHOLM 2025","블루 브라운 러그",39999,"Rug, flatwoven, white/brown/light blue handwoven, 5′ 7″x7′ 10″"],
+    ["halved-rug-flatwoven-handmade-multicolor-20328228","HALVED","멀티컬러 조각 러그",24999,"Rug, flatwoven, handmade multicolor, 5′ 7″x7′ 10″"],
+    ["starreklinte-rug-flatwoven-natural-black-20569133","STARREKLINTE","내추럴 라인 러그",3999,"Rug, flatwoven, natural/black, 3′ 11″x5′ 11″"],
+    ["vaegtyp-door-mat-cat-black-natural-50582538","VÄGTYP","고양이 현관 매트",2499,"Door mat, cat black/natural, 2′ 0″x2′ 11″"],
+    ["ikea-ps-2026-rug-low-pile-off-white-red-10619402","IKEA PS 2026","레드 패턴 러그",19999,"Rug, low pile, off-white/red, 5′ 7″x7′ 10″"],
+    // Mirrors
+    ["lindbyn-mirror-gold-60633938","LINDBYN","골드 원형 거울",6999,"Mirror, Gold, Gold, 31 1/2x31 1/2″"],
+    ["hovet-mirror-black-30515917","HOVET","블랙 전신 거울",16999,"Mirror, Rectangular, Black, 30 3/4x77 1/8″"],
+    ["lindbyn-mirror-black-10507206","LINDBYN","블랙 타원 거울",9999,"Mirror, Oval, Black, 23 5/8x47 1/4″"],
+    ["daggkaprifol-mirror-dark-green-80617923","DAGGKAPRIFOL","그린 웨이브 거울",5999,"Mirror, Round, Green, 23 5/8″"],
+    ["kvalmsoe-mirror-beige-60635305","KVALMSÖ","라탄 원형 거울",8999,"Mirror, Round, Beige, 35 3/8″"],
+    ["dvaergsyren-mirror-oak-veneer-20591596","DVÄRGSYREN","원목 프레임 거울",3999,"Mirror, Rectangular, Beige, Wood, 11x14 ½″"],
+    ["blodloenn-mirror-70542382","BLODLÖNN","사각 거울 4종",1299,"Mirror, Square, White, Frameless, 12x12″"],
+    ["dvaergsyren-mirror-walnut-veneer-80591602","DVÄRGSYREN","다크 우드 거울",4999,"Mirror, Rectangular, Brown, Wood, 15 ¾x19 ¾″"],
+    ["lindbyn-mirror-gold-20597961","LINDBYN","골드 롱 거울",7499,"Mirror, Gold, Metal, 23 5/8x66 7/8″"],
+    ["nissedal-mirror-black-90503780","NISSEDAL","블랙 정사각 거울",5999,"Mirror, Square, Black, 25 5/8x25 5/8″"],
+    ["nissedal-mirror-black-50503777","NISSEDAL","블랙 와이드 거울",9999,"Mirror, Rectangular, Black, 25 5/8x59″"],
+    ["daggkaprifol-mirror-dark-yellow-20617921","DAGGKAPRIFOL","옐로 웨이브 거울",8999,"Mirror, Yellow, Metal, 23 5/8x39 3/8″"],
+    ["kandlenoet-mirror-rattan-80611011","KANDLENÖT","라탄 롱 거울",14999,"Mirror, 23 5/8x55 1/8″, Rattan"],
+    ["liljetraed-mirror-white-80592102","LILJETRÄD","화이트 우드 거울",2499,"Mirror, Rectangular, White, Wood, 11 3/4x45 1/4″"],
+    ["lettan-mirror-90552332","LETTAN","와이드 미러",7999,"Mirror, 48x37″"],
+    ["lindbyn-mirror-black-00507202","LINDBYN","슬림 블랙 거울",7999,"Mirror, Rectangular, Black, 15 3/4x51 1/8″"],
+    ["holmoearna-mirror-cloud-shaped-00632282","HOLMÖARNA","프레임리스 거울",799,"Mirror, White, Frameless, 11 3/4x7 1/8″"],
+    ["nissedal-mirror-white-90503775","NISSEDAL","화이트 전신 거울",6999,"Mirror, Rectangular, White, 15 3/4x59″"],
+    ["laerbro-mirror-80601781","LÄRBRO","실버 사각 거울",1499,"Mirror, 18 7/8x23 5/8″"],
+    ["ikea-ps-2026-mirror-20622791","IKEA PS 2026","미니 디자인 거울",1999,"Mirror, 10 ¼x15″"],
+    // Wall art
+    ["pjaetteryd-picture-big-city-40623469","PJÄTTERYD","도시의 밤",5999,"Picture, big city, 46 ½x30 ¾″"],
+    ["pjaetteryd-picture-striped-leaf-80623448","PJÄTTERYD","줄무늬 잎사귀",4999,"Picture, striped leaf, 35 ½x35 ½″"],
+    ["pjaetteryd-picture-swedish-sand-dunes-40602018","PJÄTTERYD","모래 언덕 3연작",6999,"Picture, Swedish sand dunes, 22x22″"],
+    ["pjaetteryd-picture-moonlight-50554502","PJÄTTERYD","푸른 달빛",2999,"Picture, moonlight, 19 ¾x27 ½″"],
+    ["pjaetteryd-picture-colorful-shapes-00623923","PJÄTTERYD","컬러 블록",1499,"Picture, colorful shapes, 22x22″"],
+    ["pjaetteryd-picture-vivid-blooms-20623446","PJÄTTERYD","꽃이 피는 오후",4999,"Picture, vivid blooms, 35 ½x35 ½″"],
+    ["pjaetteryd-picture-graceful-gazebo-80623467","PJÄTTERYD","정원 정자 2연작",4999,"Picture, graceful gazebo, 19 ¾x27 ½″"],
+    ["pjaetteryd-picture-dawn-haze-90623867","PJÄTTERYD","새벽 안개 2연작",1999,"Picture, dawn haze, 11 ¾x15 ¾″"],
+    ["pjaetteryd-picture-endless-tide-30623460","PJÄTTERYD","끝없는 파도",6999,"Picture, endless tide, 55x22″"],
+    ["pjaetteryd-picture-forest-fairy-tale-30614130","PJÄTTERYD","숲속 동화",2999,"Picture, forest fairy tale, 19 ¾x27 ½″"],
+    ["blodflaeder-picture-the-seine-at-giverny-20601915","BLODFLÄDER","지베르니의 센강",9999,"Picture, The Seine at Giverny, 46 ½x30 ¾″"],
+    ["blodflaeder-picture-nazare-80601917","BLODFLÄDER","나자레의 바다",5999,"Picture, Nazaré, 19 ¾x27 ½″"],
+    ["blodflaeder-picture-bold-florals-60623473","BLODFLÄDER","화려한 꽃",5999,"Picture, bold florals, 19 ¾x27 ½″"],
+    ["blodflaeder-picture-two-birds-00601921","BLODFLÄDER","새 두 마리",3999,"Picture, two birds, 15 ¾x19 ¾″"],
+    ["blodflaeder-picture-orange-flower-40601919","BLODFLÄDER","오렌지 꽃",3999,"Picture, orange flower, 15 ¾x19 ¾″"],
+    ["bild-poster-sleeping-by-lights-of-the-night-90601974","BILD","밤의 불빛 2연작",799,"Poster, sleeping by lights of the night, 12x16″"],
+    ["bild-poster-nordic-mountains-60650372","BILD","북유럽 산맥",499,"Poster, Nordic mountains, 20x16 ¼″"],
+    ["bild-poster-les-fruits-30601991","BILD","과일 정물화",499,"Poster, les fruits, 16x20″"],
+    ["bild-poster-furry-fox-00650370","BILD","복슬복슬 여우",499,"Poster, furry fox, 16 ¼x20″"],
+    ["bild-poster-colorful-cats-30650364","BILD","알록달록 고양이",999,"Poster, colorful cats, 7 ¾x9 ¾″"]
   ];
   const all=rows.map(([slug,model,name,cents,variant],i)=>{
     const id="i"+slug.slice(-8);
-    const mode=i<10?"cover":i<13?"bed":i<16?"desk":i<20?"sofa":i>=90&&i<100?"rug":
+    const family=i>=150?Math.floor((i-150)/20):-1;
+    const mode=family>=0?["sofa","bed","desk","rug","mirror","art"][family]:i<10?"cover":i<13?"bed":i<16?"desk":i<20?"sofa":i>=90&&i<100?"rug":
       (i>=40&&i<47 || i>=55&&i<80 || i===87 || i>=140)?"small":"floor";
     const kind=(i>=20&&i<25 || i>=100&&i<120)?"chair":
       (i>=25&&i<30 || i>=120&&i<140)?"table":i>=30&&i<40?"storage":mode;
-    return {id,model,name,cents,variant,i,mode,kind,group:groups[Math.floor(i/10)],
+    return {id,style:(i-150)%20,model,name,cents,variant,i,mode,kind,group:groups[family<0?Math.floor(i/10):15+family],
       url:"https://www.ikea.com/us/en/p/"+slug+"/"};
   });
   const byId=Object.fromEntries(all.map(p=>[p.id,p]));
+  // Each cut has its own inventory and receipt. The original SKU stays rectangular.
+  for(const p of all)if(p.mode==="rug"){
+    p.shape="rect";
+    for(const [suffix,shape,label] of [["-o","round","원형"],["-h","half","반원"]]){
+      const id=p.id+suffix;
+      byId[id]={...p,id,base:p.id,shape,name:p.name+" · "+label};
+    }
+  }
   return {groups,all,byId};
 })();

@@ -418,7 +418,7 @@
       <div class="ikea-filters">
         <input type="search" id="ikeaSearch" placeholder="상품명 또는 품번 검색" aria-label="상품 검색">
         <select id="ikeaGroup" aria-label="분류"><option value="">전체 분류</option></select>
-        <button id="ikeaNew" aria-pressed="false">신상품 50</button>
+        <button id="ikeaNew" aria-pressed="false">신상품 120</button>
         <button id="ikeaOwned" aria-pressed="false">내 가구</button>
       </div>
       <div class="ikea-body">
@@ -434,13 +434,16 @@
           </div>
           <div class="ikea-buy">
             <div id="ikeaHint"></div>
+            <div id="rugOptions" role="group" aria-label="러그 모양별 구매" hidden>
+              <button data-suffix="">사각</button><button data-suffix="-o">원형</button><button data-suffix="-h">반원</button>
+            </div>
             <button id="ikeaGoHome" hidden>내 방에 놓기</button>
             <button id="ikeaAction"></button>
             <div id="ikeaStatus" role="status"></div>
           </div>
         </section>
       </div>
-      <div class="ikea-foot"><b id="ikeaCount"></b>게임 머니 · 미국 비회원가 2026.12.26 기준 · 세금 및 배송비 제외</div>
+      <div class="ikea-foot"><b id="ikeaCount"></b>게임 머니 · 미국 비회원가 2026.12.26~27 기준 · 세금 및 배송비 제외</div>
     </dialog>
 
     <dialog id="studioHall" class="studio-panel" aria-labelledby="hallTitle">
@@ -522,6 +525,7 @@
       <div class="plan-selection">
         <canvas id="pieceIcon" width="54" height="48"></canvas>
         <span id="pieceLabel"></span>
+        <button id="studioZoom">방 전체</button>
         <button hidden id="ikeaStow">보관하기</button>
       </div>
       <canvas width="384" height="304" id="floorPlan" aria-label="가구를 끌거나 소품을 선택하고 가구 윗면을 누르세요"></canvas>

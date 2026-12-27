@@ -58,6 +58,8 @@ export default {async fetch(req,{DB,BUCKET}){
  const studio=inStudio?await readStudio(DB,data.studio_id,data.roomFormat):null;
  if(inStudio&&!studio)return bad();
  const roomId=studio?.id??null;
+ if(inStudio&&data.roomFormat===3&&['study','sleep','sit'].includes(activity)&&
+    !studioPlan.occupiedKey(studio.layout,activity,x,y))activity='';
  const outfit=account?.outfit || '{}'
  if(isCafe && (cafeItem || activity==='coffee') && !await paidCafeItem(DB,account,location,cafeItem,data.cafeReceipt)){
   cafeItem=''

@@ -187,3 +187,12 @@
   #pieceIcon {width:32px}
   #studioEditor #planStatus {margin:4px 0}
 }
+
+#rugOptions:not([hidden]){display:flex;grid-column:1/-1;gap:4px;margin:3px 0}
+#rugOptions button{flex:1;min-height:30px;padding:3px 0;font-size:12px;border-radius:6px;border:1px solid #99b4cc;background:#f7fbff}
+#rugOptions button[aria-pressed=true]{background:#124a8c;color:white;border-color:#123663}
+
+#studioZoom{margin-left:auto;background:#fff7e7;color:#614335;border:1px solid #baa283;border-radius:7px;font-size:13px;padding:6px 10px;white-space:nowrap}
+#studioZoom+#ikeaStow{margin-left:0;white-space:nowrap}
+#studioPieces button:disabled{opacity:.48}
+#collectionGrid [data-basic]{background:#f6f3e6}

@@ -325,10 +325,217 @@ const ikeaArt=(()=>{
       }
     }
   }
+  // These are game cuts of one print. Only the selected, paid SKU is rendered.
+  const palettes=[
+    ["#46614b","#889556","#dce595"],["#fae6ba","#d66b5f","#53759e"],["#ef9fb4","#d64468","#fff0d2"],
+    ["#d5b48b","#946d55","#ffebbb"],["#639676","#232934","#f6ba37"],["#ffdb99","#b87148","#ffefc7"],
+    ["#95bf72","#247259","#ffdc92"],["#64ac80","#59636b","#f9e5a2"],["#54856a","#9caf56","#ffedb5"],
+    ["#efd7ad","#ce8056","#fff0c9"],["#a5a9aa","#636475","#ebe7d7"],["#444652","#565c69","#797c81"],
+    ["#236151","#39835a","#98bd57"],["#262b3b","#777681","#bab4ab"],["#e1c6a0","#92847c","#fff1d4"],
+    ["#fff3db","#677f9b","#a56146"],["#c86b57","#ffd76c","#33746a"],["#d5b58c","#303135","#fff1cf"],
+    ["#d4a169","#282334","#ffe3a9"],["#963546","#f8daba","#ea795a"]
+  ];
+  function printRug(j,w,h){
+    const [a,d,f]=palettes[j],x=w/2,y=h/2;
+    r(0,0,w,h,a);
+    if(j===4||j===18){
+      const cat=j===18;
+      e(x,y+4,cat?23:17,17,d);
+      if(cat){
+        for(const s of [-1,1]){
+          pixelShape([[x+s*22,y],[x+s*20,y-22],[x+s*7,y-9]],d);
+          e(x+s*9,y+1,3,3,f);r(x+s*9,y-1,1,5,d);
+          for(const v of [7,11])r(x+(s<0?-32:17),y+v,15,1,f);
+        }
+        r(x-2,y+6,5,2,"#e38c76");
+      }else{
+        e(x-9,y-7,10,12,d);e(x-12,y-5,6,8,cream);e(x-11,y-9,2,2,ink);
+        e(x+9,y-9,12,6,f);r(x-4,y-14,16,7,f);r(x+17,y-10,5,6,red);
+        e(x+1,y+5,8,7,"#355376");r(x-11,y+16,8,2,f);
+      }
+    }else if(j===7){
+      for(const u of [w/3,2*w/3]){r(u-6,0,12,h,d);for(let v=1;v<h;v+=9)r(u,v,1,5,f);}
+      r(0,y-6,w,12,d);for(let u=0;u<w;u+=9)r(u,y,5,1,f);
+      b(x-5,y+1,10,5,red);r(x-2,y+2,4,3,cream);
+    }else for(let v=0;v<h+12;v+=16)for(let u=-8;u<w+16;u+=16){
+      const alt=(u+8+v)%32===0,k=alt?d:f;
+      if(j===0||j===11||j===12){
+        for(let z=0;z<16;z++)r(u+z,v+(z*7+(u+8)*3/16)%16,1,3,k+"80");
+      }else if(j===1||j===14||j===19){
+        pixelShape([[u,v-8],[u+8,v],[u,v+8],[u-8,v]],k);e(u,v,3,3,a);
+        if(j===19)r(u-1,v-1,3,3,f);
+      }else if(j===2){
+        e(u-3,v-2,3,3,k);e(u+3,v-2,3,3,k);
+        for(let z=0;z<6;z++)r(u-5+z,v+z,11-2*z,1,k);
+      }else if(j===3||j===10)e(u,v,alt?4:2,alt?4:2,k);
+      else if(j===5){
+        e(u,v+2,4,3,k);for(const z of [-5,-2,2,5])e(u+z,v-6+Math.abs(z)/2,1,2,k);
+      }else if(j===6){
+        if(alt){r(u-4,v,9,6,f);r(u,v+2,2,4,d);pixelShape([[u-6,v],[u,v-5],[u+6,v]],"#b64f43");}
+        else{r(u,v,2,5,"#974d35");e(u,v-2,4,4,d);}
+      }else if(j===8){
+        e(u,v,3,3,k);r(u-1,v-1,3,3,"#d78a4e");r(u,v+3,1,6,d);r(u+1,v+6,4,2,d);
+      }else if(j===9||j===13){
+        for(let z=0;z<16;z++)r(u+z,v+Math.abs(8-z)*(j===9?.5:1),1,4,k);
+      }else if(j===15||j===16){
+        r(u,v,16,15,k);r(u,v,4,15,a);if(j===16)e(u+10,v+7,5,5,alt?"#6fa1aa":"#8d3749");
+      }else{r(u,v,2,16,d);r(u+4,v,1,16,f);r(u,v+6,16,1,d);}
+    }
+    for(let v=1;v<h;v+=3)r(0,v,w,1,"#fff6cf20");
+  }
+  function rug(id,x,y,a,w,h){
+    const p=ikeaCatalog.byId[id];
+    const cv=cached("cut"+id,w,h,()=>{
+      const half=p.shape==="half";
+      if(p.shape!=="rect"){
+        c.beginPath();c.ellipse(w/2,half?h-1:h/2,w/2-1,half?h-2:h/2-1,0,0,Math.PI*2);c.clip();
+      }
+      if(p.i<150)fabric(id,0,0,w,h);else printRug(p.style,w,h);
+      for(const inset of [1,4]){
+        c.strokeStyle=inset===1?"#50343bb3":"#fff4cebb";c.lineWidth=inset===1?2:1;
+        c.beginPath();
+        if(p.shape==="rect")c.rect(inset,inset,w-2*inset,h-2*inset);
+        else c.ellipse(w/2,half?h-inset:h/2,w/2-inset,half?h-2*inset:h/2-inset,0,half?Math.PI:0,2*Math.PI);
+        c.closePath();c.stroke();
+      }
+    });
+    at(x,y,()=>{c.rotate(a*Math.PI/180);c.drawImage(cv,-w/2,-h/2);});
+  }
+  function mirror(j,w,h){
+    const trim=["#fecb68","#312e39","#2f2b36","#85a47a","#dc9b49",birch,"#eee6dd","#875443","#e5ab53","#3a3240","#282834","#f7d05b","#bd7841","#fff6eb","#bcc1c1","#3a3642","#dfedef",cream,"#a8a8a4","#c48267"][j];
+    const wave=j===3||j===11,round=[0,2,4,19].includes(j),glass="#b2d4d7";
+    for(let v=0;v<h;v++){
+      const t=(v+.5)/h,span=round?Math.sqrt(1-(t*2-1)**2):1;
+      const pad=wave?3+2*Math.sin(t*19):Math.round((1-span)*w/2);
+      const width=w-2*pad;
+      r(pad,v,width,1,ink);
+      if(v===0||v===h-1)continue;
+      r(pad+1,v,width-2,1,j===4||j===12?v%3===0?"#a26e43":trim:trim);
+      if(v<3||v>=h-3||width<8)continue;
+      for(let u=Math.ceil(pad+3);u<w-pad-3;u++){
+        const s=(v+u*1.4)%29;
+        r(u,v,1,1,s<5?"#e9fbf8":s<7?"#faffef":s<9?"#cee6e5":t>.73?"#94b4bf":glass);
+      }
+    }
+    if(j===6){r(w/2-1,1,2,h-2,cream);r(1,h/2-1,w-2,2,cream);}
+    if(j===19)b(1,h-5,w-2,4,birch);
+  }
+  function picture(j,w,h){
+    const frame=[birch,ink,"#e5bb84",cream][j%4];
+    const sky=["#354768","#efddc0","#fae8bf","#293561","#eeb05c","#ffe5c1","#99c7b7","#e8bec2","#66b1cb","#718d8d","#badee1","#bfdfe5","#213d57","#f6d993","#efddc9","#4a4064","#849dbc","#abd4d2","#96b790","#f9d892"][j];
+    b(0,0,w,h,frame);r(2,2,w-4,h-4,cream);
+    c.save();c.beginPath();c.rect(3,3,w-6,h-6);c.clip();
+    r(3,3,w-6,h-6,sky);
+    const x=w/2,y=h/2;
+    if(j===0||j===15){
+      e(w-10,8,4,4,"#ffdf9a");
+      for(let u=2;u<w;u+=5){
+        const t=8+(u*3)%11;
+        r(u,t,6,h,"#25263d");r(u+2,t-3,1,4,ink);
+        for(let v=t+2;v<h;v+=4)r(u+2,v,2,2,v%3?"#ffd174":"#d86e66");
+      }
+    }else if(j===1||j===5||j===12||j===14){
+      for(let m=-1;m<=1;m++){
+        const u=x+m*7,v=y+(m===0?-4:2);
+        r(u,v,2,h,"#507a52");e(u+3,v+8,3,2,"#82a962");
+        if(j===1){e(u,v,4,7,"#386852");for(let n=-3;n<=3;n+=3)r(u-3,v+n,7,1,"#bcbe67");}
+        else{
+          for(const [a,b] of [[0,-3],[3,0],[-3,0],[0,3]])e(u+a,v+b,3,3,j===14?"#f16b29":m===0?"#dd4c58":"#eb9a74");
+          e(u,v,2,2,"#ffcf42");
+        }
+      }
+    }else if(j===4){
+      e(10,10,7,7,"#c94e3b");r(15,12,13,15,"#32595d");e(13,20,6,6,"#ffdb83");r(7,18,9,3,ink);
+    }else if(j===13||j>=17){
+      r(0,h-8,w,5,"#976143");
+      for(const d of (j===18?[0]:[-1,1])){
+        const u=x+d*6,k=j===18?"#d36531":d<0?"#6379ae":"#ee8654";
+        if(j===17){e(u,y+3,6,6,d>0?red:yellow);e(u+1,y-3,3,1,"#578551");continue;}
+        e(u,y+4,5,6,k);e(u,y-2,5,5,k);
+        if(j===13){e(u,y+5,4,3,"#416373");r(u-d*6,y-2,3,2,red);}
+        else for(const s of [-1,1])pixelShape([[u+s*5,y-3],[u+s*5,y-10],[u,y-5]],k);
+        e(u,y+1,3,2,cream);r(u-2,y-3,1,2,ink);r(u+2,y-3,1,2,ink);r(u,y,1,1,ink);
+      }
+    }else{
+      e(x+3,10,j===3?6:4,j===3?6:4,j===3?cream:"#ffe8ae");
+      const sea=[3,8,10,11].includes(j);
+      for(let u=0;u<w;u++){
+        const v=Math.round(y+Math.sin(u*.24+j)*3);
+        r(u,v,1,h,j===2?"#daae74":j===16?"#eaeaec":"#466674");
+        r(u,sea?y+4:y+6+Math.cos(u*.32)*3,1,h,sea?"#368ea6":j===2?"#b57948":"#386150");
+        if(sea)r(u,y+6+Math.sin(u/4)*2,1,2,cream);
+        if(j===9||j===10||j===7)if(u%6===0)pixelShape([[u-4,v+6],[u,v-6],[u+4,v+6]],"#28594b");
+      }
+      if(j===6){
+        for(const u of [x-6,x+5])r(u,y,2,8,cream);
+        pixelShape([[x-9,y],[x,y-7],[x+9,y]],"#ad5840");r(x-7,y+7,15,2,cream);
+      }
+    }
+    if([2,6,7,15,19].includes(j)){
+      const n=j===2||j===19?3:2;
+      for(let a=1;a<n;a++)r(w*a/n-1,2,2,h-4,frame);
+    }
+    c.restore();
+  }
+  function wallItem(id,x,y,w,h){
+    const p=ikeaCatalog.byId[id],cv=cached("wall"+id,w,h,()=>(
+      p.mode==="mirror"?mirror:picture)(p.style,w,h));
+    c.drawImage(cv,x-w/2,y-h/2);
+  }
+  // Use side and back elevations so legs stay on the floor when turned.
+  function oriented(id,x,y,angle){
+    const [w,h]=studioPlan.size(id,angle),p=ikeaCatalog.byId[id],i=p.i;
+    if(!angle){draw(id,x,y,w,h);return;}
+    const cv=cached(id+"turn"+angle,w,h,()=>{
+      const side=angle%180!==0;
+      if(angle===270){c.translate(w,0);c.scale(-1,1);}
+      if(p.kind==="table"){
+        const k=i<100?[birch,"#3e3e49","#5e4741","#f4d59d","#f9f2d9"][i-25]:
+          ["#55443d","#aa6e46","#4f4650","#c1e3e4","#524d58","#c8e5de","#dda666","#e1b879","#cce4e9","#fff8ed",
+           "#a67450","#c18a54","#383847","#fffefa","#fdf7de","#4b4348","#efd099","#e8af71","#edc58a","#424450"][i-120];
+        const circ=[26,28,121,123,125,128,133,134,139].includes(i);
+        const mid=side?h/2-7:i>=120&&i<130?h-21:h-29,dy=side?h/2-10:10;
+        for(const u of [7,w-12])b(u,mid,5,h-mid-2,k);
+        if(circ){o(w/2,mid+3,w/2-3,dy,ink);o(w/2,mid,w/2-3,dy,k);}
+        else{b(2,mid-dy,w-4,dy*2+4,k);r(3,mid+dy,w-6,3,"#29173870");}
+        if(side)r(9,mid-dy/2,2,dy,"#fffbda99");
+        else r(12,mid+4,w-24,2,"#fffbda99");
+        if(i===129||i===25||i===29)b(w/2-7,mid+dy,14,3,birch);
+      }else{
+        const k=i<100?["#9f3546","#e96d2e","#fffff4","#cdc9bb","#b4b5b8"][i-20]:
+          ["#433e43","#f3ebde","#deb47f","#fffdf3","#dcb375","#4d8764","#8b9aab","#55525a","#35323f","#a4d742",
+          "#fffdf3","#d1b594","#524d59","#d77e50","#548776","#d64a43",cream,cream,birch,cream][i-100];
+        const mid=w/2,t=h-(i>=100?15:17);
+        if(i>=110&&i<116){
+          b(mid-2,t,5,h-t-4,ink);r(mid-11,h-6,23,3,ink);
+          for(const d of [-10,8])r(mid+d,h-3,4,3,ink);
+        }else for(const d of [-11,8])b(mid+d,t,4,h-t-2,k);
+        b(mid-14,t-4,28,8,k);r(mid-13,t-3,26,2,"#fff5cb80");
+        if(i>=116){r(mid-10,t+8,20,2,ink);r(mid+(side?6:-6),t-3,3,7,"#67423477");}
+        else if(side){
+          b(mid+7,3,8,t,k);r(mid+9,5,2,t-5,"#fff4cc60");
+          if(i>=110)b(mid-12,t-9,21,4,k);
+        }else{
+          b(mid-13,3,27,t,k);r(mid-11,5,23,2,"#ffefcd78");
+          for(let u=mid-9;u<mid+12;u+=5)r(u,9,2,t-10,"#28213750");
+          b(mid-14,t-2,29,5,k);
+        }
+      }
+    });
+    c.drawImage(cv,x-w/2,y-h);
+  }
   function draw(id,x,y,size,height=size){
     const p=ikeaCatalog.byId[id],i=p.i;
     const cv=cached(id,128,128,()=>{
-      if(i>=100){
+      if(studioPlan.layerType(id)){
+        const [w,h]=studioPlan.layerSize(id);
+        at(64,64,()=>{
+          if(p.mode==="rug")rug(id,0,0,0,w,h);
+          else wallItem(id,0,0,w,h);
+        },116/Math.max(w,h));
+      }else if(i>=150){
+        at(64,96,()=>studioArt.drawPiece(p.mode,0,{[p.mode]:id}),.98);
+      }else if(i>=100){
         const paint=i<110?diningChair:i<116?swivel:i<120?stool:i<140?diningTable:accents;
         at(0,0,()=>paint(i),4);
       }else if(i<10||i>=90){
@@ -423,5 +630,5 @@ const ikeaArt=(()=>{
     if(y>=267&&y<=291&&x>=254&&x<=386)return "";
     return null;
   }
-  return {fabric,draw,showroom,zone};
+  return {fabric,draw,showroom,zone,oriented,wallItem,rug};
 })();
