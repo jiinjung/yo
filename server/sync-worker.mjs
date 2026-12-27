@@ -1,5 +1,5 @@
 import { readStudio } from './studio.mjs';
-import { validScreen, syncScreen } from './coho.mjs';
+import { validScreen, syncScreen, releaseScreens } from './coho.mjs';
 import { catalog } from './catalog.mjs';
 import { paidCafeItem } from './shop.mjs';
 import { studyRoute, currentAccount, validOutfit } from './study.mjs';
@@ -24,7 +24,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const location=data.location===undefined?'main':data.location
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
  const studyCafeActivities=[...cafeActivities,'study']
- const allowed={ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
+ const allowed={ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,bluebottle:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
@@ -35,8 +35,9 @@ export default {async fetch(req,{DB,BUCKET}){
  const requestedCafeItem=data.cafeItem===undefined?'':data.cafeItem
  // Seat IDs are unique across the room, including different cafés.
  const isCafe=allowed[location]===studyCafeActivities||allowed[location]===cafeActivities
- const firstSeat=location==='coho'?40:location==='starbucks'?30:20
- const seatCount=location==='coho'?12:8
+ const hasScreen=location==='coho'||location==='bluebottle'
+ const firstSeat=location==='bluebottle'?56:location==='coho'?40:location==='starbucks'?30:20
+ const seatCount=hasScreen?12:8
  // Older clients can carry a Coupa item for one tick when returning to Main.
  const menu=isCafe?catalog[location]:catalog.coupa
  if(typeof requestedCafeItem!=='string'||(requestedCafeItem&&!Object.hasOwn(menu,requestedCafeItem)))return bad()
@@ -69,11 +70,10 @@ export default {async fetch(req,{DB,BUCKET}){
  let t=Date.now(),n=name.trim().slice(0,16)||'손님',q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const fresh = 'NOT EXISTS(SELECT 1 FROM presence_receipts WHERE id=? AND seq>?)';
  const remember = () => q('INSERT INTO presence_receipts(id,seq,t) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET seq=MAX(seq,excluded.seq),t=excluded.t',id,seq,t);
- if(data.screen!==undefined && (location!=='coho'||seq===null||!validScreen(data.screen)))return bad()
- const releaseScreen=q("DELETE FROM coho_screen WHERE host=? AND NOT EXISTS (SELECT 1 FROM guests WHERE id=? AND location='coho')",id,id)
+ if(data.screen!==undefined && (!hasScreen||seq===null||!validScreen(data.screen)))return bad()
  if(leave){
   const departure=seq===null?[q('delete from guests where id=?',id)]:[q('DELETE FROM guests WHERE id=? AND '+fresh,id,id,seq),remember()]
-  await DB.batch([...departure,releaseScreen]);
+  await DB.batch([...departure,...releaseScreens(q,id)]);
   return Response.json({},{headers});
  }
  let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id,outfit,studio_id) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,outfit,roomId,seq,id,seq),
@@ -83,12 +83,8 @@ export default {async fetch(req,{DB,BUCKET}){
  if(inStudio && ['study','sleep','sit'].includes(activity)) {
   batch.push(q("UPDATE guests SET activity='' WHERE id=? AND studio_id=? AND EXISTS (SELECT 1 FROM guests WHERE studio_id=? AND id<>? AND activity=? AND x=? AND y=?)",id,roomId,roomId,id,activity,x,y))
  }
- let screenIndex=-1
- if(location==='coho'){
-  // Expire disconnected hosts before refreshing presence, including throttled background tabs.
-  batch.unshift(q("DELETE FROM coho_screen WHERE NOT EXISTS (SELECT 1 FROM guests WHERE id=host AND location='coho' AND t>=CASE WHEN away=1 THEN ? ELSE ? END)",t-120000,t-18000))
-  screenIndex=syncScreen(batch,q,id,seq,t,data.screen)
- } else batch.push(releaseScreen)
+ batch.push(...releaseScreens(q,id))
+ const screenIndex=hasScreen?syncScreen(batch,q,id,seq,t,data.screen,location):-1
  if(seq!==null)batch.push(remember(),q('DELETE FROM presence_receipts WHERE t<?',t-300000));
  if(msg)batch.push(q('insert into chat(uid,name,kind,msg,t,studio_id) select ?,?,?,?,?,? where not exists(select 1 from chat where uid=? and t>?)',uid,n,kind,msg.slice(0,100),t,roomId,uid,t-650))
  const guestIndex=batch.length+1

@@ -1,4 +1,4 @@
-// One shared screen per CoHo. The host reports the actual player clock. Viewers
+// One shared screen per café. The host reports the actual player clock. Viewers
 // follow that clock and never write their local buffering or volume into the room.
 const cohoWatchRoom = (() => {
   const setup = $("watchSetup"), dock = $("watchDock"), frame = $("watchFrame");
@@ -65,7 +65,7 @@ const cohoWatchRoom = (() => {
     dock.hidden = join.hidden = source.hidden = true;
   }
   function open() {
-    if (me.location !== "coho") return;
+    if (!hasSharedScreen(me.location)) return;
     placeMenu.close();
     keys = {}; message.blur(); log.hidden = true;
     if (room) {
@@ -77,6 +77,7 @@ const cohoWatchRoom = (() => {
     }
     if (command) return;
     $("watchHint").textContent = "";
+    setup.querySelector(".cafe-eyebrow").textContent=currentShop().title;
     setup.showModal();
     $("watchLink").focus();
   }
@@ -93,7 +94,7 @@ const cohoWatchRoom = (() => {
       $("watchHint").textContent = "영상이나 라이브 방송의 유튜브 공유 링크를 확인해 주세요.";
       return;
     }
-    if (room || command || me.location !== "coho") return;
+    if (room || command || !hasSharedScreen(me.location)) return;
     setup.close();
     const live = $("watchLive").checked;
     // Reserve the screen first. Guests wait for the host's first PLAYING event.

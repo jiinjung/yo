@@ -1,4 +1,9 @@
 const cafeProducts = {
+  nola:{name:"아이스 놀라",detail:"치커리 커피와 우유",food:false},
+  pourOver:{name:"핸드 드립",detail:"천천히 내린 오늘의 원두",food:false},
+  icedMatcha:{name:"아이스 말차",detail:"말차와 차가운 우유",food:false},
+  wafel:{name:"리에주 와플",detail:"바삭한 펄 슈거",food:true},
+  stickyBun:{name:"스티키 번",detail:"달콤한 글레이즈",food:true},
   sandwich: { name: "샌드위치", detail: "든든한 클럽 샌드위치", food: true },
   cocoa: { name: "핫초코", detail: "포근한 초콜릿 한 잔", food: false },
   risotto: { name: "연어리조토", detail: "연어와 아스파라거스", food: true },
@@ -49,11 +54,24 @@ function makeCafeSeats(base) {
     id: base + table * 2 + side, x: x + dx, y, table: table + 1, side: side ? "오른쪽" : "왼쪽",
   })));
 }
+const blueZones = [
+  {name:"통유리 창가 바",key:"bar",start:56,bounds:[368,120,548,175],
+    places:[[402,156,"왼쪽"],[460,156,"가운데"],[518,156,"오른쪽"]]},
+  {name:"포커스 부스",key:"pods",start:59,bounds:[9,211,211,310],
+    places:[[45,279,"01"],[110,279,"02"],[175,279,"03"]]},
+  {name:"계단식 독서석",key:"steps",start:62,bounds:[225,258,378,322],
+    places:[[266,296,"왼쪽"],[339,296,"오른쪽"]]},
+  {name:"나무 원형 테이블",key:"tree",start:64,bounds:[410,215,596,320],
+    places:[[444,246,"왼쪽 위"],[558,246,"오른쪽 위"],[444,302,"왼쪽 아래"],[558,302,"오른쪽 아래"]]}
+];
 const cafeShops = {
+  bluebottle:{title:"BLUE BOTTLE COFFEE",zones:blueZones,study:true,seats:seatsForZones(blueZones),
+    menu:["nola","latte","pourOver","icedMatcha","wafel","stickyBun"]},
   coho: { title: "CoHo · COFFEE HOUSE", zones:cohoZones, study:true, seats: cohoSeats, menu: ["sandwich", "cocoa", "risotto", "coffee", "lassi", "ube"] },
   coupa: { title: "COUPA CAFE", seats: makeCafeSeats(20), menu: ["americano", "latte", "mocha", "arepa", "taco"] },
   starbucks: { title: "STARBUCKS", zones:starbucksZones, study:true, seats:seatsForZones(starbucksZones), menu: ["americano", "latte", "mocha", "cookie", "croissant", "refresher"] },
 };
+function hasSharedScreen(place) { return place==="coho"||place==="bluebottle"; }
 function isCafe(place) { return Object.hasOwn(cafeShops, place); }
 function currentShop() { return cafeShops[sceneOf(me)]; }
 let selectedCafeSeat = -1, pendingCafeItem = "", cafeSeatJSON = "";
@@ -121,8 +139,8 @@ function collectCafeItem(key,receipt) {
   cafeOrderMenu.close();
   me.cafeItem = key; me.cafeReceipt = receipt;
   // Keep a second customer visible when a friend is already at the counter.
-  const coho = me.location === "coho", pickupY = coho ? 196 : 216;
-  const counter = coho ? [244,200,284,156,116] : [320,278,362,236,404];
+  const blue=me.location==="bluebottle",coho=me.location==="coho",pickupY=blue?187:coho?196:216;
+  const counter = blue ? [224,180,136,92,48] : coho ? [244,200,284,156,116] : [320,278,362,236,404];
   const pickupX = counter.find(x =>
     !others.some(p => sameScene(p) && dist(x, pickupY, p.tx ?? p.x, p.ty ?? p.y) < 38));
   go(pickupX ?? counter[0], pickupY, -1, "coffee");
@@ -137,7 +155,7 @@ function showCafeMeetings(seat = -1, preferBar = false) {
   placeMenu.close(); cafeOrderMenu.close();
   keys = {}; message.blur(); log.hidden = true;
   const cafeSeats = currentShop().seats;
-  const coho = me.location === "coho";
+  const coho = hasSharedScreen(me.location);
   $("cafeStudyBtn").hidden = !currentShop().study;
   cafeMeetingTitle.textContent = currentShop().study ? "어디에 앉을까요?" : "앉아서 얘기할까?";
   cafeMeetingMenu.querySelector("p").textContent = coho ? "공부하면서 같이 봐요. 할 일에서 25분 타이머도 시작할 수 있어요." :
@@ -189,6 +207,7 @@ function renderCafeSeats() {
   const chosen = cafeSeats.find(s => s.id === selectedCafeSeat), guest = cafeSeatGuest(selectedCafeSeat);
   const available = !!chosen && !guest;
   for (const button of [$("cafeStudyBtn"), cafeSitBtn, seriousMeetingBtn, casualMeetingBtn]) button.disabled = !available;
+  $("cafeStudyBtn").textContent=chosen?.zone==="steps"?"책 펴고 공부하기":"노트북 펴고 공부하기";
   cafeStandBtn.hidden = !isCafeSeat(me);
   cafeSitBtn.textContent = chosen?.zone === "sofa" ? "소파에 앉아 쉬기" : "그냥 앉기";
   cafeSeatStatus.textContent = guest ? "이 자리는 " + guest.name + "님이 사용 중이에요. 다른 빈자리를 골라 주세요." : chosen ? (chosen.area || chosen.table + "번 테이블") + " · " + chosen.side + "에서 뭐 할까요?" : "지금은 빈자리가 없어요. 자리가 나면 선택해 주세요.";
@@ -208,7 +227,7 @@ function renderCafeMenu() {
   const shop = currentShop();
   cafeOrderMenu.querySelector(".cafe-eyebrow").textContent = shop.title;
   cafeOrderTitle.textContent = me.location === "starbucks" ? "What can I get for you, " + orderName + "?" :
-    me.location === "coho" ? "음료와 식사" : "뭐 먹을까?";
+    me.location === "bluebottle" ? "커피와 베이커리" : me.location === "coho" ? "음료와 식사" : "뭐 먹을까?";
   cafeOrderTitle.lang = me.location === "starbucks" ? "en" : "ko";
   cafeOrderList.replaceChildren();
   for (const key of shop.menu) {

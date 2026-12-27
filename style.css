@@ -1692,28 +1692,28 @@ body:has(dialog[open],#phoneDevice:not([hidden]),#focusPill:not([hidden]),#log:n
 }
 
 /* Coffee House */
-#campusMapStage [data-place="coho"], body[data-place="coho"] :is(#locationLabel,#placeAction) {
+#campusMapStage [data-place="coho"], body:is([data-place="coho"],[data-place="bluebottle"]) :is(#locationLabel,#placeAction) {
   color:#fff2ce; background:#2b4440; border-color:#392324; box-shadow:0 3px #392324,inset 0 0 0 2px #dba260;
 }
 #campusMapStage [data-place="coho"]::after {background:#2b4440}
 #campusMapStage [data-place="coho"][aria-pressed=true],
 #campusMap:has([data-place="coho"][aria-pressed=true]) #travelBtn,
-body[data-place="coho"] #cafeStudyBtn, #watchBtn, #cohoWatch {
+body:is([data-place="coho"],[data-place="bluebottle"]) #cafeStudyBtn, #watchBtn, #cohoWatch {
   color:#fff9e9; background:#aa3932; border-color:#422321; box-shadow:0 3px #391e21,inset 0 2px #eb8572;
 }
 #watchBtn {padding:7px 11px; white-space:nowrap; font-size:14px}
-body[data-place="coho"] :is(#placeMenu, #cafeOrderMenu, #cafeMeetingMenu), #watchSetup {
+body:is([data-place="coho"],[data-place="bluebottle"]) :is(#placeMenu, #cafeOrderMenu, #cafeMeetingMenu), #watchSetup {
   --pay-ink:#322126; --pay-accent:#2b4943; background:#fff1d4; color:#432629; border-color:#48262a;
   box-shadow:0 6px 0 #361f1d,inset 0 0 0 3px #daa25c;
 }
-body[data-place="coho"] #cafeOrderList {grid-template-columns:repeat(2,minmax(0,1fr))}
-body[data-place="coho"] .cafe-product {
+body:is([data-place="coho"],[data-place="bluebottle"]) #cafeOrderList {grid-template-columns:repeat(2,minmax(0,1fr))}
+body:is([data-place="coho"],[data-place="bluebottle"]) .cafe-product {
   flex-direction:column; gap:3px; padding:6px; background:#fffbec; text-align:center; border-color:#cb9563;
 }
-body[data-place="coho"] .cafe-product small {font-size:12px; margin:1px 0}
-body[data-place="coho"] .cafe-product b {margin:0}
-body[data-place="coho"] .cafe-product[aria-pressed=true] {background:#fae2ad}
-body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
+body:is([data-place="coho"],[data-place="bluebottle"]) .cafe-product small {font-size:12px; margin:1px 0}
+body:is([data-place="coho"],[data-place="bluebottle"]) .cafe-product b {margin:0}
+body:is([data-place="coho"],[data-place="bluebottle"]) .cafe-product[aria-pressed=true] {background:#fae2ad}
+body:is([data-place="coho"],[data-place="bluebottle"]) #cafeSeatList [aria-pressed=true] {background:#264940}
 #watchSetup {width:min(410px,94vw); max-height:92dvh; overflow:auto}
 #watchSetup h2 {margin:6px 0}
 #watchSetup p {line-height:1.6; font-size:14px; font-weight:550; word-break:keep-all}
@@ -1754,16 +1754,16 @@ body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
 @media(max-width:760px){
   #watchBtn {font-size:12px; padding:7px; min-height:37px}
   #watchDock {width:min(96vw,456px); top:calc(3% + 146px)}
-  body[data-place="coho"]:has(#watchDock:not([hidden])) #palmPhone:has(#phoneDevice[hidden]) {top:min(70%, calc(3% + 472px))}
+  body:is([data-place="coho"],[data-place="bluebottle"]):has(#watchDock:not([hidden])) #palmPhone:has(#phoneDevice[hidden]) {top:min(70%, calc(3% + 472px))}
   body:has(#watchDock:not([hidden])) #palmPhone:has(#phoneDevice:not([hidden])) {z-index:7}
   .watch-head,.watch-info {min-height:35px; padding-block:4px}
   #campusMapStage .map-place[data-place="coho"] {top:81%; left:16%}
 }
 @media(max-width:420px) {
   #watchBtn {font-size:11px; padding-inline:5px}
-  body[data-place="coho"] #locationLabel::before {display:none}
-  body[data-place="coho"] .location-controls {gap:4px}
-  body[data-place="coho"] .cafe-product span {font-size:15px}
+  body:is([data-place="coho"],[data-place="bluebottle"]) #locationLabel::before {display:none}
+  body:is([data-place="coho"],[data-place="bluebottle"]) .location-controls {gap:4px}
+  body:is([data-place="coho"],[data-place="bluebottle"]) .cafe-product span {font-size:15px}
 }
 @media(max-height:560px){
   #watchDock {width:min(96vw,370px); top:auto; bottom:76px; left:auto; right:2%}
@@ -1774,37 +1774,37 @@ body[data-place="coho"] #cafeSeatList [aria-pressed=true] {background:#264940}
   .watch-info:has(#watchJoin[hidden]):has(#watchSource[hidden]) {display:none}
 }
 @media(max-width:360px) {
-  body[data-place="coho"] #watchBtn {letter-spacing:-.3px; padding-inline:3px}
-  body[data-place="coho"] #locationLabel {font-size:10px; padding-inline:4px}
+  body:is([data-place="coho"],[data-place="bluebottle"]) #watchBtn {letter-spacing:-.3px; padding-inline:3px}
+  body:is([data-place="coho"],[data-place="bluebottle"]) #locationLabel {font-size:10px; padding-inline:4px}
 }
 
 /* The seat picker follows each study café's furniture. */
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu {width:min(510px,96vw); padding:20px; max-height:94dvh}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu p {margin:6px auto; line-height:1.45; word-break:keep-all}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList {display:flex; flex-direction:column; gap:8px; margin:14px 0 10px}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList section {
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeMeetingMenu {width:min(510px,96vw); padding:20px; max-height:94dvh}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeMeetingMenu p {margin:6px auto; line-height:1.45; word-break:keep-all}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList {display:flex; flex-direction:column; gap:8px; margin:14px 0 10px}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList section {
   display:grid; grid-template-columns:repeat(var(--seats),minmax(0,1fr)); gap:6px;
   padding:8px 10px 10px; background:#f2dbb6; border-color:#d9b17c;
 }
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList [data-zone=sofa] {background:#f4d0b9}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList [data-zone=bar] {background:#dfe6cb; border-color:#b2bc9d}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList h3 {grid-column:1/-1; display:flex; align-items:center; color:#54302a; margin:0; font-size:14px}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList h3 small {margin-left:auto; font-size:12px; font-weight:650}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button {
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList [data-zone=sofa] {background:#f4d0b9}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList [data-zone=bar] {background:#dfe6cb; border-color:#b2bc9d}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList h3 {grid-column:1/-1; display:flex; align-items:center; color:#54302a; margin:0; font-size:14px}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList h3 small {margin-left:auto; font-size:12px; font-weight:650}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList button {
   display:block; min-width:0; margin:0; padding:5px 2px; line-height:1.35; font-size:14px;
   border-width:1px; box-shadow:0 2px #906042; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button small {display:block; font-size:12px; font-weight:550; overflow:hidden; text-overflow:ellipsis}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button:disabled {opacity:1; background:#d9c5ae; color:#6e4537; box-shadow:none}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button[aria-pressed=true]:enabled {border-color:#183a37; box-shadow:0 2px #192f2e}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu > button {margin-top:6px; min-height:40px; padding:7px 8px}
-body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu :is(#seriousMeetingBtn,#casualMeetingBtn) {display:inline-flex; width:48.5%; font-size:14px}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList button small {display:block; font-size:12px; font-weight:550; overflow:hidden; text-overflow:ellipsis}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList button:disabled {opacity:1; background:#d9c5ae; color:#6e4537; box-shadow:none}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList button[aria-pressed=true]:enabled {border-color:#183a37; box-shadow:0 2px #192f2e}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeMeetingMenu > button {margin-top:6px; min-height:40px; padding:7px 8px}
+body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeMeetingMenu :is(#seriousMeetingBtn,#casualMeetingBtn) {display:inline-flex; width:48.5%; font-size:14px}
 @media(max-width:500px), (max-height:760px){
-  body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu {padding:15px}
-  body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList section {padding:6px 6px 8px; gap:5px}
-  body:is([data-place="coho"],[data-place="starbucks"]) #cafeSeatList button {font-size:12px}
-  body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu p {font-size:13px}
-  body:is([data-place="coho"],[data-place="starbucks"]) #cafeMeetingMenu :is(#seriousMeetingBtn,#casualMeetingBtn) {font-size:12px; padding-inline:0}
+  body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeMeetingMenu {padding:15px}
+  body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList section {padding:6px 6px 8px; gap:5px}
+  body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeSeatList button {font-size:12px}
+  body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeMeetingMenu p {font-size:13px}
+  body:is([data-place="coho"],[data-place="bluebottle"],[data-place="starbucks"]) #cafeMeetingMenu :is(#seriousMeetingBtn,#casualMeetingBtn) {font-size:12px; padding-inline:0}
 }
 
 body[data-place="starbucks"] #cafeSeatList section {background:#e5f0e5; border-color:#a8c6b6}
@@ -1839,3 +1839,47 @@ body[data-place="starbucks"] #cafeMeetingMenu #cafeStudyBtn {
 #baristaCall {position:fixed; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none}
 body[data-place="starbucks"] #cafeOrderTitle {font-size:21px; overflow-wrap:anywhere}
 body[data-place="starbucks"] #cafeOrderTitle + p {margin:6px 0}
+
+/* Blue Bottle · pale blue glass, porcelain and ink */
+#campusMapStage [data-place="bluebottle"],body[data-place="bluebottle"] :is(#locationLabel,#placeAction,#watchBtn){
+  background:#e8faff;color:#064a72;border-color:#125d83;box-shadow:0 3px #153b57,inset 0 0 0 2px white
+}
+#campusMapStage [data-place="bluebottle"]::after{background:#2fb4e3}
+body[data-place="bluebottle"] :is(#placeMenu,#cafeOrderMenu,#cafeMeetingMenu,#watchSetup){
+  --pay-ink:#123d5a;--pay-accent:#006995;color:#143d58;background:linear-gradient(150deg,#fffef7 8%,#e5f6fc 88%);
+  border:3px solid #164a67;box-shadow:0 6px #0a374f,inset 0 0 0 3px white;
+}
+body[data-place="bluebottle"] :is(.cafe-eyebrow,#cafeSeatStatus,#cafeSeatList h3,#watchTitle,#cafeOrderTitle,#placeTitle){color:#006993}
+body[data-place="bluebottle"] :is(#placeMenu,#cafeMeetingMenu) > button:not(.red),
+body[data-place="bluebottle"] #cafeSeatList button,body[data-place="bluebottle"] .cafe-product,
+body[data-place="bluebottle"] #watchForm button:not(.red){
+  background:#fffefa;border-color:#77acc5;color:#143951;box-shadow:0 2px #4e899f;
+}
+body[data-place="bluebottle"] :is(#watchLink,#cafeSeatList section,#cafeSeatList [data-zone=bar]){background:#d8f1fc;border-color:#8bb9d3}
+body[data-place="bluebottle"] #watchLink{background:white}
+body[data-place="bluebottle"] #cafeSeatList [data-zone=steps]{background:#ffebd3;border-color:#d3ad79}
+body[data-place="bluebottle"] #cafeSeatList [data-zone=tree]{background:#def3e8;border-color:#a4cfba}
+body[data-place="bluebottle"] #cafeSeatList button:disabled{color:#455868;background:#c3dce7;box-shadow:none}
+body[data-place="bluebottle"] .cafe-product small{color:#3a5b6b}
+body[data-place="bluebottle"] #cafeOrderList .cafe-product[aria-pressed=true]{background:#c1edff;border-color:#0075a8}
+#campusMapStage [data-place="bluebottle"][aria-pressed=true],
+#campusMap:has([data-place="bluebottle"][aria-pressed=true]) #travelBtn,
+body[data-place="bluebottle"] #cafeSeatList button[aria-pressed=true]:enabled,
+body[data-place="bluebottle"] #placeMenu #cohoWatch,body[data-place="bluebottle"] #watchForm button.red,
+body[data-place="bluebottle"] #cafeMeetingMenu #cafeStudyBtn,body[data-place="bluebottle"] #watchBtn{
+  background:#006f9f;color:white;border-color:#004363;box-shadow:0 3px #06364d,inset 0 2px #60caf0
+}
+body[data-place="bluebottle"] #watchDock{border-color:#134766;background:#123a55}
+body[data-place="bluebottle"] .watch-head{background:#e1f6ff;color:#063a5e}
+@media(max-width:550px){
+  #campusMapStage .map-place[data-place="bluebottle"]{top:37%;left:14%;padding-inline:5px;font-size:11px}
+  body[data-place="bluebottle"] #cafeMeetingMenu{max-height:93dvh;overflow:auto}
+  body[data-place="bluebottle"] .location-controls{gap:4px}
+}
+
+/* Keep the reader and their book visible on the lower step. */
+body.blue-seated #exerciseNudge{display:none}
+body[data-place="bluebottle"] #watchDock{box-shadow:inset 0 0 0 2px #b7eafa,0 5px #132f46,0 12px 28px #102f494d}
+body[data-place="bluebottle"] #watchDock :is(button,a){background:#17537c;color:#fff}
+body[data-place="bluebottle"] #watchDock #watchJoin{background:#a3edff;color:#132f46}
+body[data-place="bluebottle"] .watch-head strong::before{color:#05719f}

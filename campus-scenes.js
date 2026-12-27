@@ -15,6 +15,7 @@ function makeCampusBackground(place) {
     if (place === "ikea") ikeaArt.showroom();
     else if (place === "studio") studioArt.background();
     else if (isBoutique(place)) boutiques[place].draw();
+    else if (place === "bluebottle") blueBottle.background();
     else if (place === "coho") campusCoho();
     else if (place === "starbucks") campusStarbucks();
     else {
@@ -722,7 +723,8 @@ function starbucksCup(item, t, steam) {
 
 function drawCafeItem(item, x, y, t, steam = true) {
   at(x, y, () => {
-    if (sceneOf(me) === "coho") cohoItem(item, t, steam);
+    if(sceneOf(me)==="bluebottle")blueBottle.item(item,t,steam);
+    else if (sceneOf(me) === "coho") cohoItem(item, t, steam);
     else if (item === "cookie" || item === "croissant") bakeryItem(item);
     else if (sceneOf(me) === "starbucks") starbucksCup(item, t, steam);
     else if (item === "arepa") {
@@ -795,7 +797,9 @@ function drawCafeSeatedGuest(p, x, y, t) {
       const footY = chair ? bodyY - 1 + bob : 1 + (casual && side === -inward ? bob : 0);
       oval(side * 5, footY, 4, 2, color);
     }
-    if (p.activity === "study") {
+    if (p.activity==="study"&&p.location==="bluebottle"&&chair.zone==="steps"){
+      blueBottle.read(t);
+    } else if (p.activity === "study") {
       for (const side of [-1,1]) oval(side*9, -7+Math.round(Math.sin(t/95)*side), 3, 2, color);
       box(-10,-12,21,12,"#90aeb6","#302735");
       r(-9,-11,19,2,"#cfe0dd");

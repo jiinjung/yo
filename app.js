@@ -1434,6 +1434,7 @@ function go(x, y, forced = -1, mode = "") {
     if(me.location==="studio" && studioUI.interact(x,y))return;
   }
   if (!mode && forced < 0 && isCafe(sceneOf(me))) {
+    if(me.location==="bluebottle"&&blueBottle.interact(x,y))return;
     if (me.location === "coho" && x >= 305 && x <= 359 && y >= 56 && y <= 92) { cohoWatchRoom.open(); return; }
     const seat = cafeSeatAt(x, y);
     if (seat >= 20) { showCafeMeetings(seat); return; }
@@ -1571,6 +1572,7 @@ function go(x, y, forced = -1, mode = "") {
   if (goal >= 0 || (me.location==="studio" && mode) || isFeeding(mode) || mode === "photo" || mode === "coffee") route.push([x, y]);
 }
 function leaveSeat() {
+  if(me.location==="bluebottle")blueBottle.stand(me);
   if(me.location==="studio")studioUI.unstick();
   pendingCafeItem = "";
   me.activity = "";
@@ -1758,6 +1760,7 @@ function frame(t) {
   const background = sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me));
   c.drawImage(background, -180, -120);
   if (me.location === "studio") studioUI.draw();
+  else if (me.location === "bluebottle") blueBottle.animate(t);
   else if (me.location === "coho") animateCoho(t);
   else if (me.location === "starbucks") animateStarbucks(t);
   if ((goal >= 15 && goal <= 16) || (isCafe(sceneOf(me)) && goal >= 20)) {
@@ -1868,7 +1871,7 @@ async function sync() {
     sentLocation = sceneOf(me),
     sentStudio = me.studio_id, sentAction=me.activity,
     sentAway = document.hidden,
-    screenCommand = sentLocation === "coho" ? cohoWatchRoom.pending() : undefined,
+    screenCommand = hasSharedScreen(sentLocation) ? cohoWatchRoom.pending() : undefined,
     requestStart = performance.now(),
     msg = queue[0];
   try {
@@ -1886,7 +1889,7 @@ async function sync() {
     let { g, c, t, screen, studio } = await res.json();
     if((sentStudio||null)!==(me.studio_id||null))return;
     if(sentStudio)studioUI.receive(studio,g.find(p=>p.self),sentAction);
-    if (sentLocation === "coho" && me.location === "coho") {
+    if (hasSharedScreen(sentLocation) && sentLocation === me.location) {
       cohoWatchRoom.receive(screen, t, requestStart, screenCommand);
     }
     campusSyncReady = typeof g.find((p) => p.self)?.location === "string";

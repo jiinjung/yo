@@ -12,20 +12,30 @@ export function validScreen(cmd) {
 // Run within the guest transaction, before recording this presence sequence.
 // INSERT OR IGNORE resolves simultaneous starts. Session matching guards against
 // delayed player events from a previous screening on the same tab.
-export function syncScreen(batch, q, id, seq, t, cmd) {
+// Keep CoHo's original single-row schema and give each venue its own host.
+// Only identifiers from this constant map enter the SQL.
+const tables={coho:'coho_screen',bluebottle:'blue_screen'};
+export function releaseScreens(q,id){
+  return Object.entries(tables).map(([place,table])=>q(
+    `DELETE FROM ${table} WHERE host=? AND NOT EXISTS (SELECT 1 FROM guests WHERE id=? AND location=?)`,id,id,place));
+}
+export function syncScreen(batch, q, id, seq, t, cmd, place) {
+  const table=tables[place];
+  batch.unshift(q(`DELETE FROM ${table} WHERE NOT EXISTS (SELECT 1 FROM guests
+    WHERE id=host AND location=? AND t>=CASE WHEN away=1 THEN ? ELSE ? END)`,place,t-120000,t-18000));
   if (cmd) {
     const fresh = "NOT EXISTS (SELECT 1 FROM presence_receipts WHERE id=? AND seq>=?)";
     if (cmd.op === 'start') {
-      batch.push(q(`INSERT OR IGNORE INTO coho_screen(room,host,session,video,live,playing,position,rate,changed)
+      batch.push(q(`INSERT OR IGNORE INTO ${table}(room,host,session,video,live,playing,position,rate,changed)
         SELECT 1,?,?,?,?,?,?,?,? WHERE ${fresh}`,
         id,cmd.session,cmd.video,+cmd.live,+cmd.playing,cmd.position,cmd.rate,t,id,seq));
     } else if (cmd.op === 'stop') {
-      batch.push(q(`DELETE FROM coho_screen WHERE host=? AND session=? AND ${fresh}`,id,cmd.session,id,seq));
+      batch.push(q(`DELETE FROM ${table} WHERE host=? AND session=? AND ${fresh}`,id,cmd.session,id,seq));
     } else {
-      batch.push(q(`UPDATE coho_screen SET playing=?,position=?,rate=?,changed=?
+      batch.push(q(`UPDATE ${table} SET playing=?,position=?,rate=?,changed=?
         WHERE host=? AND session=? AND ${fresh}`,+cmd.playing,cmd.position,cmd.rate,t,id,cmd.session,id,seq));
     }
   }
   return batch.push(q(`SELECT s.session,s.video,s.live,s.playing,s.position,s.rate,s.changed,
-    g.name,s.host=? AS mine FROM coho_screen s JOIN guests g ON g.id=s.host WHERE g.location='coho'`,id)) - 1;
+    g.name,s.host=? AS mine FROM ${table} s JOIN guests g ON g.id=s.host WHERE g.location=?`,id,place)) - 1;
 }

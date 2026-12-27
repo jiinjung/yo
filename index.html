@@ -349,7 +349,7 @@
       <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
       <div class="map-layout">
         <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
-          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
+          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Blue Bottle, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
           <button class="map-place" data-place="alo" style="--map-x:30%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Alo</span>
             <span class="map-count">0명</span>
@@ -377,6 +377,10 @@
           </button>
           <button class="map-place" data-place="coupa" style="--map-x:54%;--map-y:62.5%" aria-pressed="false">
             <span class="map-place-name">Coupa</span>
+            <span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="bluebottle" style="--map-x:16%;--map-y:35%" aria-pressed="false">
+            <span class="map-place-name">Blue Bottle</span>
             <span class="map-count">0명</span>
           </button>
           <button class="map-place" data-place="coho" style="--map-x:21%;--map-y:80%" aria-pressed="false">
@@ -558,7 +562,7 @@
     <dialog id="watchSetup" aria-labelledby="watchTitle">
       <small class="cafe-eyebrow">COHO · COFFEE HOUSE</small>
       <h2 id="watchTitle">유튜브 같이 보기</h2>
-      <p>한 명만 링크를 넣으면 CoHo에 있는 친구들이 같은 장면부터 함께 봐요. 재생을 시작한 사람이 영상과 시간을 조절해요.</p>
+      <p>한 명만 링크를 넣으면 같은 카페에 있는 친구들이 같은 장면부터 함께 봐요. 재생을 시작한 사람이 영상과 시간을 조절해요.</p>
       <form id="watchForm">
         <label for="watchLink">유튜브 영상 또는 라이브 링크</label>
         <input id="watchLink" type="text" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" required maxlength="2048" />
@@ -568,7 +572,7 @@
         <button type="button" class="panel" id="watchCancel">취소</button>
       </form>
     </dialog>
-    <aside tabindex="-1" id="watchDock" aria-label="CoHo 유튜브 같이 보기" hidden>
+    <aside tabindex="-1" id="watchDock" aria-label="카페 유튜브 같이 보기" hidden>
       <div class="watch-head">
         <strong id="watchHost"></strong>
         <button id="watchSide" aria-label="플레이어를 오른쪽으로 옮기기">오른쪽</button>
@@ -777,9 +781,9 @@
         수 있어요. 행동 버튼이나 고양이 이름표를 눌러 루나와 쿠니에게 밥을 주거나 루나와 놀아요.
         밥은 고양이별로 따로 줄 수 있어요. 다른 친구의 캐릭터나 접속 목록을 누르면
         일 안 한다고 잔소리할 수 있어요. 행동 메뉴의 샤갈은 혼자 외치는 기능이에요.
-        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, CoHo, Starbucks, Alo, Aritzia, IKEA, Studio로 이동하고 친구들이 어디 있는지 확인해요.
+        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, CoHo, Blue Bottle, Starbucks, Alo, Aritzia, IKEA, Studio로 이동하고 친구들이 어디 있는지 확인해요.
         Gym에서는 상체 조지기, 하체 조지기, 턱걸이 조지기를 하고, Oval에서는 사진을 찍고, Coupa와 북스토어 옆 Starbucks에서는 음료와 간식을 사고 자리에 앉아 미팅해요.
-        CoHo에서 같이 보기를 눌러 유튜브 링크를 넣으면 친구들도 같은 시점부터 봐요. 공유한 사람이 자리를 떠나면 상영이 끝나요.
+        CoHo와 Blue Bottle에서 같이 보기를 눌러 유튜브 링크를 넣으면 친구들도 같은 시점부터 봐요. 공유한 사람이 자리를 떠나면 상영이 끝나요.
         팜트리 길 위쪽 Alo와 Aritzia에서는 옷을 색상별로 구매해요. 산 색상은 다시 입어도 잔액이 줄지 않아요. 카페에서는 주문마다 게임 머니로 결제해요.
         Gym 가기에서 운동을 고르면 점선을 따라 운동하러 가요.
         운동관을 다시 누르면 종목을 바꿀 수 있어요. 할 일은 게시판에 올릴 수
@@ -804,6 +808,7 @@
 
     <script defer src="app.js"></script>
     <script defer src="coho.js"></script>
+    <script defer src="blue-bottle.js"></script>
     <script defer src="campus-scenes.js"></script>
     <script defer src="cafe.js"></script>
     <script defer src="alo.js"></script>

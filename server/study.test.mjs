@@ -364,7 +364,7 @@ test('each cafe order has a receipt, cents are exact, and mixed bank pages prese
   const {buy,credit,bank}=wallet(db,call,user);
   credit();
   const catalog=(await call('/shop')).data.catalog;
-  assert.equal(Object.values(catalog).flatMap(m=>Object.keys(m)).length,29);
+  assert.equal(Object.values(catalog).flatMap(m=>Object.keys(m)).length,35);
   assert.equal((await buy({store:'starbucks',item:'arepa',expectedCents:1075})).status,400);
   const coffee={store:'coupa',item:'latte',expectedCents:475,requestId:crypto.randomUUID()};
   const [one,two]=await Promise.all([buy(coffee),buy(coffee)]);
@@ -887,4 +887,63 @@ test('a different rug cut needs its own receipt; visitors share chairs but canno
   assert.deepEqual(together.data.studio.layout,room);
   assert.equal((await act({op:'save',layout:plan.stow(room,chair),version:1})).status,200);
   assert.equal((await seat(owner,a,chair)).data.g.find(p=>p.self).activity,'');
+});
+
+test('Blue Bottle and CoHo run independent screens, release on travel, and enforce local controls',async t=>{
+  const {call}=fixture(t);
+  const ids=Array.from({length:4},()=>crypto.randomUUID());
+  let seq=0;
+  const sync=async (n,location,screen)=> {
+    const r=await call('/sync',{id:ids[n],seq:++seq,location,name:'reader'+n,kind:1,x:336,y:200,seat:-1,activity:'',screen});
+    assert.equal(r.status,200);
+    return r.data.screen;
+  };
+  const start={op:'start',video:'blueStudy01',live:false,session:crypto.randomUUID(),playing:false,position:8,rate:1};
+  const other={...start,session:crypto.randomUUID(),video:'cohoStudy02',live:true};
+  const blue='bluebottle';
+  assert.equal((await sync(0,blue,start)).mine,1);
+  assert.equal((await sync(1,'coho',other)).mine,1);
+  assert.equal((await sync(2,blue,other)).session,start.session);
+  assert.equal((await sync(3,'coho')).session,other.session);
+  const play={...start,op:'update',position:24.7,rate:1.25,playing:true};
+  assert.equal((await sync(2,blue,play)).playing,0);
+  assert.equal((await sync(0,blue,play)).playing,1);
+  const view=await sync(2,blue);
+  assert.equal(view.video,start.video);
+  assert.equal(view.position,24.7);assert.equal(view.rate,1.25);assert.equal(view.mine,0);
+  assert.equal((await sync(3,'coho')).playing,0);
+  await sync(0,blue,{...play,playing:false,position:52});
+  assert.equal((await sync(2,blue)).position,52);
+  assert.equal((await sync(0,'coho')).video,other.video);
+  assert.equal(await sync(2,blue),null);
+  assert.equal((await sync(2,blue,other)).live,1);
+  await sync(1,'coho',{op:'stop',session:other.session});
+  assert.equal(await sync(3,'coho'),null);
+  assert.equal((await sync(2,blue)).mine,1);
+});
+
+test('Blue Bottle has twelve reservable study spots and charges only verified café orders',async t=>{
+  const {db,call,signup}=fixture(t),user=await signup('blue_guest');
+  const {bank,buy,credit}=wallet(db,call,user);
+  const guests=Array.from({length:13},()=>crypto.randomUUID());
+  const visit=async (n,seat,fields={})=>{
+    const r=await call('/sync',{id:guests[n],name:'guest',kind:1,x:400,y:157,seat,location:'bluebottle',activity:'study',...fields},user.cookie);
+    assert.equal(r.status,200);
+    return r.data.g.find(p=>p.self);
+  };
+  for(let n=0;n<12;n++)assert.equal((await visit(n,56+n)).seat,n+56);
+  for(const seat of [55,56,60,67,68])assert.equal((await visit(12,seat)).activity,'');
+  assert.equal((await visit(12,56,{location:'coho'})).seat,null);
+  credit();
+  let balance=25000;
+  for(const [item,expectedCents] of Object.entries({nola:750,latte:800,pourOver:650,icedMatcha:650,wafel:650,stickyBun:750})){
+    const order=await buy({store:'bluebottle',item,expectedCents});
+    assert.equal(order.status,200);
+    assert.equal((await visit(1,57,{cafeItem:item})).cafeItem,'');
+    const paid=await visit(1,57,{cafeItem:item,cafeReceipt:order.data.receipt});
+    assert.equal(paid.cafeItem,item);
+    assert.equal(paid.activity,'study');
+    balance-=expectedCents;
+  }
+  assert.equal((await bank()).balance,balance/100);
 });
