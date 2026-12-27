@@ -55,7 +55,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const account=await currentAccount(req,DB);
  const inStudio=location==='studio'&&!leave;
  if(inStudio&&!account)return new Response('Login required',{status:401,headers});
- const studio=inStudio?await readStudio(DB,data.studio_id):null;
+ const studio=inStudio?await readStudio(DB,data.studio_id,data.roomFormat):null;
  if(inStudio&&!studio)return bad();
  const roomId=studio?.id??null;
  const outfit=account?.outfit || '{}'

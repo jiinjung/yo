@@ -3,7 +3,7 @@ import '../studio-plan.js';
 import { balanceSQL } from './shop.mjs';
 
 // IKEA orders are both debit entries and permanent furniture receipts.
-// A repeated click or another tab buying the same article cannot double-charge.
+// Each intentional purchase gets its own request ID. A retry reuses the same receipt.
 async function furnitureOrder(db,owner,data,reply,error) {
   if(data.id!==owner)return error('계정이 바뀌었어요. 다시 열어 주세요.',409);
   const q=(sql,...args)=>db.prepare(sql).bind(...args);
@@ -18,29 +18,45 @@ async function furnitureOrder(db,owner,data,reply,error) {
     batch.push(q(`INSERT OR IGNORE INTO shop_orders
       (account_id,request_id,receipt,store,item,title,cost_cents,purchased_at)
       SELECT ?,?,?,'ikea',?,?,?,?
-      WHERE NOT EXISTS (SELECT 1 FROM shop_orders WHERE account_id=? AND store='ikea' AND item=?)
-        AND (${balanceSQL})>=? RETURNING id`,
+      WHERE (${balanceSQL})>=? RETURNING id`,
       owner,requestId,crypto.randomUUID(),item,'IKEA · '+product.name,product.cents,Date.now(),
-      owner,item,owner,owner,product.cents));
+      owner,owner,product.cents));
+    batch.push(q("SELECT store,item FROM shop_orders WHERE account_id=? AND request_id=?",owner,requestId));
   }
-  batch.push(q("SELECT item FROM shop_orders WHERE account_id=? AND store='ikea' ORDER BY id DESC",owner),
+  batch.push(q("SELECT item,COUNT(*) AS qty FROM shop_orders WHERE account_id=? AND store='ikea' GROUP BY item ORDER BY MAX(id) DESC",owner),
     q(`SELECT (${balanceSQL}) AS cents`,owner,owner));
-  const results=await db.batch(batch),owned=results.at(-2).results.map(x=>x.item);
+  const results=await db.batch(batch),rows=results.at(-2).results;
+  const owned=rows.map(x=>x.item),counts=Object.fromEntries(rows.map(x=>[x.item,x.qty]));
   const balance=results.at(-1).results[0].cents;
-  if(product&&!owned.includes(product.id))return error(balance<product.cents?'잔액이 부족해요.':'다시 시도해 주세요.',409);
-  return reply({owned,balance,charged:product&&results[0].results.length?product.cents:0});
+  if(product){
+    const receipt=results[1].results[0];
+    if(!receipt)return error(balance<product.cents?'잔액이 부족해요.':'다시 시도해 주세요.',409);
+    if(receipt.store!=='ikea'||receipt.item!==product.id)return error('이미 사용한 주문 번호예요.',409);
+  }
+  return reply({owned,counts,balance,charged:product&&results[0].results.length?product.cents:0});
 }
 
 export function studioState(row) {
   return {id:row.id, name:row.name, version:row.studio_version,
     layout:row.studio_layout ? JSON.parse(row.studio_layout) : studioPlan.initial};
 }
-export async function readStudio(db, id) {
+export async function readStudio(db, id, format) {
   if (typeof id !== 'string' || id.length!==36) return null;
   const [result] = await db.batch([db.prepare(
     'SELECT id,name,studio_layout,studio_version FROM accounts WHERE id=?'
   ).bind(id)]);
-  return result.results[0] ? studioState(result.results[0]) : null;
+  if(!result.results[0])return null;
+  const state=studioState(result.results[0]);
+  // Older tabs only understand one of each original floor item. Leave their
+  // rooms readable and prevent a partial view overwriting the full layout.
+  if(format!==2&&state.layout.decor){
+    const layout={...state.layout};
+    delete layout.decor;
+    for(const key of studioPlan.keys(layout))if(!studioPlan.items.includes(key)&&
+      (key.includes("~")||studioPlan.product(key)?.i>=100||studioPlan.product(key)?.mode!=="floor"))delete layout[key];
+    return {...state,layout};
+  }
+  return state;
 }
 export async function studioRoute(db, account, data, reply, error) {
   const {op, id, layout, version} = data;
@@ -54,17 +70,24 @@ export async function studioRoute(db, account, data, reply, error) {
     return reply({rooms:result.results.slice(0,80).map(p=>({...p,outfit:JSON.parse(p.outfit)})),more:result.results.length>80});
   }
   if (op==='visit') {
-    const room = await readStudio(db,id);
+    const room = await readStudio(db,id,data.roomFormat);
     return room ? reply(room) : error('방을 찾지 못했어요.',404);
   }
   if (op!=='save') return error('방을 다시 선택해 주세요.');
   if (id!==account.id) return error('내 방에서만 가구를 옮길 수 있어요.',403);
   if (!Number.isSafeInteger(version) || version<0 || !studioPlan.valid(layout)) return error('가구가 겹치거나 생활 공간을 벗어났어요.');
+  if(data.roomFormat!==2){
+    const current=await readStudio(db,id,2);
+    if(current?.layout.decor)return error('새 가구가 있는 방이에요. 최신 버전에서 저장해 주세요.',409);
+  }
   const goods=studioPlan.goods(layout);
   if(goods.length) {
-    const [inventory]=await db.batch([db.prepare("SELECT item FROM shop_orders WHERE account_id=? AND store='ikea'").bind(account.id)]);
-    const owned=new Set(inventory.results.map(p=>p.item));
-    if(!goods.every(id=>owned.has(id)))return error('보유한 가구만 놓을 수 있어요.',403);
+    const [inventory]=await db.batch([db.prepare("SELECT item,COUNT(*) AS qty FROM shop_orders WHERE account_id=? AND store='ikea' GROUP BY item").bind(account.id)]);
+    const available=new Map(inventory.results.map(p=>[p.item,p.qty]));
+    for(const id of goods){
+      if(!available.get(id))return error('구매한 수량만큼만 놓을 수 있어요.',403);
+      available.set(id,available.get(id)-1);
+    }
   }
   const [result] = await db.batch([db.prepare(`UPDATE accounts SET studio_layout=?, studio_version=studio_version+1
     WHERE id=? AND studio_version=? RETURNING id,name,studio_layout,studio_version`)

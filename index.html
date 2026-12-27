@@ -263,6 +263,7 @@
         <span class="panel" id="locationLabel">Main Quad</span>
         <button class="panel" id="placeAction" hidden></button>
         <button class="panel" id="openCloset" hidden>옷장</button>
+        <button class="panel" id="roomInventory" hidden>내 가구</button>
         <button class="panel" id="arrangeStudio" hidden>가구 배치</button>
         <button class="panel" id="watchBtn" hidden>▶ 같이 보기</button>
       </div>
@@ -417,6 +418,7 @@
       <div class="ikea-filters">
         <input type="search" id="ikeaSearch" placeholder="상품명 또는 품번 검색" aria-label="상품 검색">
         <select id="ikeaGroup" aria-label="분류"><option value="">전체 분류</option></select>
+        <button id="ikeaNew" aria-pressed="false">신상품 50</button>
         <button id="ikeaOwned" aria-pressed="false">내 가구</button>
       </div>
       <div class="ikea-body">
@@ -432,7 +434,7 @@
           </div>
           <div class="ikea-buy">
             <div id="ikeaHint"></div>
-            <select id="ikeaSlot" aria-label="놓을 자리" hidden></select>
+            <button id="ikeaGoHome" hidden>내 방에 놓기</button>
             <button id="ikeaAction"></button>
             <div id="ikeaStatus" role="status"></div>
           </div>
@@ -478,6 +480,25 @@
       </div>
     </dialog>
 
+    <dialog class="studio-panel" id="roomCollection" aria-labelledby="collectionTitle">
+      <div class="studio-heading">
+        <div><small>MY STUDIO</small><h2 id="collectionTitle">내 가구</h2></div>
+        <button class="panel" id="collectionClose">배치 화면 →</button>
+      </div>
+      <div id="collectionTotals"></div>
+      <div class="collection-filters">
+        <input type="search" id="collectionSearch" placeholder="가구와 소품 검색" aria-label="내 가구 검색">
+        <select id="collectionGroup" aria-label="내 가구 분류"><option value="">전체 분류</option></select>
+      </div>
+      <div id="collectionTabs" role="group" aria-label="보관 상태">
+        <button data-tab="all">전체</button>
+        <button data-tab="stored">보관 중</button>
+        <button data-tab="used">배치 중</button>
+      </div>
+      <div id="collectionGrid"></div>
+      <p id="collectionStatus" role="status"></p>
+    </dialog>
+
     <dialog id="studioEditor" class="studio-panel" aria-labelledby="arrangeTitle">
       <div class="studio-heading">
         <div><small>MY STUDIO</small><h2 id="arrangeTitle">가구 배치</h2></div>
@@ -488,7 +509,7 @@
         <div id="studioPieces" role="group" aria-label="옮길 가구">
           <button data-piece="bed">침대</button><button data-piece="desk">책상</button><button data-piece="sofa">소파</button>
         </div>
-        <button hidden id="ikeaStow">보관</button>
+        <button hidden id="decorDone">위치 확정</button>
         <div id="studioTurn" role="group" aria-label="가구 돌리기">
           <button id="rotateLeft" title="왼쪽으로 90도 (Shift + R)" aria-label="왼쪽으로 90도 돌리기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0-1.8 7.4"/></svg></button>
           <output id="pieceAngle" aria-label="가구 각도">0°</output>
@@ -498,7 +519,12 @@
           <button data-dx="-4" aria-label="왼쪽">←</button><button data-dy="-4" aria-label="위">↑</button><button data-dy="4" aria-label="아래">↓</button><button data-dx="4" aria-label="오른쪽">→</button>
         </div>
       </div>
-      <canvas width="640" height="360" id="floorPlan" aria-label="가구를 끌거나 선택한 뒤 원하는 자리를 누르세요"></canvas>
+      <div class="plan-selection">
+        <canvas id="pieceIcon" width="54" height="48"></canvas>
+        <span id="pieceLabel"></span>
+        <button hidden id="ikeaStow">보관하기</button>
+      </div>
+      <canvas width="384" height="304" id="floorPlan" aria-label="가구를 끌거나 소품을 선택하고 가구 윗면을 누르세요"></canvas>
       <p id="planStatus" role="status"></p>
       <div class="studio-actions"><button class="panel" id="studioCancel">취소</button><button class="panel" id="studioSave">배치 저장</button></div>
     </dialog>

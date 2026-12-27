@@ -1,7 +1,7 @@
 // IKEA US, prices in cents, checked 2026-12-26 (Pacific). Non-member item prices
 // before tax and delivery. Each slug identifies the exact article and size.
 globalThis.ikeaCatalog=(()=>{
-  const groups=["이불","기본 가구","의자·테이블","수납","조명","식물","소품","인형","놀이","러그"];
+  const groups=["이불","기본 가구","의자·테이블","수납","조명","식물","소품","인형","놀이","러그","식탁 의자","회전의자·스툴","커피 테이블","식탁","테이블 장식"];
   const rows=[
     // Bedding
     ["aengslilja-duvet-cover-and-pillowcase-s-white-60318543","ÄNGSLILJA","화이트 이불커버",2999,"white, Twin"],
@@ -112,13 +112,70 @@ globalThis.ikeaCatalog=(()=>{
     ["telegraflinje-rug-flatwoven-yellow-beige-50555281","TELEGRAFLINJE","허니 러그",14999,"Rug, flatwoven, yellow-beige, 5′ 7″x7′ 10″"],
     ["morum-rug-flatwoven-in-outdoor-dark-green-40635453","MORUM","포레스트 러그",19999,"Rug flatwoven, in/outdoor, dark green, 7′ 10″x10′"],
     ["markblamme-rug-low-pile-multicolor-check-pattern-90625705","MARKBLÅMME","체커보드 러그",14999,"Rug, low pile, multicolor/check pattern, 5′ 3″x7′ 7″"],
-    ["ridstig-rug-flatwoven-off-white-green-10603335","RIDSTIG","그린 패턴 러그",9999,"Rug, flatwoven, off-white/green, 6′ 7″x9′ 10″"]
+    ["ridstig-rug-flatwoven-off-white-green-10603335","RIDSTIG","그린 패턴 러그",9999,"Rug, flatwoven, off-white/green, 6′ 7″x9′ 10″"],
+    // Dining chairs
+    ["skogsta-chair-black-50544867","SKOGSTA","블랙 스핀들 의자",7000,"Chair, black"],
+    ["pinntorp-chair-white-stained-pine-90635177","PINNTORP","화이트 파인 의자",4000,"Chair, white stained/pine"],
+    ["lisabo-chair-ash-00457235","LISABO","물푸레나무 의자",8000,"Chair, ash"],
+    ["rosentorp-chair-white-80569998","ROSENTORP","화이트 크로스백 의자",7500,"Chair, white"],
+    ["voxloev-chair-light-bamboo-50450236","VOXLÖV","대나무 라탄 의자",13000,"Chair, light bamboo"],
+    ["hoegved-chair-green-80607009","HÖGVED","그린 다이닝 체어",10000,"Chair, green"],
+    ["tobias-chair-black-gray-black-30635123","TOBIAS","스모크 투명 의자",11500,"Chair, black/gray/black"],
+    ["odger-chair-anthracite-50457313","ODGER","차콜 셸 의자",12500,"Chair, anthracite"],
+    ["nordviken-chair-black-40369109","NORDVIKEN","블랙 하이백 의자",6500,"Chair, black"],
+    ["ikea-ps-2026-chair-bright-green-knaebaeck-bright-green-90617970","IKEA PS 2026","라임 쿠션 의자",9900,"Chair, bright green/Knäbäck bright green"],
+    // Office chairs & stools
+    ["loberget-malskaer-swivel-chair-white-s19445469","LOBERGET / MALSKÄR","화이트 회전의자",5999,"Swivel chair, white"],
+    ["flintan-office-chair-beige-00492205","FLINTAN","베이지 사무용 의자",9999,"Office chair, beige"],
+    ["markus-office-chair-vissle-dark-gray-90289172","MARKUS","하이백 메쉬 의자",29999,"Office chair, Vissle dark gray, Medium"],
+    ["bleckberget-swivel-chair-klovsta-white-orange-brown-10564329","BLECKBERGET","오렌지 체크 의자",7999,"Swivel chair, Klovsta white/orange-brown"],
+    ["loeparbana-gaming-chair-vissle-green-10586331","LÖPARBANA","그린 게이밍 체어",17999,"Gaming chair, Vissle green"],
+    ["styrspel-gaming-chair-red-70613058","STYRSPEL","레드 게이밍 체어",39999,"Gaming chair, red"],
+    ["rosentorp-bar-stool-with-backrest-counter-height-white-50618194","ROSENTORP","화이트 크로스 바스툴",8500,"Bar stool with backrest, counter height/white, 24 3/4″"],
+    ["stig-bar-stool-with-backrest-counter-height-white-white-80652431","STIG","슬림 바스툴",3499,"Bar stool with backrest, counter height white/white, 24 3/4″"],
+    ["dalfred-bar-stool-birch-80613091","DALFRED","자작나무 원형 스툴",6500,"Bar stool, birch, 24 3/4-29 1/8″"],
+    ["janinge-bar-stool-white-70246089","JANINGE","화이트 원형 바스툴",17500,"Bar stool, white, 29 7/8″"],
+    // Coffee tables
+    ["lack-coffee-table-black-brown-40104294","LACK","다크 우드 커피 테이블",2999,"Coffee table, black-brown, 35 3/8x21 5/8″"],
+    ["stockholm-coffee-table-walnut-veneer-70239710","STOCKHOLM","월넛 타원 테이블",44999,"Coffee table, walnut veneer, 70 7/8x23 1/4″"],
+    ["oertraesk-coffee-table-black-ash-veneer-30635849","ÖRTRÄSK","블랙 애쉬 테이블",19999,"Coffee table, black ash veneer, 43 1/4x26 3/4″"],
+    ["vittsjoe-coffee-table-black-brown-glass-80213309","VITTSJÖ","블랙 유리 테이블",9999,"Coffee table, black-brown/glass, 29 1/2″"],
+    ["oestavall-adjustable-coffee-table-black-40534152","ÖSTAVALL","리프트업 테이블",19999,"Adjustable coffee table, black, 35 3/8″"],
+    ["stockholm-2025-coffee-table-oak-veneer-glass-20586552","STOCKHOLM 2025","오크 원형 유리 테이블",29999,"Coffee table, oak veneer glass"],
+    ["holmerud-coffee-table-oak-effect-90540706","HOLMERUD","오크 수납 테이블",8999,"Coffee table, oak effect, 35 3/8x21 5/8″"],
+    ["tonstad-coffee-table-oak-veneer-10489311","TONSTAD","오크 정사각 테이블",34999,"Coffee table, oak veneer, 33 1/8x32 1/4″"],
+    ["torsjoe-coffee-table-gold-effect-glass-50590406","TORSJÖ","골드 유리 테이블",16999,"Coffee table, gold effect/glass, 34 5/8″"],
+    ["aemmaryd-coffee-table-white-00609125","ÄMMARYD","화이트 커피 테이블",5999,"Coffee table, white, 38 5/8x23 1/4″"],
+    // Dining tables
+    ["alhult-extendable-table-black-brown-20600789","ÅLHULT","투톤 확장 식탁",19999,"Extendable table, black/brown, 47 1/4/66 7/8x31 1/2″"],
+    ["skogsta-table-acacia-00611878","SKOGSTA","아카시아 대형 식탁",64999,"Table, acacia, 92 1/2x39 3/8″"],
+    ["sandsberg-table-black-s29420393","SANDSBERG","슬림 블랙 식탁",6999,"Table, black, 43 1/4x26 3/8″"],
+    ["docksta-table-white-white-s19324995","DOCKSTA","화이트 원형 식탁",27999,"Table, white/white, 40 1/2″"],
+    ["rosentorp-extendable-table-white-80568239","ROSENTORP","클래식 원형 식탁",39999,"Extendable table, white, 43 1/4/61″"],
+    ["nordviken-drop-leaf-table-black-70368716","NORDVIKEN","블랙 접이식 식탁",14999,"Drop-leaf table, black, 29 1/8/41x29 1/8″"],
+    ["lisabo-table-ash-veneer-10563773","LISABO","물푸레나무 식탁",34999,"Table, ash veneer, 78 3/4x30 3/4″"],
+    ["pinntorp-table-light-brown-stained-white-stained-pine-30529467","PINNTORP","화이트 파인 식탁",19999,"Table, light brown stained/white stained pine, 49 1/4x29 1/2″"],
+    ["norden-gateleg-table-birch-90423887","NORDEN","자작나무 폴딩 식탁",35999,"Gateleg table, birch, 10 1/4/35/59 7/8x31 1/2″"],
+    ["stensele-table-anthracite-anthracite-s79288230","STENSELE","차콜 카페 테이블",19999,"Table, anthracite/anthracite, 27 3/8″"],
+    // Tabletop accents
+    ["silverpaeron-candlestick-for-2-candles-silver-color-40574987","SILVERPÄRON","실버 두 갈래 촛대",1499,"Candlestick for 2 candles, silver color, 7 ¾″"],
+    ["fulltalig-candlestick-set-of-3-black-40342134","FULLTALIG","블랙 촛대 세트",1999,"Candlestick, set of 3, black"],
+    ["bladfagel-tealight-holder-pink-00607032","BLADFÅGEL","핑크 꽃 캔들 홀더",149,"Tealight holder, pink, 1 ¼″"],
+    ["smanaeckros-tealight-holder-white-50638149","SMÅNÄCKROS","화이트 수련 촛대",199,"Tealight holder, white, 2 ¼″"],
+    ["paerlband-tealight-holder-gold-50348545","PÄRLBAND","골드 캔들 랜턴",349,"Tealight holder, gold, 4″"],
+    ["stilren-vase-white-10592365","STILREN","화이트 골지 꽃병",499,"Vase, white, 4 ¾″"],
+    ["konstfull-vase-green-brown-10511963","KONSTFULL","올리브 유리 꽃병",2499,"Vase, green-brown, 6 ¼″"],
+    ["daksjus-vase-set-of-3-mixed-colors-40567109","DAKSJUS","컬러 꽃병 세트",1499,"Vase, set of 3, mixed colors"],
+    ["raeffelbjoerk-vase-mother-of-pearl-color-10537656","RÄFFELBJÖRK","오팔 아치 꽃병",1999,"Vase, mother-of-pearl color, 4 ¾″"],
+    ["kaellarhals-vase-yellow-70583711","KÄLLARHALS","레몬 유리 꽃병",2499,"Vase, yellow, 8 ¾″"]
   ];
   const all=rows.map(([slug,model,name,cents,variant],i)=>{
     const id="i"+slug.slice(-8);
-    const mode=i<10?"cover":i<13?"bed":i<16?"desk":i<20?"sofa":i>=90?"rug":
-      (i>=40&&i<47 || i>=55&&i<80 || i===87)?"small":"floor";
-    return {id,model,name,cents,variant,i,mode,group:groups[Math.floor(i/10)],
+    const mode=i<10?"cover":i<13?"bed":i<16?"desk":i<20?"sofa":i>=90&&i<100?"rug":
+      (i>=40&&i<47 || i>=55&&i<80 || i===87 || i>=140)?"small":"floor";
+    const kind=(i>=20&&i<25 || i>=100&&i<120)?"chair":
+      (i>=25&&i<30 || i>=120&&i<140)?"table":i>=30&&i<40?"storage":mode;
+    return {id,model,name,cents,variant,i,mode,kind,group:groups[Math.floor(i/10)],
       url:"https://www.ikea.com/us/en/p/"+slug+"/"};
   });
   const byId=Object.fromEntries(all.map(p=>[p.id,p]));

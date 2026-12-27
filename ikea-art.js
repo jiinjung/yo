@@ -206,10 +206,132 @@ const ikeaArt=(()=>{
       b(3,12,26,19,birch);for(let x of [5,17])for(let y of [14,23])r(x,y,10,6,cream);
     }
   }
-  function draw(id,x,y,size){
+  function diningChair(i){
+    const j=i-100,k=["#433e43","#f3ebde","#deb47f","#fffdf3","#dcb375","#4d8764","#8b9aab","#55525a","#35323f","#a4d742"][j];
+    const legs=j===6?"#575163":k;
+    for(const x of [6,23]){b(x,14,3,16,legs);b(x-1,21,4,10,legs);}
+    if([5,6,7,9].includes(j)){
+      o(16,12,11,10,k);b(5,10,23,9,k);r(6,9,21,5,k);r(8,6,3,7,"#fffcce55");
+      if(j===6){r(9,7,14,9,"#bacfd3");r(10,8,2,6,cream);r(26,21,2,8,ink);r(8,29,18,2,ink);}
+      if(j===9){b(6,4,21,12,"#bde451");r(8,5,17,2,"#eaf985");}
+    }else{
+      for(const x of [6,23])b(x,4,3,16,k);
+      const top=j===8?1:3;
+      if(j===0||j===8)for(let x=10;x<23;x+=3)r(x,5,j===8?2:1,13,k);
+      if(j===0||j===2)o(16,5,11,4,k);
+      if(j===1)for(let y of [9,14])b(7,y,18,3,k);
+      if(j===3)for(let y=0;y<12;y++){r(y+9,y+6,3,1,"#ad927a");r(20-y,y+6,3,1,"#ad927a");}
+      if(j===4){
+        b(6,5,20,11,k);
+        for(let u=7;u<25;u++)for(let v=6;v<15;v++)if((u+v)%3===0)r(u,v,1,1,"#a37348");
+      }
+      b(5,top,22,j===2?6:4,k);r(7,top+1,17,1,"#fffddb66");
+    }
+    b(4,17,24,7,k);r(6,18,20,2,"#fff7ce66");r(5,22,22,1,"#3f263542");
+    if(j===4)for(let x=6;x<26;x+=3)r(x,19,1,3,"#975631");
+    if(j===9)for(const x of [3,25])b(x,13,4,10,k);
+  }
+  function swivel(i){
+    const j=i-110,k=["#fffdf3","#d1b594","#524d59","#d77e50","#548776","#d64a43"][j],frame=j===0||j===3?"#ede7e0":ink;
+    b(14,19,4,10,frame);b(6,26,20,3,frame);
+    for(const x of [5,14,24])b(x,28,4,3,ink);
+    const y=[6,4,1,6,1,1][j];
+    if(j===3){
+      b(13,10,5,10,frame);b(6,4,20,10,k);
+      for(let x=8;x<25;x+=4)r(x,5,2,8,"#f9dabb");
+      for(let v of [6,10])r(7,v,18,2,"#f9dabb99");
+    }else{
+      b(7,y,18,20-y,k);r(8,y+1,16,2,"#fffbed77");
+      if([1,2,5].includes(j))for(let v=y+4;v<17;v+=2)r(9,v,14,1,"#33304455");
+      if(j===2||j>=4){b(10,0,12,6,k);b(10,13,12,4,j===4?"#294e51":k);}
+      if(j===4){for(const x of [5,22])b(x,4,5,11,k);r(11,7,10,2,"#d7d89b");}
+    }
+    b(5,17,22,6,k);r(6,18,20,1,"#fffaf288");
+    if(j>1&&j!==3)for(const x of [3,26]){b(x,13,3,9,frame);r(x-1,13,5,2,k);}
+  }
+  function stool(i){
+    const j=i-116,k=j===2?birch:cream;
+    if(j===3){
+      o(16,28,9,3,"#888591");b(14,12,4,17,"#cbc8c6");r(9,21,8,2,ink);
+    }else{
+      for(const x of [8,21])b(x,12,3,19,k);b(8,22,16,3,j===2?ink:k);
+    }
+    if(j<2){
+      for(const x of [7,22])b(x,2,3,13,k);b(6,1,20,j?7:3,k);
+      if(!j)for(let y=0;y<9;y++){r(10+y,4+y,3,1,"#ac957a");r(19-y,4+y,3,1,"#ac957a");}
+      b(5,12,22,5,k);
+    }else{o(16,13,10,4,k);o(16,11,10,4,k);r(10,9,10,1,"#fff");}
+  }
+  function diningTable(i){
+    const j=i-120,k=["#55443d","#aa6e46","#4f4650","#c1e3e4","#524d58","#c8e5de","#dda666","#e1b879","#cce4e9","#fff8ed",
+      "#a67450","#c18a54","#383847","#fffefa","#fdf7de","#4b4348","#efd099","#e8af71","#edc58a","#424450"][j];
+    const rim=[3,10,11].includes(j)?ink:j===5?birch:j===8?"#dfad46":j===17?cream:k;
+    const cy=j<10?18:12,round=[1,3,5,8,13,14,19].includes(j);
+    if(j===13||j===19){
+      o(16,28,9,3,rim);b(14,11,5,17,rim);
+    }else if(j===11){
+      for(let v=0;v<16;v++)for(let d of [-1,1])r(14+d*(v-8),v+14,4,1,ink);
+    }else{
+      const off=round?6:4;
+      for(const x of [off,29-off])b(x,cy+1,3,29-cy,rim);
+      if([0,3,6,8,9,15].includes(j))b(4,25,24,3,rim);
+      if(j===6||j===18){
+        b(12,cy+3,8,27-cy,k);
+        for(let y=cy+6;y<29;y+=4)r(14,y,4,1,ink);
+      }
+      if(j===4)b(4,22,24,6,k);
+    }
+    if(round){
+      o(16,cy+2,15,5,rim);o(16,cy,15,5,k);r(7,cy-3,16,1,"#fff6d596");
+    }else{
+      b(1,cy-5,30,12,rim);b(1,cy-6,30,11,k);r(3,cy-5,25,1,"#fffbd77c");
+    }
+    if([3,5,8].includes(j))for(let v=0;v<7;v++){r(11-v,v+cy-3,3,1,cream);r(19-v,v+cy-3,1,1,cream);}
+    if([10,14,15,18].includes(j))r(16,cy-4,1,8,"#956c54");
+    if([1,7,11,16,17].includes(j))for(let v=-2;v<=3;v+=3)r(4,cy+v,22,1,"#79514049");
+    if(j===4){b(7,8,20,5,k);for(const x of [9,21])r(x,13,2,3,ink);}
+  }
+  function accents(i){
+    const j=i-140,metal="#a5b9c5",gold="#dcaa4a";
+    if(j<2){
+      for(const [x,y] of (j?[[6,9],[16,2],[26,13]]:[[9,5],[23,5]])){
+        const k=j?ink:metal;
+        o(x,28,5,2,k);b(x-1,y+7,3,21-y,k);b(x-4,y+6,9,4,k);
+        b(x-2,y,5,8,cream);r(x,y+1,1,5,"#ffe287");
+      }
+      if(!j)b(10,18,13,3,metal);
+    }else if(j<5){
+      if(j===4){
+        for(const x of [5,25])b(x,6,3,21,gold);
+        b(4,5,25,3,gold);b(3,25,27,4,gold);
+        for(let t=0;t<17;t++)r(7+t,24-t,2,1,gold);
+      }else{
+        const k=j===2?"#f398b4":cream;
+        for(let x=6;x<=26;x+=5)o(x,18,5,8,k);
+        o(16,24,11,5,k);
+      }
+      b(10,16,13,8,cream);o(16,13,3,5,"#ff9b3d");e(16,14,1,3,yellow);
+    }else if(j===8){
+      for(let n=0;n<5;n++){
+        const k=["#766180","#f9bdc7","#b4e3da","#faf2cd","#695973"][n];
+        e(16,17,14-2*n,14-2*n,k);r(2+2*n,17,29-4*n,13,k);
+      }
+    }else{
+      for(const [x,y,w,k] of (j===7?[[6,13,5,"#7ca2bf"],[16,4,5,"#d99645"],[26,9,5,"#85a199"]]:
+        [[16,4,10,j===5?cream:j===6?"#79704a":"#ffcf25"]])){
+        if(j===5){b(7,5,19,25,k);for(let u=9;u<26;u+=3)r(u,7,1,21,"#c9bca7");}
+        else{o(x,21,w,9,k);b(x-w/2,y,w,13,k);if(j===9)o(x,10,8,6,k);}
+        o(x,y,Math.ceil(w/2)+1,2,ink);r(x-w+2,17,2,7,"#ffffff86");
+      }
+    }
+  }
+  function draw(id,x,y,size,height=size){
     const p=ikeaCatalog.byId[id],i=p.i;
     const cv=cached(id,128,128,()=>{
-      if(i<10||i>=90){
+      if(i>=100){
+        const paint=i<110?diningChair:i<116?swivel:i<120?stool:i<140?diningTable:accents;
+        at(0,0,()=>paint(i),4);
+      }else if(i<10||i>=90){
         at(64,114,()=>{shadow(0,-6,59,5);b(-56,-89,112,88,cream);fabric(id,-55,-88,110,86);
           if(i<10){b(-56,-96,112,19,cream);b(-36,-109,72,20,cream);r(-54,-80,108,4,"#4b26351f");}
         });
@@ -217,7 +339,7 @@ const ikeaArt=(()=>{
         at(64,96,()=>studioArt.drawPiece(p.mode,0,{[p.mode]:id}),.98);
       }else at(0,0,()=>(i<25?chair:i<30?table:[storage,lamp,plant,decor,plush,play][Math.floor(i/10)-3])(i),4);
     });
-    c.drawImage(cv,Math.round(x-size/2),Math.round(y-size),size,size);
+    c.drawImage(cv,Math.round(x-size/2),Math.round(y-height),size,height);
   }
   function showroom(){
     const item=(i,x,y,s)=>draw(ikeaCatalog.all[i].id,x,y,s);

@@ -1876,7 +1876,7 @@ async function sync() {
       method: "POST",
       credentials: "include",
       keepalive: true,
-      body: JSON.stringify({ ...me, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      body: JSON.stringify({ ...me, roomFormat:2, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (res.status===401 && sentStudio && sentStudio===me.studio_id) {

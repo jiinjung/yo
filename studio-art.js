@@ -319,9 +319,18 @@ const studioArt = (() => {
     }
     for(const key of keys.sort((a,b)=>layout[a][1]-layout[b][1])) {
       const [x,y,angle]=layout[key];
-      if(studioPlan.items.includes(key))at(x,y,()=>drawPiece(key,angle,fit));
-      else ikeaArt.draw(key,x,y,48);
+      const type=studioPlan.furnitureType(key);
+      if(studioPlan.items.includes(type))at(x,y,()=>drawPiece(type,angle,key===type?fit:{[type]:studioPlan.sku(key)}));
+      else ikeaArt.draw(studioPlan.sku(key),x,y,...studioPlan.size(key));
+    }
+    ornaments(layout);
+  }
+  function ornaments(layout){
+    const ornaments=Object.entries(layout.decor||{}).map(([key,pose])=>({key,...studioPlan.point(layout,pose)}));
+    for(const {key,x,y,size} of ornaments.sort((a,b)=>a.y-b.y)){
+      e(x,y-1,Math.round(size*.36),2,"#42293b35");
+      ikeaArt.draw(studioPlan.sku(key),x,y,size);
     }
   }
-  return {background,furniture,drawPiece};
+  return {background,furniture,drawPiece,ornaments};
 })();

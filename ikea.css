@@ -63,7 +63,6 @@
   #ikeaName {font-size:15px}
   #ikeaPrice {display:inline;font-size:18px;margin-right:7px}
   .ikea-buy {grid-column:1/-1;grid-template-columns:1fr 1.2fr;align-items:center;gap:5px;font-size:11px}
-  #ikeaHint:has(+select:not([hidden])) {display:none}
   #ikeaStatus {grid-column:1/-1}
   #ikeaAction {font-size:13px;padding:10px 3px}
   .ikea-foot {font-size:10px;word-break:keep-all}
@@ -72,7 +71,7 @@
   #studioEditor .studio-heading {gap:5px}
   #studioEditor .studio-heading button {font-size:12px; padding:7px 8px}
   #ikeaStow {max-width:88px;font-size:11px}
-  #studioEditor .studio-tools {flex-wrap:wrap;justify-content:center}
+  #studioEditor .studio-tools {justify-content:center}
 }
 @media(max-height:535px) {
   #ikeaShop {height:96dvh}
@@ -82,4 +81,109 @@
   #ikeaPreview {display:none}
   .ikea-buy {grid-template-columns:1fr}
   #ikeaAction {font-size:13px;padding:9px}
+}
+
+/* Room collection and placement controls */
+#ikeaGoHome,#roomInventory,#collectionClose {
+  color:white;background:#23675e;border-color:#193e3b;
+  padding:9px 12px;border-radius:8px;box-shadow:0 3px #193e3b;
+}
+#roomInventory {padding:7px 10px;font-size:14px}
+#ikeaGoHome {font-size:14px}
+#ikeaShop .ikea-buy {margin-top:auto}
+#roomCollection {
+  width:min(94vw,770px);height:min(88dvh,660px);overflow:hidden;
+  box-shadow:inset 0 6px #417974,0 5px #543c36;
+}
+#roomCollection[open] {display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
+#roomCollection .studio-heading {margin-bottom:6px}
+#collectionTotals {color:#24635d;font-size:14px}
+.collection-filters,#collectionTabs,.plan-selection,#collectionGrid article div {display:flex;align-items:center;gap:8px}
+.collection-filters {margin:14px 0 9px}
+.collection-filters input,.collection-filters select {
+  font:inherit;font-size:14px;color:inherit;min-width:0;border:2px solid #c2ae8b;background:#fffefa;
+  border-radius:8px;padding:8px;
+}
+.collection-filters input {flex:1}
+#collectionTabs {padding-bottom:10px}
+#collectionTabs button,#collectionGrid button,#ikeaStow {
+  border:1px solid #c5af8d;border-radius:7px;padding:7px 10px;background:#f7e6c8;color:inherit;font-size:14px;white-space:nowrap;
+}
+#collectionGrid [data-add],#collectionTabs [aria-pressed=true] {background:#256961;color:white;border-color:#194943}
+#collectionGrid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:9px;
+  align-content:start;overflow:auto;overscroll-behavior:contain;
+  padding:3px 4px 6px 0;scrollbar-color:#c4b493 #fff8e6;
+}
+#collectionGrid article {
+  display:flex;align-items:stretch;flex-direction:column;text-align:center;gap:5px;background:#fffcf5;
+  border:2px solid #e2cfb4;border-radius:10px;padding:6px 8px 9px;
+}
+#collectionGrid canvas {align-self:center}
+#collectionGrid b {font-size:14px;word-break:keep-all}
+#collectionGrid small {font-size:12px;color:#35685d;margin:0 0 4px}
+#collectionGrid button {flex:0 0 auto;font-size:13px;padding:7px 4px}
+#collectionGrid [data-select] {color:#155f57;background:#e0f0e6;border-color:#96b7a7}
+#collectionGrid [disabled] {opacity:.6}
+#collectionGrid article div {gap:4px}
+#collectionGrid article div button {flex:1 1 auto}
+#collectionStatus {font-size:13px;line-height:1.4;color:#266158;margin:12px 0 0;word-break:keep-all}
+#studioEditor {
+  width:min(94vw,824px,calc((92dvh - 280px)*1.263 + 42px));min-width:min(94vw,520px);
+  padding:16px 18px;
+}
+#studioEditor .studio-heading {margin-bottom:10px}
+#studioEditor .studio-tools {gap:6px}
+#studioEditor .studio-tools button {padding:7px 10px;white-space:nowrap}
+#studioEditor #studioArrows button {padding:7px 9px}
+.plan-selection {min-height:42px;margin-top:6px;gap:7px;color:#215955;font-size:14px}
+#pieceIcon {width:42px;height:auto}
+#ikeaStow {margin-left:auto;padding:6px 10px;color:#764138}
+#studioEditor #decorDone {color:white;background:#23675e;border-color:#193e3b}
+#floorPlan {margin-top:1px;outline:2px solid #966951}
+#floorPlan:active {cursor:grabbing}
+#studioEditor #planStatus {min-height:20px;word-break:keep-all}
+@media(max-width:760px){
+  body[data-place=studio] #locationLabel {display:none}
+  body[data-place=studio] .location-controls {gap:4px;max-width:calc(100% - 126px)}
+  body[data-place=studio] .location-controls button {font-size:11px;padding:7px 5px;white-space:nowrap}
+}
+@media(max-width:680px){
+  #ikeaShop .ikea-buy #ikeaHint {grid-column:1/-1}
+  #ikeaShop .ikea-buy #ikeaGoHome[hidden]+button {grid-column:1/-1}
+  #ikeaShop .ikea-buy #ikeaGoHome {padding:10px 2px;font-size:12px}
+  #studioEditor {padding:14px 12px}
+  #studioEditor .studio-tools button,#studioEditor #studioArrows button {padding:7px 5px}
+  #studioEditor .studio-tools {display:grid;grid-template-columns:1fr 1fr}
+  #studioEditor #studioPieces {grid-column:1/-1}
+  #studioEditor .studio-tools button {flex:1}
+  #studioEditor .studio-heading h2 {font-size:20px}
+  #studioEditor #studioArrows {grid-column:2}
+  #collectionGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #collectionGrid b {font-size:13px}
+  #collectionTabs button {flex:1}
+  #collectionTotals,.collection-filters input,.collection-filters select {font-size:13px}
+  #collectionClose {font-size:13px;padding:8px}
+  .plan-selection {font-size:13px}
+}
+#studioEditor .studio-actions {position:sticky;bottom:0;background:#fff8e6;padding:2px 0 5px}
+#ikeaNew {border:2px solid #d6aa16;background:#fff3af;padding:9px 11px;font-size:14px;border-radius:8px}
+#ikeaNew[aria-pressed=true] {color:white;background:var(--blue);border-color:#163961}
+@media(max-width:620px){
+  #ikeaNew {font-size:12px;white-space:nowrap;padding:8px 6px}
+  #ikeaShop .ikea-filters {display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  #ikeaShop #ikeaSearch {grid-column:1/-1;padding-left:10px}
+  #ikeaShop #ikeaGroup {max-width:100%}
+  #ikeaShop #ikeaOwned {padding-inline:8px}
+}
+@media(max-width:355px){
+  body[data-place=studio] .location-controls button {padding:7px 3px;font-size:10px}
+}
+@media(max-height:680px) and (min-width:681px){
+  #studioEditor {padding-block:10px}
+  #studioEditor .studio-heading small {display:none}
+  #studioEditor .studio-heading {margin-bottom:6px}
+  #studioEditor .plan-selection {margin-top:2px;min-height:32px}
+  #pieceIcon {width:32px}
+  #studioEditor #planStatus {margin:4px 0}
 }
