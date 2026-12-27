@@ -93,7 +93,7 @@ const studioUI = (() => {
     }
     if(x>=196 && x<275 && y<150) return true;
     if((x<80 && y>235 && y<310)||(x<266 && y>251 && y<312))return true;
-    return items.some(k=>{
+    return studioPlan.keys(room.layout).some(k=>{
       const a=rect(room.layout,k);
       return x>a.l-5&&x<a.r+5&&y>a.t+12&&y<a.b+4;
     });
@@ -117,7 +117,7 @@ const studioUI = (() => {
     }
   }
   function hit(layout,x,y) {
-    return items.find(k=>{
+    return studioPlan.keys(layout).find(k=>{
       const a=rect(layout,k);return x>=a.l&&x<=a.r&&y>=a.t&&y<=a.b;
     });
   }
@@ -132,7 +132,8 @@ const studioUI = (() => {
   }
   function interact(x,y) {
     const key=hit(room.layout,x,y);
-    if(key)use(key,x,y);
+    if(key && !items.includes(key))toast("IKEA · "+ikeaCatalog.byId[key].name);
+    else if(key)use(key,x,y);
     else if(x>=202&&x<=269&&y>=44&&y<=144)studioCloset.open();
     else if(x>=17&&x<=66&&y>=217&&y<=306)toast("주방 냉장고예요.");
     else if(x<66&&y>=179&&y<=210)open();
@@ -164,6 +165,10 @@ const studioUI = (() => {
   let draft,version,piece="bed",drag=null,busy=false;
   const hint="가구를 끌어 옮기고 둥근 화살표로 90°씩 돌려 보세요.";
   function preview(layout=draft,ok=true) {
+    const extra=!items.includes(piece);
+    $("studioTurn").hidden=extra;
+    $("ikeaStow").hidden=!extra;
+    if(extra)$("ikeaStow").textContent=ikeaCatalog.byId[piece].name+" 보관";
     $("pieceAngle").textContent=(layout[piece][2]||0)+"°";
     paintPixelCanvas(canvas,()=>{
       c.drawImage(makeCampusBackground("studio"),-180,-120);
@@ -179,17 +184,17 @@ const studioUI = (() => {
     });
     for(const b of $("studioPieces").children)b.setAttribute("aria-pressed",String(b.dataset.piece===piece));
   }
-  function choose(key) {piece=key;status.classList.remove("invalid");status.textContent=hint;preview();}
+  function choose(key) {piece=key;status.classList.remove("invalid");status.textContent=items.includes(piece)?hint:"원하는 자리에 끌어 놓거나 보관할 수 있어요.";preview();}
   function movePiece(x,y,commit) {
     const target={...draft,[piece]:position(x,y,draft[piece][2])};
     const ok=valid(target);
     if(commit&&ok)draft=target;
-    status.textContent=ok?hint:"생활 공간 안에서 다른 가구와 조금 떨어뜨려 주세요.";
+    status.textContent=ok?(items.includes(piece)?hint:"원하는 자리에 끌어 놓거나 보관할 수 있어요."):"생활 공간 안에서 다른 가구와 조금 떨어뜨려 주세요.";
     status.classList.toggle("invalid",!ok);
     preview(commit?draft:target,!commit?ok:true);
   }
   function rotate(delta) {
-    if(busy||drag)return;
+    if(busy||drag||!items.includes(piece))return;
     const next=turn(draft,piece,delta);
     if(!next){
       status.textContent="돌릴 공간이 부족해요. 다른 가구를 조금 옮겨 주세요.";
@@ -201,11 +206,24 @@ const studioUI = (() => {
   $("rotateLeft").onclick=()=>rotate(-90);
   $("rotateRight").onclick=()=>rotate(90);
   function nudge(dx,dy) {const [x,y]=draft[piece];movePiece(x+dx,y+dy,true);}
-  $("arrangeStudio").onclick=()=>{
+  function showEditor(){
     if(!mine())return;
     keys={};message.blur();draft=room.layout;version=room.version;
     status.classList.remove("invalid");choose("bed");editor.showModal();
   };
+  $("arrangeStudio").onclick=showEditor;
+  $("ikeaInventory").onclick=()=>ikeaUI.open("",true);
+  $("ikeaStow").onclick=()=>place(piece);
+  function place(id,slot){
+    if(!mine()||!editor.open||busy)return false;
+    const next=studioPlan.arrange(draft,id,slot);
+    if(!next)return false;
+    const p=ikeaCatalog.byId[id],added=studioPlan.goods(next).includes(id);
+    draft=next;
+    choose(added&&p.mode==="floor"?id:items.includes(p.mode)?p.mode:p.mode==="small"?"desk":"bed");
+    status.textContent=p.name+(added?" 배치 · ":" 보관 · ")+"‘배치 저장’을 누르면 내 방에 반영돼요.";
+    return true;
+  }
   for(const b of $("studioPieces").children)b.onclick=()=>choose(b.dataset.piece);
   for(const b of $("studioArrows").children)b.onclick=()=>nudge(+b.dataset.dx||0,+b.dataset.dy||0);
   editor.onkeydown=e=>{
@@ -235,7 +253,7 @@ const studioUI = (() => {
     if(end)drag=null;
   };
   canvas.onlostpointercapture=()=>{if(drag){drag=null;preview();}};
-  $("studioReset").onclick=()=>{draft=initial;choose(piece);};
+  $("studioReset").onclick=()=>{draft=initial;choose("bed");};
   $("studioCancel").onclick=()=>editor.close();
   editor.oncancel=e=>{if(busy)e.preventDefault();};
   editor.onclose=()=>{if(!editor.open)drag=null;};
@@ -249,5 +267,5 @@ const studioUI = (() => {
     }catch(e){status.textContent=e.message;}
     finally{busy=editor.inert=false;}
   };
-  return {open,enter,name,blocked,unstick,interact,draw,seated,receive,use};
+  return {showEditor,place,getDraft:()=>draft,open,enter,name,blocked,unstick,interact,draw,seated,receive,use};
 })();

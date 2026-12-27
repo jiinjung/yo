@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="extras.css" />
     <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="ikea.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -347,13 +348,17 @@
       <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
       <div class="map-layout">
         <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
-          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo와 Aritzia, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
+          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
           <button class="map-place" data-place="alo" style="--map-x:30%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Alo</span>
             <span class="map-count">0명</span>
           </button>
           <button class="map-place" data-place="aritzia" style="--map-x:50.5%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Aritzia</span>
+            <span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="ikea" style="--map-x:74%;--map-y:16%" aria-pressed="false">
+            <span class="map-place-name">IKEA</span>
             <span class="map-count">0명</span>
           </button>
           <span class="shopping-label">Stanford Shopping Center</span>
@@ -403,6 +408,39 @@
       </div>
     </dialog>
 
+    <dialog id="ikeaShop" aria-labelledby="ikeaTitle">
+      <div class="ikea-head">
+        <b>IKEA</b><h2 id="ikeaTitle">가구 쇼핑</h2>
+        <span id="ikeaBalance"></span>
+        <button id="ikeaClose" aria-label="닫기">×</button>
+      </div>
+      <div class="ikea-filters">
+        <input type="search" id="ikeaSearch" placeholder="상품명 또는 품번 검색" aria-label="상품 검색">
+        <select id="ikeaGroup" aria-label="분류"><option value="">전체 분류</option></select>
+        <button id="ikeaOwned" aria-pressed="false">내 가구</button>
+      </div>
+      <div class="ikea-body">
+        <div id="ikeaCards" aria-label="상품 목록"></div>
+        <section id="ikeaDetail">
+          <canvas width="160" height="136" id="ikeaPreview"></canvas>
+          <div class="ikea-info">
+            <small id="ikeaModel"></small>
+            <h3 id="ikeaName"></h3>
+            <div id="ikeaSpec"></div>
+            <strong id="ikeaPrice"></strong>
+            <a id="ikeaLink" target="_blank" rel="noopener noreferrer">IKEA 미국 상품 보기 ↗</a>
+          </div>
+          <div class="ikea-buy">
+            <div id="ikeaHint"></div>
+            <select id="ikeaSlot" aria-label="놓을 자리" hidden></select>
+            <button id="ikeaAction"></button>
+            <div id="ikeaStatus" role="status"></div>
+          </div>
+        </section>
+      </div>
+      <div class="ikea-foot"><b id="ikeaCount"></b>게임 머니 · 미국 비회원가 2026.12.26 기준 · 세금 및 배송비 제외</div>
+    </dialog>
+
     <dialog id="studioHall" class="studio-panel" aria-labelledby="hallTitle">
       <div class="studio-heading">
         <div><small>STUDIO · RESIDENCES</small><h2 id="hallTitle">기숙사 방 찾기</h2></div>
@@ -443,12 +481,14 @@
     <dialog id="studioEditor" class="studio-panel" aria-labelledby="arrangeTitle">
       <div class="studio-heading">
         <div><small>MY STUDIO</small><h2 id="arrangeTitle">가구 배치</h2></div>
+        <button id="ikeaInventory" class="panel">내 가구</button>
         <button id="studioReset" class="panel">기본 배치</button>
       </div>
       <div class="studio-tools">
         <div id="studioPieces" role="group" aria-label="옮길 가구">
           <button data-piece="bed">침대</button><button data-piece="desk">책상</button><button data-piece="sofa">소파</button>
         </div>
+        <button hidden id="ikeaStow">보관</button>
         <div id="studioTurn" role="group" aria-label="가구 돌리기">
           <button id="rotateLeft" title="왼쪽으로 90도 (Shift + R)" aria-label="왼쪽으로 90도 돌리기"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 4v6h-6M21 10a9 9 0 1 0-1.8 7.4"/></svg></button>
           <output id="pieceAngle" aria-label="가구 각도">0°</output>
@@ -707,7 +747,7 @@
         수 있어요. 행동 버튼이나 고양이 이름표를 눌러 루나와 쿠니에게 밥을 주거나 루나와 놀아요.
         밥은 고양이별로 따로 줄 수 있어요. 다른 친구의 캐릭터나 접속 목록을 누르면
         일 안 한다고 잔소리할 수 있어요. 행동 메뉴의 샤갈은 혼자 외치는 기능이에요.
-        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, CoHo, Starbucks, Alo, Aritzia로 이동하고 친구들이 어디 있는지 확인해요.
+        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, CoHo, Starbucks, Alo, Aritzia, IKEA, Studio로 이동하고 친구들이 어디 있는지 확인해요.
         Gym에서는 상체 조지기, 하체 조지기, 턱걸이 조지기를 하고, Oval에서는 사진을 찍고, Coupa와 북스토어 옆 Starbucks에서는 음료와 간식을 사고 자리에 앉아 미팅해요.
         CoHo에서 같이 보기를 눌러 유튜브 링크를 넣으면 친구들도 같은 시점부터 봐요. 공유한 사람이 자리를 떠나면 상영이 끝나요.
         팜트리 길 위쪽 Alo와 Aritzia에서는 옷을 색상별로 구매해요. 산 색상은 다시 입어도 잔액이 줄지 않아요. 카페에서는 주문마다 게임 머니로 결제해요.
@@ -739,6 +779,9 @@
     <script defer src="alo.js"></script>
     <script defer src="aritzia.js"></script>
     <script defer src="wardrobe.js"></script>
+    <script defer src="ikea-catalog.js"></script>
+    <script defer src="ikea-art.js"></script>
+    <script defer src="ikea.js"></script>
     <script defer src="studio-plan.js"></script>
     <script defer src="studio-art.js"></script>
     <script defer src="studio.js"></script>

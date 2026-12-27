@@ -1427,6 +1427,10 @@ function go(x, y, forced = -1, mode = "") {
       y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8
     ).sort((a,b) => dist(x,y,a.x,a.y-13) - dist(x,y,b.x,b.y-13))[0];
     if (target) { showPlayerCalendar(target); return; }
+    if(me.location==="ikea"){
+      const zone=ikeaArt.zone(x,y);
+      if(zone!==null){ikeaUI.open(zone);return;}
+    }
     if(me.location==="studio" && studioUI.interact(x,y))return;
   }
   if (!mode && forced < 0 && isCafe(sceneOf(me))) {
@@ -1652,7 +1656,7 @@ function isBoutique(place) { return place === "alo" || place === "aritzia"; }
 function resize() {
   let ratio = innerWidth / innerHeight;
   world.width =
-    ratio < 1 ? Math.round(((isBoutique(me.location)||me.location==="studio") ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
+    ratio < 1 ? Math.round(((isBoutique(me.location)||me.location==="studio"||me.location==="ikea") ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
   world.height = Math.round(world.width / ratio);
   world.style.width = innerWidth + "px";
   world.style.height = innerHeight + "px";

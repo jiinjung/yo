@@ -24,7 +24,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const location=data.location===undefined?'main':data.location
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
  const studyCafeActivities=[...cafeActivities,'study']
- const allowed={studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
+ const allowed={ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()

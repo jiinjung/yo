@@ -147,7 +147,14 @@ const studioArt = (() => {
     // Sunlight across the threshold.
     r(14,187,55,15,"#ffefb933");
   }
-  function bed() {
+  // Use the same drawings and seat anchors in all four orientations.
+  const finishes=[
+    ["#ddd9d1","#fffef8","#aaa9a7"],["#585864","#767888","#373642"],["#4c3933","#70594c","#312625"],
+    ["#e5e1d9","#fffef9","#b8b3ae"],["#413335","#625150","#33262b"],["#508479","#81b1a0","#375951"],
+    ["#5486b8","#83b0d8","#315685"],["#eee1c8","#fff8e8","#baa288"],
+    ["#91ac90","#b8cfaa","#607968"],["#b34c39","#e17a53","#843937"]
+  ];
+  function bed([oak,gold,rim],cover) {
     const blue="#426885", deep="#214c68";
     panel(-63,-55,126,51,oak);r(-60,-12,119,5,rim);
     for(let x of [-63,56])panel(x,-13,7,13,gold);
@@ -158,13 +165,14 @@ const studioArt = (() => {
     for(let x=-56;x<27;x+=5)r(x,-51,1,35,"#c8edf72e");
     for(let y=-41;y<-25;y+=3)r(-58,y,86,1,"#598d8536");
     panel(21,-54,10,41,"#6898ae",deep);r(22,-52,2,38,"#b6d5dc");
+    if(cover)ikeaArt.fabric(cover,-58,-52,87,37);
     for(let [x,y,w,h,k] of [[34,-52,21,25,"#acc7a5"],[30,-36,24,16,"#5795a5"],[27,-46,17,16,deep]]){
       panel(x,y,w,h,k,deep);r(x+2,y+2,w-4,2,"#fffde359");r(x+2,y+h-4,w-4,2,"#1832414d");
     }
     panel(-64,-41,6,41,oak);r(-63,-39,3,25,gold);
     panel(-63,-22,6,22,gold);
   }
-  function desk() {
+  function desk([oak,gold,rim]) {
     for(let dx of [-49,43])panel(dx,-32,7,32,oak);
     panel(-4,-25,8,18,"#605254");r(-19,-6,38,3,ink);for(let x of [-18,-2,14])r(x,-3,4,3,ink);
     panel(-17,-60,34,41,"#6b2138");panel(-14,-58,28,27,"#a53946");r(-13,-57,26,2,"#dc6559");
@@ -175,18 +183,18 @@ const studioArt = (() => {
     panel(25,-21,26,19,oak);panel(27,-19,22,15,rim);
     r(30,-15,18,9,"#c48953");r(28,-6,20,2,gold);
   }
-  function sofa() {
-    const edge="#34323c", trim="#64616b", cloth="#89838a";
+  function sofa([cloth,light,trim]=["#89838a","#b5aaaa","#64616b"]) {
+    const edge="#34323c";
     for(let x of [-54,48])panel(x,-10,6,10,rim);
-    panel(-56,-55,112,50,trim,edge);r(-53,-53,106,3,"#aaa0a0");
+    panel(-56,-55,112,50,trim,edge);r(-53,-53,106,3,light);
     for(let i=0;i<3;i++){
       const x=-48+i*32;
-      panel(x,-52,33,28,cloth,edge);r(x+2,-50,29,2,"#b5aaaa");
-      panel(x,-27,33,17,"#90898a",edge);r(x+1,-16,31,5,trim);r(x+2,-25,29,2,"#b5aaaa");
+      panel(x,-52,33,28,cloth,edge);r(x+2,-50,29,2,light);
+      panel(x,-27,33,17,cloth,edge);r(x+1,-16,31,5,trim);r(x+2,-25,29,2,light);
     }
-    r(-54,-9,108,3,"#45434f");
+    r(-54,-9,108,3,trim);
     for(let d of [-1,1]){
-      panel(53*d-6,-34,13,29,trim,edge);r(53*d-4,-32,9,9,cloth);r(53*d-4,-32,9,2,"#b7a8a0");
+      panel(53*d-6,-34,13,29,trim,edge);r(53*d-4,-32,9,9,cloth);r(53*d-4,-32,9,2,light);
       const x=36*d;
       panel(x-9,-43,18,20,d<0?"#963f42":"#c2843e");
       for(let n=-6;n<9;n+=6)for(let m=-39;m<-23;m+=6)e(x+n,m,2,2,d<0?"#e5a474":"#ffe094");
@@ -194,7 +202,7 @@ const studioArt = (() => {
   }
   // Side and rear views keep the floor and shadows below the furniture.
   // A clockwise turn moves the bed's pillows to the foot of the screen.
-  function longBed(angle) {
+  function longBed(angle,[oak,gold,rim],cover) {
     const blue="#426885", deep="#214c68", south=angle===90;
     panel(-31,-122,62,117,oak);
     for(const x of [-31,24])panel(x,-17,7,17,gold);
@@ -207,6 +215,7 @@ const studioArt = (() => {
     for(let i=-15;i<17;i+=4)r(i,y+1,1,68,"#598d8536");
     panel(-30,south?-53:-87,60,9,"#6898ae",deep);
     r(-28,south?-52:-81,56,2,"#b6d5dc");
+    if(cover)ikeaArt.fabric(cover,-28,y+1,56,68);
     const py=south?-42:-115;
     for(const [x,dy,k] of [[-24,0,"#acc7a5"],[0,0,"#5795a5"],[-11,south?-3:6,deep]]) {
       panel(x,py+dy,24,20,k,deep);r(x+2,py+dy+2,20,2,"#fff8da75");r(x+2,py+dy+16,20,2,"#29244444");
@@ -214,7 +223,7 @@ const studioArt = (() => {
     panel(-32,-18,64,13,oak);r(-31,-17,62,3,gold);r(-29,-8,58,2,rim);
     for(const x of [-32,26])panel(x,-19,6,19,gold);
   }
-  function sideDesk() {
+  function sideDesk([oak,gold,rim]) {
     // Oak worktop, empty shelves and the side of the cardinal-red desk chair.
     panel(-29,-89,34,84,oak);panel(-24,-23,25,17,"#be804e",rim);
     r(-23,-21,23,3,rim);r(-24,-7,25,2,gold);
@@ -227,7 +236,7 @@ const studioArt = (() => {
     panel(-32,-104,42,82,gold);r(-30,-102,38,2,milk);r(-30,-26,38,3,"#ffdfa5");
     r(-26,-91,1,35,"#dfa86f");r(3,-62,1,27,"#dfa86f");r(6,-100,2,75,"#e5b478");
   }
-  function backDesk() {
+  function backDesk([oak,gold,rim]) {
     panel(-49,-50,98,43,oak);panel(-46,-31,92,21,"#cb8b55",rim);
     for(const x of [-49,43])panel(x,-24,6,23,gold);
     panel(-52,-63,104,34,gold);r(-50,-61,100,2,milk);r(-50,-33,100,3,"#ffdfa5");
@@ -238,57 +247,81 @@ const studioArt = (() => {
     panel(-14,-36,28,21,"#a23646");r(-12,-34,24,2,"#c65a60");
     r(-3,-29,6,10,"#60404a");r(-9,-21,18,4,"#4e3841");
   }
-  function sideSofa() {
+  function sideSofa([cloth,light,trim]=["#90898a","#afa4a2","#625e67"]) {
     const edge="#34323c";
     for(const x of [-26,19])panel(x,-15,7,15,rim);
-    panel(-26,-114,53,108,"#625e67",edge);
+    panel(-26,-114,53,108,trim,edge);
     for(let i=0;i<3;i++){
       const y=-105+i*30;
-      panel(-26,y,38,31,"#90898a",edge);r(-25,y+1,4,29,"#afa4a2");r(-24,y+27,31,2,"#746c78");
-      panel(9,y,15,31,"#79737b",edge);r(11,y+2,3,26,"#aca2a2");
+      panel(-26,y,38,31,cloth,edge);r(-25,y+1,4,29,light);r(-24,y+27,31,2,trim);
+      panel(9,y,15,31,cloth,edge);r(11,y+2,3,26,light);
     }
-    panel(20,-119,8,112,"#595763",edge);r(21,-117,2,104,"#90878a");
+    panel(20,-119,8,112,trim,edge);r(21,-117,2,104,cloth);
     for(const y of [-119,-23]) {
-      panel(-28,y,52,16,"#706d78",edge);r(-26,y+2,47,7,"#96919a");r(-25,y+2,44,2,"#c3b9b4");
+      panel(-28,y,52,16,trim,edge);r(-26,y+2,47,7,cloth);r(-25,y+2,44,2,light);
     }
     for(const y of [-101,-44]){
       panel(-5,y,19,20,y<-80?"#963f42":"#c2843e");
       for(let a=-2;a<13;a+=6)for(let b=4;b<19;b+=6)e(a,y+b,2,2,y<-80?"#e5a474":"#ffe094");
     }
   }
-  function backSofa() {
+  function backSofa([cloth,light,trim]=["#8b858b","#b1aaaa","#625e69"]) {
     for(const x of [-53,47])panel(x,-15,6,15,rim);
-    panel(-56,-54,112,47,"#4c4952");
-    for(let i=0;i<3;i++){panel(-49+i*33,-54,34,23,"#8b858b");r(-46+i*33,-52,28,2,"#b1aaaa");}
+    panel(-56,-54,112,47,trim);
+    for(let i=0;i<3;i++){panel(-49+i*33,-54,34,23,cloth);r(-46+i*33,-52,28,2,light);}
     for(const d of [-1,1]){
-      panel(d*53-6,-55,13,49,"#75717b");r(d*53-4,-53,9,32,"#99949a");
+      panel(d*53-6,-55,13,49,trim);r(d*53-4,-53,9,32,cloth);
       panel(37*d-8,-49,17,14,d>0?"#963f42":"#c2843e");
     }
-    panel(-55,-40,110,35,"#625e69","#34323c");r(-53,-38,106,6,"#8d858b");r(-53,-38,106,2,"#b6acaa");
-    panel(-52,-31,104,23,"#77727b","#494451");r(-49,-11,98,2,"#69636d");
+    panel(-55,-40,110,35,trim,"#34323c");r(-53,-38,106,6,cloth);r(-53,-38,106,2,light);
+    panel(-52,-31,104,23,cloth,"#494451");r(-49,-11,98,2,"#69636d");
     for(const x of [-17,17])r(x,-30,1,21,"#605d6a");
   }
-  function drawPiece(key,angle=0) {
-    if(!angle){({bed,desk,sofa})[key]();return;}
+  function drawPiece(key,angle=0,fit={}) {
+    const finish=fit[key]?finishes[ikeaCatalog.byId[fit[key]].i-10]:key==="sofa"?undefined:[oak,gold,rim];
     if(key==="bed") {
-      if(angle===180){c.scale(-1,1);bed();}
-      else longBed(angle);
-    } else if(angle===180) {
-      (key==="desk"?backDesk:backSofa)();
-    } else {
-      if(angle===270)c.scale(-1,1);
-      (key==="desk"?sideDesk:sideSofa)();
+      if(angle===180)c.scale(-1,1);
+      if(angle%180)longBed(angle,finish,fit.cover);
+      else {
+        bed(finish,fit.cover);
+        if(finish===finishes[0])for(const x of [-55,1]){
+          panel(x,-13,55,10,finish[0],finish[2]);r(x+19,-12,17,2,rim);
+        }
+      }
+      return;
+    }
+    if(angle===270)c.scale(-1,1);
+    if(key==="sofa"){
+      (angle===180?backSofa:angle?sideSofa:sofa)(finish);
+      return;
+    }
+    (angle===180?backDesk:angle?sideDesk:desk)(finish);
+    if(!angle&&fit.desk){
+      panel(25,-21,26,19,finish[0]);r(26,-14,24,1,finish[2]);r(31,-20,14,2,ink);
+      if(finish===finishes[4])panel(-49,-21,22,19,finish[0]);
+    }
+    for(let i=0;i<2;i++){
+      const id=fit["d"+i];
+      if(id)ikeaArt.draw(id,angle%180?-11:(i?33:-33),angle%180?-82+i*48:angle?-44:-31,21);
     }
   }
   function furniture(layout) {
-    for(const key of studioPlan.items) {
-      const [x,y,angle]=layout[key], [w,h]=studioPlan.size(key,angle);
-      r(x-w/2+2,y-h+10,w,h-5,"#5236472c");e(x,y-1,w/2+3,5,"#492a3945");
+    const fit=layout.fittings||{},keys=studioPlan.keys(layout);
+    if(fit.rug)ikeaArt.fabric(fit.rug,308,167,276,124);
+    for(let i=0;i<6;i++){
+      const id=fit["s"+i];
+      if(id)ikeaArt.draw(id,410+i%2*25,57+16*Math.floor(i/2),16);
     }
-    for (const key of studioPlan.items.slice().sort((a,b)=>layout[a][1]-layout[b][1])) {
+    for(const key of keys) {
+      const [x,y,angle]=layout[key], [w,h]=studioPlan.size(key,angle);
+      if(studioPlan.items.includes(key))r(x-w/2+2,y-h+10,w,h-5,"#5236472c");
+      e(x,y-1,w/2+1,5,"#492a3945");
+    }
+    for(const key of keys.sort((a,b)=>layout[a][1]-layout[b][1])) {
       const [x,y,angle]=layout[key];
-      at(x,y,()=>drawPiece(key,angle));
+      if(studioPlan.items.includes(key))at(x,y,()=>drawPiece(key,angle,fit));
+      else ikeaArt.draw(key,x,y,48);
     }
   }
-  return {background,furniture};
+  return {background,furniture,drawPiece};
 })();

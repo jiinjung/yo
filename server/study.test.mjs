@@ -684,3 +684,58 @@ test('Studio outfits can mix owned purchases without charging again or changing 
   assert.deepEqual((await call('/study',undefined,user.cookie)).data.owned,['cap:black','hoodie:navy']);
   assert.deepEqual((await bank()).history,before.history);
 });
+
+test('IKEA US article ids, prices, slots and floor footprints are consistent', () => {
+  const {all,byId}=ikeaCatalog,plan=studioPlan;
+  assert.equal(all.length,100);
+  assert.equal(Object.keys(byId).length,100);
+  for(const p of all){
+    assert.match(p.url,/^https:\/\/www\.ikea\.com\/us\/en\/p\/[a-z0-9-]+\d{8}\/$/);
+    assert.ok(Number.isInteger(p.cents)&&p.cents>0);
+    const next=plan.arrange(plan.initial,p.id,'d0');
+    assert.ok(plan.valid(next),p.name);
+    assert.deepEqual(plan.goods(next),[p.id]);
+    assert.deepEqual(plan.goods(plan.arrange(next,p.id)),[]);
+  }
+  const shark=all[71].id;
+  assert.equal(plan.valid({...plan.initial,fittings:{d1:shark,s0:shark}}),false);
+  assert.equal(plan.valid({...plan.initial,fittings:{bed:shark}}),false);
+  assert.equal(plan.valid({...plan.initial,[shark]:[320,152]}),false);
+  assert.equal(plan.valid({...plan.initial,[all[20].id]:plan.initial.desk}),false);
+  assert.equal(plan.valid({...plan.initial,fittings:{s6:shark}}),false);
+});
+test('IKEA debits game cents once, verifies ownership and shares only the saved room', async t=>{
+  const {db,signup,call}=fixture(t),owner=await signup('ikea_home'),visitor=await signup('ikea_guest');
+  const id=owner.data.account.id,{bank,credit}=wallet(db,call,owner),{all}=ikeaCatalog;
+  const act=(data,user=owner)=>call('/studio',{id,...data},user.cookie);
+  const buy=(p,more={})=>act({op:'buy',item:p.id,requestId:crypto.randomUUID(),expectedCents:p.cents,...more});
+  const shark=all[71],desk=all[13];
+  assert.equal(shark.cents,2999);assert.equal(desk.cents,8999);
+  assert.equal((await buy(shark)).status,409);
+  credit();
+  assert.equal((await buy(shark,{expectedCents:1})).status,409);
+  assert.equal((await buy(shark,{item:'not-real'})).status,400);
+  assert.equal((await act({op:'inventory'},visitor)).status,409);
+  let layout=studioPlan.arrange(studioPlan.initial,shark.id,'s2');
+  const save=()=>act({op:'save',layout,version:0});
+  assert.equal((await save()).status,403);
+  const bills=await Promise.all([buy(shark),buy(shark)]);
+  assert.equal(bills[0].data.charged+bills[1].data.charged,2999);
+  assert.equal((await buy(shark)).data.charged,0);
+  assert.equal((await bank()).balance,220.01);
+  assert.equal((await buy(all[20])).status,409);
+  credit();
+  const goods=[desk,all[0],all[55],all[20],all[69]];
+  for(const p of goods){
+    assert.equal((await buy(p)).data.charged,p.cents);
+    layout=studioPlan.arrange(layout,p.id,p===all[55]?'s1':'d1');
+  }
+  assert.equal((await act({op:'inventory'})).data.owned.length,6);
+  assert.equal((await save()).status,200);
+  assert.deepEqual((await act({op:'visit'},visitor)).data.layout,layout);
+  const guest={id:crypto.randomUUID(),name:'guest',kind:0,location:'ikea',seat:-1,x:320,y:256};
+  assert.equal((await call('/sync',guest,visitor.cookie)).data.g.find(p=>p.self).location,'ikea');
+  const sync=await call('/sync',{...guest,location:'studio',studio_id:id},visitor.cookie);
+  assert.deepEqual(sync.data.studio.layout,layout);
+  assert.equal((await bank()).balance,(47001-goods.reduce((a,p)=>a+p.cents,0))/100);
+});

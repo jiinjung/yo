@@ -1,5 +1,6 @@
 // 캠퍼스 지도, 장소 이동, 장소별 행동. 실제 위치는 /sync로 함께 공유합니다.
 const campusPlaces = {
+  ikea: {name:"IKEA", scene:"ikea", x:320, y:238, description:"쇼룸에서 이불과 가구, 인형 등 100종을 둘러보세요. 구매한 가구는 Studio의 내 방에 놓을 수 있어요."},
   studio: {name:"Studio", scene:"studio", x:360, y:232, description:"내 방을 꾸미거나 친구 방에 놀러 가요. 침대와 소파에서 쉬고 책상에서 공부할 수 있어요."},
   alo: { name: "Alo", scene: "alo", x: 320, y: 267, description: "팜트리 길 끝, Stanford Shopping Center의 알로 매장이에요. 운동복을 입고 타이다이 토트백을 들어 보세요." },
   aritzia: { name: "Aritzia", scene: "aritzia", x: 264, y: 267, description: "Stanford Shopping Center의 아리치아예요. 쇼윈도에서 코트, 원피스, 로고 후드티와 튜브탑을 입어 보세요." },
@@ -11,7 +12,7 @@ const campusPlaces = {
   starbucks: { name: "Starbucks", scene: "starbucks", x: 320, y: 274, description: "스탠포드 북스토어 옆 카페예요. 바리스타에게 주문하고 4인 테이블에서 친구들과 공부해요." },
 };
 let selectedPlace = "main", campusSyncReady = false, campusMapJSON = "", currentPlaceLabel = "", sceneFriendsJSON = "";
-function sceneOf(p) { return p.location === "studio" || p.location === "oval" || isBoutique(p.location) || isCafe(p.location) ? p.location : "main"; }
+function sceneOf(p) { return p.location === "ikea" || p.location === "studio" || p.location === "oval" || isBoutique(p.location) || isCafe(p.location) ? p.location : "main"; }
 function sameScene(p) { return sceneOf(p) === sceneOf(me) && (me.location !== "studio" || me.studio_id === p.studio_id); }
 function locationOf(p) {
   const scene = sceneOf(p);
@@ -22,6 +23,7 @@ function locationOf(p) {
 function campusBlocked(x, y) {
   if(me.location==="studio")return studioUI.blocked(x,y);
   if (x < 18 || x > 622 || y < 128 || y > 333) return true;
+  if(me.location==="ikea")return y<176 || ((x<216||x>424)&&y>=218&&y<267);
   if (isBoutique(me.location)) return boutiques[me.location].blocked(x, y);
   if (!currentShop()) return false;
   if (me.location === "coho") {
@@ -61,7 +63,7 @@ function updatePlaceLabel() {
   locationLabel.textContent = campusPlaces[place].name;
   $("watchBtn").hidden = place !== "coho";
   placeAction.hidden = place === "main";
-  placeAction.textContent = { studio:"방 찾기", gym: "운동하기", oval: "사진 찍기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[place] || "";
+  placeAction.textContent = { ikea:"가구 쇼핑", studio:"방 찾기", gym: "운동하기", oval: "사진 찍기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[place] || "";
   if (campusMap.open) renderCampusMap();
 }
 function updateSceneFriends() {
@@ -148,7 +150,7 @@ function renderCampusMap() {
   const destination = campusPlaces[selectedPlace], present = players.filter(p => locationOf(p) === selectedPlace);
   mapPlaceTitle.textContent = destination.name;
   mapPlaceInfo.textContent = destination.description;
-  travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { gym: "운동 고르기", oval: "사진 찍으러 가기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[selectedPlace] : destination.name + "로 이동";
+  travelBtn.textContent = locationOf(me) === selectedPlace ? selectedPlace === "main" ? "Main Quad로 돌아가기" : { ikea:"가구 쇼핑", gym: "운동 고르기", oval: "사진 찍으러 가기", coho: "메뉴 · 공부", coupa: "메뉴 · 앉기", starbucks: "메뉴 · 자리", alo: "옷 입어보기", aritzia: "옷 입어보기" }[selectedPlace] : destination.name + "로 이동";
   if(selectedPlace==="studio")travelBtn.textContent="내 방 · 친구 방 찾기";
   mapFriends.replaceChildren();
   if (!present.length) {
@@ -180,7 +182,7 @@ function arrivalPoint(place) {
     const y = destination.y + (((Math.floor(seed / 3) + step) % 5) - 2) * 10;
     if (!campusBlocked(x, y) && !others.some(p => sameScene(p) && dist(p.tx ?? p.x, p.ty ?? p.y, x, y) < 33)) return { x, y };
   }
-  return destination;
+  return place==="studio"?{x:242,y:193}:destination;
 }
 function travelTo(place, openAction = true, room = null) {
   if(place==="studio"&&!room){campusMap.close();studioUI.open();return;}
@@ -195,7 +197,7 @@ function travelTo(place, openAction = true, room = null) {
   if (sceneOf(me) !== destination.scene) { me.cafeItem = ""; me.cafeReceipt = ""; }
   leaveSeat();
   if(me.location==="studio" || room)studioUI.enter(room);
-  const changeZoom = (isBoutique(me.location)||me.location==="studio") !== (isBoutique(destination.scene)||place==="studio");
+  const changeZoom = (isBoutique(me.location)||me.location==="studio"||me.location==="ikea") !== (isBoutique(destination.scene)||place==="studio"||place==="ikea");
   me.location = destination.scene;
   if (changeZoom && innerWidth < innerHeight) resize();
   const spot = arrivalPoint(place);
@@ -204,12 +206,13 @@ function travelTo(place, openAction = true, room = null) {
   updatePlaceLabel();
   toast(room ? studioUI.name(me)+"에 왔어요. 가구를 눌러 보세요." : isBoutique(place) ? "마네킹이나 ‘옷 입어보기’를 눌러 보세요." : destination.name + "에 도착했어요.");
   sync();
-  if (openAction && place !== "coho" && place !== "starbucks" && place !== "main" && !isBoutique(place)) showPlaceMenu();
+  if (openAction && place !== "ikea" && place !== "coho" && place !== "starbucks" && place !== "main" && !isBoutique(place)) showPlaceMenu();
 }
 function showPlaceMenu() {
   const place = locationOf(me);
   keys = {}; message.blur(); log.hidden = true;
   if (place==="studio") {studioUI.open();return;}
+  if (place==="ikea") {ikeaUI.open();return;}
   if (isBoutique(place)) { showFitting(); return; }
   if (place === "gym") { doAction("gym"); return; }
   if (place !== "oval" && !isCafe(place)) return;
@@ -269,7 +272,8 @@ function onCampusArrival(mode) {
 mapBtn.onclick = showCampusMap;
 closeMap.onclick = () => campusMap.close();
 travelBtn.onclick = () => {
-  if (isBoutique(selectedPlace) && locationOf(me) === selectedPlace) { campusMap.close(); showFitting(); }
+  if (selectedPlace==="ikea" && me.location==="ikea") {campusMap.close(); ikeaUI.open();}
+  else if (isBoutique(selectedPlace) && locationOf(me) === selectedPlace) { campusMap.close(); showFitting(); }
   else travelTo(selectedPlace);
 };
 for (const button of document.querySelectorAll(".map-place")) button.onclick = () => selectPlace(button.dataset.place);

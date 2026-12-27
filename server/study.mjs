@@ -176,6 +176,7 @@ export async function studyRoute(req, DB, bucket) {
     return calendarRoute(DB, account, data, reply, error);
   }
   if (!account) return error('먼저 로그인해 주세요.', 401);
+  if (path === '/studio' && ['inventory','buy'].includes(data.op)) await DB.batch(settleTimers(DB, Date.now()));
   if (path === '/studio') return studioRoute(DB, account, data, reply, error);
   if (path === '/photos') return photosRoute(DB, bucket, account, data, null, headers, reply, error);
   if (path === '/inbox') return inboxRoute(DB, account, data, reply, error);

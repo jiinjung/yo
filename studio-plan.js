@@ -6,17 +6,33 @@ globalThis.studioPlan = (() => {
   const items = Object.keys(sizes);
   const bounds={l:276,t:96,r:620,b:308};
   function size(key, angle=0) {
-    const [w,h]=sizes[key];
+    const [w,h]=sizes[key] || [48,48];
     return angle%180 ? [h,w] : [w,h];
   }
   function rect(layout, key) {
     const [x,y,angle]=layout[key], [w,h]=size(key,angle);
     return {l:x-w/2, t:y-h, r:x+w/2, b:y};
   }
+  // A floor item gets its own grid position. Textiles and desktop objects
+  // stay attached to a slot, so moving the desk also moves its contents.
+  const smallSlots=["d0","d1","s0","s1","s2","s3","s4","s5"];
+  const slots=[...items,"cover","rug",...smallSlots];
+  const keys=layout=>Object.keys(layout).filter(k=>k!=="fittings");
+  const goods=layout=>keys(layout).filter(k=>!items.includes(k)).concat(Object.values(layout.fittings||{}));
   function valid(layout) {
-    if (!layout || typeof layout !== "object" || Object.keys(layout).length !== items.length) return false;
+    if (!layout || typeof layout!=="object" || Array.isArray(layout) || !items.every(k=>Object.hasOwn(layout,k)))return false;
+    const {fittings={}}=layout;
+    if(!fittings || typeof fittings!=="object" || Array.isArray(fittings))return false;
+    for(const [slot,id] of Object.entries(fittings)){
+      const mode=smallSlots.includes(slot)?"small":slot;
+      if(!slots.includes(slot) ||
+          typeof id!=="string" || ikeaCatalog.byId[id]?.mode!==mode)return false;
+    }
+    const ids=goods(layout);
+    if(new Set(ids).size!==ids.length)return false;
     const placed = [];
-    for (const key of items) {
+    for (const key of keys(layout)) {
+      if(!items.includes(key) && (ikeaCatalog.byId[key]?.mode!=="floor" || layout[key]?.length!==2))return false;
       const pos = layout[key];
       if (!Array.isArray(pos) || (pos.length!==2 && pos.length!==3) ||
           !pos.slice(0,2).every(v => Number.isInteger(v) && v%4===0) ||
@@ -27,6 +43,26 @@ globalThis.studioPlan = (() => {
       placed.push({l,t,r,b});
     }
     return true;
+  }
+  function arrange(layout,id,slot) {
+    const {mode}=ikeaCatalog.byId[id];
+    const fittings={...layout.fittings},next={...layout,fittings};
+    if(goods(layout).includes(id)){
+      if(mode==="floor")delete next[id];
+      else delete fittings[Object.keys(fittings).find(k=>fittings[k]===id)];
+      return next;
+    }
+    if(mode!=="floor"){
+      if(mode==="small"&&!smallSlots.includes(slot))return null;
+      fittings[mode==="small"?slot:mode]=id;
+      return valid(next)?next:null;
+    }
+    const [w,h]=size(id);
+    for(let y=bounds.t+h;y<=bounds.b;y+=4)for(let x=bounds.l+w/2;x<=bounds.r-w/2;x+=4) {
+      next[id]=[x,y];
+      if(valid(next))return next;
+    }
+    return null;
   }
   function position(x,y,angle=0) {
     const pos=[Math.round(x/4)*4,Math.round(y/4)*4];
@@ -64,5 +100,5 @@ globalThis.studioPlan = (() => {
       return [x+dx,y-h/2+dy+6];
     });
   }
-  return {initial,items,rect,valid,position,turn,spots,size,bounds};
+  return {keys,goods,arrange,smallSlots,initial,items,rect,valid,position,turn,spots,size,bounds};
 })();
