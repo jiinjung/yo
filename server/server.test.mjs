@@ -356,7 +356,10 @@ test('schema upgrade preserves old rows and local migrations can run repeatedly'
   assert.equal(db.prepare('SELECT location FROM guests WHERE id = ?').get('old-guest').location, 'main');
   assert.equal(db.prepare('SELECT count(*) AS n FROM guests').get().n, 1);
   assert.equal(db.prepare('SELECT cafeItem FROM guests WHERE id = ?').get('old-guest').cafeItem, '');
-  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 17);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 19);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM pet_actions').get().n, 0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM studio_bouquets').get().n, 0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM companions').get().n, 0);
   assert.equal(db.prepare('SELECT count(*) AS n FROM ralph_pairs').get().n, 0);
   assert.equal(db.prepare('SELECT count(*) AS n FROM blue_screen').get().n, 0);
   assert.equal(db.prepare('SELECT studio_id FROM guests WHERE id=?').get('old-guest').studio_id,null);

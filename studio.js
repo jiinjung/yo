@@ -68,7 +68,7 @@ const studioUI = (() => {
     const ticket=++pending;
     $("hallStatus").textContent="방으로 이동하고 있어요…";
     try {
-      const state=await api("/studio",{op:"visit",id,roomFormat:3});
+      const state=await api("/studio",{op:"visit",id,roomFormat:4});
       if(ticket!==pending||!account||!hall.open)return;
       hall.close();
       travelTo("studio",false,state);
@@ -132,6 +132,11 @@ const studioUI = (() => {
     go(...target,-1,action);
   }
   function interact(x,y) {
+    if(mine()&&Object.entries(room.layout.decor||{}).some(([k,pose])=>{
+      if(plan.sku(k)!=="bouquet")return false;
+      const a=plan.point(room.layout,pose);
+      return Math.abs(x-a.x)<a.size/2&&y>a.y-a.size&&y<=a.y;
+    })){openInventory();return true;}
     const key=hit(room.layout,x,y);
     if(key&&plan.actionFor(key))use(key,x,y);
     else if(key)toast("IKEA · "+studioPlan.product(key).name);
@@ -305,7 +310,7 @@ const studioUI = (() => {
     if(!mine()||!editor.open||busy)return false;
     const next=plan.arrange(draft,id);
     if(!next)return false;
-    const p=ikeaCatalog.byId[id];
+    const p=plan.product(id);
     const key=next.fittings[p.mode]===id&&draft.fittings[p.mode]!==id?p.mode:plan.freeKey(draft,id);
     draft=next;pick(key);
     if(!isDecor()&&!isLayer())notify(p.name+" 배치 · ‘배치 저장’을 누르면 내 방에 반영돼요.");
@@ -381,17 +386,17 @@ const studioUI = (() => {
   // individually, even when one is obscured by another piece of furniture.
   const group=$("collectionGroup"),query=$("collectionSearch"),grid=$("collectionGrid"),note=$("collectionStatus");
   let inventory,tab="all",fetchId=0;
-  for(const name of ikeaCatalog.groups)group.add(new Option(name,name));
+  for(const name of ["받은 선물",...ikeaCatalog.groups])group.add(new Option(name,name));
   function renderCollection(){
     if(!inventory)return;
     grid.replaceChildren();
     const used=plan.placements(draft);
     const total=Object.values(inventory.counts).reduce((a,b)=>a+b,0);
-    $("collectionTotals").textContent="구매 "+total+"개   ·   보관 중 "+(total-used.length)+"개   ·   배치 중 "+used.length+"개";
+    $("collectionTotals").textContent="보유 "+total+"개   ·   보관 중 "+(total-used.length)+"개   ·   배치 중 "+used.length+"개";
     const term=query.value.toLowerCase().trim();
     for(const b of $("collectionTabs").children)b.setAttribute("aria-pressed",String(tab===b.dataset.tab));
     for(const id of inventory.owned){
-      const p=ikeaCatalog.byId[id];
+      const p=plan.product(id);
       if(!p||group.value&&p.group!==group.value||![p.name,p.model,p.group,p.id].some(t=>t.toLowerCase().includes(term)))continue;
       const count=inventory.counts[id],placed=used.filter(a=>a.id===id),free=count-placed.length;
       if(tab==="stored"&&!free||tab==="used"&&!placed.length)continue;
@@ -453,7 +458,7 @@ const studioUI = (() => {
       card.append(face,name,qty,row);grid.append(card);
     }
     note.textContent=grid.children.length?"놓거나 선택한 뒤 원하는 위치로 옮기고 배치를 저장하세요.":
-      total?"조건에 맞는 물건이 없어요.":"아직 내 가구가 없어요. 지도에서 IKEA를 찾아보세요.";
+      total?"조건에 맞는 물건이 없어요.":"가구는 IKEA에서 사고 꽃다발은 랄프스에서 친구에게 받을 수 있어요.";
   }
   async function openInventory(){
     if(!mine()||busy)return;
@@ -464,7 +469,7 @@ const studioUI = (() => {
     grid.replaceChildren();note.textContent="가구를 불러오고 있어요…";
     collection.showModal();
     try{
-      const data=await api("/studio",{op:"inventory",id:account.id});
+      const data=await api("/studio",{op:"inventory",id:account.id,roomFormat:4});
       if(fetchId!==ticket||!collection.open||!mine())return;
       inventory=data;renderCollection();grid.scrollTop=0;
     }catch(err){if(ticket===fetchId)note.textContent=err.message;}
@@ -481,7 +486,7 @@ const studioUI = (() => {
     if(!mine()||busy||drag)return;
     busy=editor.inert=true;
     try {
-      const state=await api("/studio",{op:"save",id:room.id,layout:draft,version,roomFormat:3});
+      const state=await api("/studio",{op:"save",id:room.id,layout:draft,version,roomFormat:4});
       if(!editor.open||!mine()||state.id!==room.id)return;
       apply(state);editor.close();sync();toast("내 방 배치를 저장했어요.");
     }catch(e){status.textContent=e.message;}

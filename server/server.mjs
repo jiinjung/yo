@@ -47,6 +47,10 @@ const staticFiles = new Map([
   ['/coho.js', ['coho.js', 'text/javascript; charset=utf-8']],
   ['/blue-bottle.js', ['blue-bottle.js', 'text/javascript; charset=utf-8']],
   ['/ralph.js', ['ralph.js', 'text/javascript; charset=utf-8']],
+  ['/pet-art.js', ['pet-art.js', 'text/javascript; charset=utf-8']],
+  ['/pet-breeds.js', ['pet-breeds.js', 'text/javascript; charset=utf-8']],
+  ['/companions.js', ['companions.js', 'text/javascript; charset=utf-8']],
+  ['/companions.css', ['companions.css', 'text/css; charset=utf-8']],
   ['/ralph-art.js', ['ralph-art.js', 'text/javascript; charset=utf-8']],
   ['/ralph.css', ['ralph.css', 'text/css; charset=utf-8']],
   ['/watch.js', ['watch.js', 'text/javascript; charset=utf-8']],
@@ -238,7 +242,7 @@ export async function startServer({
     let origin = '';
     try {
       const pathname = new URL(req.url, 'http://localhost').pathname;
-      isSync = pathname === '/sync' || pathname === '/study' || pathname === '/studio' || pathname === '/photos' || pathname.startsWith('/photos/') || pathname === '/calendar' || pathname === '/shop' || pathname === '/inbox' || pathname.startsWith('/auth/');
+      isSync = pathname === '/sync' || pathname === '/study' || pathname === '/studio' || pathname === '/pets' || pathname === '/photos' || pathname.startsWith('/photos/') || pathname === '/calendar' || pathname === '/shop' || pathname === '/inbox' || pathname.startsWith('/auth/');
       if (isSync) {
         origin = allowedOrigin(req.headers.origin, req.socket.localPort);
         if (origin === null) {

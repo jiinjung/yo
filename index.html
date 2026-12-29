@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="studio.css" />
     <link rel="stylesheet" href="ikea.css" />
     <link rel="stylesheet" href="ralph.css" />
+    <link rel="stylesheet" href="companions.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -61,6 +62,9 @@
                   </g>
                 </svg></span>앨범
               </button>
+              <button id="petsApp"><span class="app-icon"><svg viewBox="0 0 40 40" aria-hidden="true">
+                <g fill="#fff7e4" stroke="none"><ellipse cx="7" cy="17" rx="4" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="6"/><ellipse cx="25" cy="10" rx="4" ry="6"/><ellipse cx="33" cy="17" rx="4" ry="5"/><path d="M9 29Q20 8 31 29Q34 39 20 34Q6 39 9 29Z"/></g>
+              </svg></span>반려동물</button>
               <button id="bankApp">
                 <span class="app-icon"><svg viewBox="0 0 40 40" aria-hidden="true">
                   <path d="M4 14 20 5l16 9ZM8 18h24M10 19v10m10-10v10m10-10v10M7 30h26M4 35h32" stroke="#fff2bd" stroke-width="3"/>
@@ -350,7 +354,7 @@
       <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
       <div class="map-layout">
         <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
-          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Ralph’s Coffee, Blue Bottle, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
+          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Ralph’s Coffee, 펫 스토어, Blue Bottle, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
           <button class="map-place" data-place="alo" style="--map-x:30%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Alo</span>
             <span class="map-count">0명</span>
@@ -365,6 +369,9 @@
           </button>
           <button class="map-place" data-place="ralph" style="--map-x:85%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Ralph’s</span><span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="petshop" style="--map-x:89%;--map-y:16%" aria-pressed="false">
+            <span class="map-place-name">펫 스토어</span><span class="map-count">0명</span>
           </button>
           <span class="shopping-label">Stanford Shopping Center</span>
           <button class="map-place" data-place="main" style="--map-x:31%;--map-y:61.5%" aria-pressed="true">
@@ -460,6 +467,7 @@
         <button class="panel square" id="hallClose" aria-label="방 목록 닫기">×</button>
       </div>
       <button id="myStudio" class="room-row" type="button"></button>
+      <button type="button" id="studioPets" class="panel">내 반려동물 관리</button>
       <div class="room-search"><label for="roomSearch">친구 방</label>
         <input type="search" id="roomSearch" placeholder="이름 또는 아이디 검색" maxlength="32" autocomplete="off" />
       </div>
@@ -591,6 +599,48 @@
       </div>
     </aside>
 
+    <dialog id="petStore" aria-labelledby="petHeading">
+      <div class="paw-heading">
+        <div><small id="petKicker">STANFORD SHOPPING CENTER</small><h2 id="petHeading">Paw House</h2></div>
+        <button id="petClose" aria-label="펫 스토어 닫기">×</button>
+      </div>
+      <div id="petBrowse">
+        <div class="paw-tabs" role="group" aria-label="동물 종류">
+          <button data-pets="all">전체 50</button>
+          <button data-pets="cat">고양이 25</button>
+          <button data-pets="dog">강아지 25</button>
+          <button data-pets="supplies">펫 용품</button>
+          <button data-pets="mine">내 펫</button>
+        </div>
+        <div class="paw-row"><input id="petSearch" type="search" aria-label="품종 또는 이름 검색" placeholder="품종이나 이름 검색" maxlength="30"><span id="petFunds"></span></div>
+        <div id="petCards"></div>
+        <p id="petTip"></p>
+      </div>
+      <section id="petDetail" hidden>
+        <button id="petBack">목록</button>
+        <div class="pet-frame"><canvas id="petPortrait" width="144" height="125"></canvas></div>
+        <h3 id="breedName"></h3>
+        <p id="petLocation"></p>
+        <div id="petCare" hidden>
+          <div class="pet-options">
+            <button data-care="feed">밥 주기<small></small></button>
+            <button data-care="treat">간식 주기<small></small></button>
+            <button data-care="pet">쓰다듬기<small></small></button>
+            <button data-care="play">놀아주기<small></small></button>
+          </div>
+          <div class="care-footer"><span id="petCareTip"></span><button id="petSupplies">펫 용품 보기</button></div>
+        </div>
+        <div class="paw-row"><label for="petNick">이름</label><input id="petNick" maxlength="12" autocomplete="off"><button id="petRename">변경</button></div>
+        <div id="petModes">
+          <button data-mode="follow">따라다니기</button>
+          <button data-mode="home">내 방에 풀어놓기</button>
+          <button data-mode="rest">쉬게 하기</button>
+        </div>
+        <p id="petGuide"></p>
+        <button id="petAdopt">입양하기 · $250</button>
+      </section>
+      <div id="petStatus" role="status"></div>
+    </dialog>
     <dialog id="ralphMenu" class="rc-panel" aria-labelledby="rcTitle">
       <div class="rc-crest"><i></i> STANFORD SHOPPING CENTER <i></i></div>
       <h2 id="rcTitle">Ralph’s Coffee</h2>
@@ -848,6 +898,9 @@
     <script defer src="inbox.js"></script>
     <script defer src="extras.js"></script>
     <script defer src="ralph.js"></script>
+    <script defer src="pet-breeds.js"></script>
+    <script defer src="pet-art.js"></script>
+    <script defer src="companions.js"></script>
     <script defer src="phone.js"></script>
   </body>
 </html>

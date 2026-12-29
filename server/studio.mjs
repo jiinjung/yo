@@ -2,6 +2,13 @@ import '../ikea-catalog.js';
 import '../studio-plan.js';
 import { balanceSQL } from './shop.mjs';
 
+function inventoryQuery(db,owner,gifts){
+  const items="SELECT item,COUNT(*) AS qty,MAX(id) AS recent FROM shop_orders WHERE account_id=? AND store='ikea' GROUP BY item";
+  if(!gifts)return db.prepare(items+" ORDER BY recent DESC").bind(owner);
+  return db.prepare(`SELECT item,qty FROM (SELECT 'bouquet' AS item,COUNT(*) AS qty,0 AS recent
+    FROM studio_bouquets WHERE recipient=? HAVING COUNT(*)>0 UNION ALL ${items}) ORDER BY item='bouquet' DESC,recent DESC`).bind(owner,owner);
+}
+
 // IKEA orders are both debit entries and permanent furniture receipts.
 // Each intentional purchase gets its own request ID. A retry reuses the same receipt.
 async function furnitureOrder(db,owner,data,reply,error) {
@@ -23,7 +30,7 @@ async function furnitureOrder(db,owner,data,reply,error) {
       owner,owner,product.cents));
     batch.push(q("SELECT store,item FROM shop_orders WHERE account_id=? AND request_id=?",owner,requestId));
   }
-  batch.push(q("SELECT item,COUNT(*) AS qty FROM shop_orders WHERE account_id=? AND store='ikea' GROUP BY item ORDER BY MAX(id) DESC",owner),
+  batch.push(inventoryQuery(db,owner,data.roomFormat===4),
     q(`SELECT (${balanceSQL}) AS cents`,owner,owner));
   const results=await db.batch(batch),rows=results.at(-2).results;
   const owned=rows.map(x=>x.item),counts=Object.fromEntries(rows.map(x=>[x.item,x.qty]));
@@ -49,6 +56,8 @@ export async function readStudio(db, id, format) {
   const state=studioState(result.results[0]);
   // Older tabs only understand one of each original floor item. Leave their
   // rooms readable and prevent a partial view overwriting the full layout.
+  if(format===4)return state;
+  for(const key of Object.keys(state.layout.decor||{}))if(studioPlan.sku(key)==='bouquet')delete state.layout.decor[key];
   if(format===3)return state;
   if(state.layout.layers||studioPlan.items.some(k=>!state.layout[k])){
     const layout={...state.layout,fittings:{...state.layout.fittings},decor:{...state.layout.decor}};
@@ -91,16 +100,17 @@ export async function studioRoute(db, account, data, reply, error) {
   if (op!=='save') return error('방을 다시 선택해 주세요.');
   if (id!==account.id) return error('내 방에서만 가구를 옮길 수 있어요.',403);
   if (!Number.isSafeInteger(version) || version<0 || !studioPlan.valid(layout)) return error('가구가 겹치거나 생활 공간을 벗어났어요.');
-  if(data.roomFormat!==3){
-    const current=await readStudio(db,id,3);
-    if(current?.layout.layers||data.roomFormat!==2&&current?.layout.decor)return error('새 가구가 있는 방이에요. 최신 버전에서 저장해 주세요.',409);
+  if(data.roomFormat!==4){
+    const current=await readStudio(db,id,4);
+    if(Object.keys(current?.layout.decor||{}).some(k=>studioPlan.sku(k)==='bouquet'))return error('꽃다발이 있는 방이에요. 최신 버전으로 새로고침해 주세요.',409);
+    if(data.roomFormat!==3 && (current?.layout.layers||data.roomFormat!==2&&current?.layout.decor))return error('새 가구가 있는 방이에요. 최신 버전에서 저장해 주세요.',409);
   }
   const goods=studioPlan.goods(layout);
   if(goods.length) {
-    const [inventory]=await db.batch([db.prepare("SELECT item,COUNT(*) AS qty FROM shop_orders WHERE account_id=? AND store='ikea' GROUP BY item").bind(account.id)]);
+    const [inventory]=await db.batch([inventoryQuery(db,account.id,true)]);
     const available=new Map(inventory.results.map(p=>[p.item,p.qty]));
     for(const id of goods){
-      if(!available.get(id))return error('구매한 수량만큼만 놓을 수 있어요.',403);
+      if(!available.get(id))return error(id==='bouquet'?'선물 받은 꽃다발만 놓을 수 있어요.':'구매한 수량만큼만 놓을 수 있어요.',403);
       available.set(id,available.get(id)-1);
     }
   }

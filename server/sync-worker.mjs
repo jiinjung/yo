@@ -26,7 +26,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
  const studyCafeActivities=[...cafeActivities,'study']
  const ralphActivities=[...studyCafeActivities,'paper','novel','hearth','chess','tea','film','flowers']
- const allowed={ralph:ralphActivities,ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,bluebottle:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
+ const allowed={petshop:['','reels'],ralph:ralphActivities,ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,bluebottle:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
@@ -61,7 +61,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const studio=inStudio?await readStudio(DB,data.studio_id,data.roomFormat):null;
  if(inStudio&&!studio)return bad();
  const roomId=studio?.id??null;
- if(inStudio&&data.roomFormat===3&&['study','sleep','sit'].includes(activity)&&
+ if(inStudio&&[3,4].includes(data.roomFormat)&&['study','sleep','sit'].includes(activity)&&
     !studioPlan.occupiedKey(studio.layout,activity,x,y))activity='';
  const outfit=account?.outfit || '{}'
  if(isCafe && (cafeItem || activity==='coffee'||activity==='hearth') && !await paidCafeItem(DB,account,location,cafeItem,data.cafeReceipt)){
@@ -94,8 +94,25 @@ export default {async fetch(req,{DB,BUCKET}){
  const screenIndex=hasScreen?syncScreen(batch,q,id,seq,t,data.screen,location):-1
  if(seq!==null)batch.push(remember(),q('DELETE FROM presence_receipts WHERE t<?',t-300000));
  if(msg)batch.push(q('insert into chat(uid,name,kind,msg,t,studio_id) select ?,?,?,?,?,? where not exists(select 1 from chat where uid=? and t>?)',uid,n,kind,msg.slice(0,100),t,roomId,uid,t-650))
+ // Claim only gifts tied to the same private presence token. Older sessions
+ // can be restored while the corresponding invitation and receipt still exist.
+ if(account&&data.claimGifts===true){
+   batch.push(q(`INSERT OR IGNORE INTO studio_bouquets(order_id,recipient)
+     SELECT o.id,? FROM ralph_pairs p JOIN shop_orders o ON o.account_id=p.payer AND o.request_id=p.rid
+     WHERE p.receiver=? AND p.kind='flowers' AND p.state IN ('active','closed')
+     AND o.store='ralph' AND o.item='flowers'`,account.id,id),
+     q('UPDATE studio_bouquets SET recipient=?,guest=NULL WHERE guest=?',account.id,id));
+ }
+ const homeIndex=batch.length;
+ if(inStudio)batch.push(q("SELECT breed,nickname FROM companions WHERE owner=? AND mode='home' ORDER BY breed",roomId));
+ const careIndex=batch.length;
+ if(data.petCare===true)batch.push(q(`SELECT a.owner,a.breed,a.action,a.sku,a.started FROM pet_actions a
+   JOIN companions p ON p.owner=a.owner AND p.breed=a.breed
+   WHERE a.started>? AND ((p.mode='home' AND a.owner=?) OR (p.mode='follow' AND EXISTS(
+     SELECT 1 FROM guests g WHERE g.account_id=a.owner AND g.location=? AND g.studio_id IS ? AND g.away=0)))
+   ORDER BY a.started`,t-4800,roomId,location,roomId));
  const guestIndex=batch.length+1
- batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,studio_id,(select a.name from accounts a where a.id=guests.studio_id) as studio_name,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where studio_id IS ? and uid like 'p:%' order by id desc limit 40",roomId))
+ batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,studio_id,(select breed from companions where owner=guests.account_id and mode='follow') as follower,(select nickname from companions where owner=guests.account_id and mode='follow') as petName,(select a.name from accounts a where a.id=guests.studio_id) as studio_name,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where studio_id IS ? and uid like 'p:%' order by id desc limit 40",roomId))
  const owner=typeof data.owner==='string'&&/^[a-f0-9-]{36}$/.test(data.owner)?data.owner:token
  const job=data.job
  batch.push(q('delete from tasks where account_id is null and t<?',t-86400000))
@@ -107,5 +124,5 @@ export default {async fetch(req,{DB,BUCKET}){
  batch.push(q('select id,name,body,done,owner=? as mine from tasks where account_id is null order by mine desc,t desc limit 100',owner))
  const results=await DB.batch(batch),[g,c]=results.slice(guestIndex),tasks=results.at(-1).results
  const ralph=location==='ralph'&&!away?await ralphSync(DB,id,account,data.ralph,t,seq):undefined
- return Response.json({ralph,studio:studio??undefined,screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
+ return Response.json({petActions:data.petCare===true?results[careIndex].results:undefined,homePets:inStudio?results[homeIndex].results:undefined,ralph,studio:studio??undefined,screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
 }}

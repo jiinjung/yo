@@ -1006,3 +1006,155 @@ test("Ralph's club: mutual invitations, one bill on acceptance, live chess and r
   assert.equal(other.g.find(p=>p.self).seat,null);
   assert.equal((await visit(2,undefined,{activity:'paper'})).g.find(p=>p.self).activity,'paper');
 });
+
+test('Paw House: 50 breeds, account billing, a single visible follower and independent home pets',async t=>{
+  const {db,call,signup}=fixture(t),a=await signup('paw_one'),b=await signup('paw_two');
+  const {credit,bank}=wallet(db,call,a);
+  const owner=a.data.account.id,friend=b.data.account.id;
+  const pet=(op,data={},user=a)=>call('/pets',{op,owner,...data},user.cookie);
+  const buy=(breed,nickname)=>({breed,nickname,requestId:crypto.randomUUID(),cents:25000});
+  const cat=buy('ragdoll','밀키'),dog=buy('corgi','초코');
+  assert.equal(Object.keys(petBreeds.byId).length,50);
+  assert.equal(petBreeds.all.filter(p=>p.cat).length,25);
+  assert.equal((await call('/pets',{op:'list'})).status,401);
+  assert.equal((await pet('adopt',cat)).status,409);
+  credit();credit();
+  assert.equal((await pet('adopt',{...cat,cents:0})).status,400);
+  assert.equal((await pet('adopt',buy('other','몰라'))).status,400);
+  assert.equal((await pet('adopt',cat,b)).status,409);
+  assert.equal((await pet('adopt',cat)).data.charged,25000);
+  assert.equal((await pet('adopt',cat)).data.charged,0);
+  assert.equal((await pet('adopt',buy('ragdoll','또'))).status,409);
+  assert.equal((await bank()).balance,250);
+  assert.equal((await pet('adopt',dog)).data.balance,0);
+  assert.equal((await pet('mode',{breed:'husky',mode:'follow'})).status,403);
+  assert.equal((await pet('mode',{breed:'corgi',mode:'follow',owner:friend},b)).status,403);
+  const follow=breed=>pet('mode',{breed,mode:'follow'});
+  await follow('ragdoll');await follow('corgi');
+  const list=(await pet('rename',{breed:'corgi',nickname:'초코칩'})).data.pets;
+  assert.equal(list.filter(p=>p.mode==='follow').length,1);
+  assert.equal(list.find(p=>p.breed==='ragdoll').mode,'home');
+  const ids=[crypto.randomUUID(),crypto.randomUUID()];
+  const visit=async(n,location,studio_id)=>{const r=await call('/sync',{id:ids[n],name:'visitor',kind:2,location,studio_id,x:244,y:221,activity:'',seat:-1,roomFormat:4,follower:'shiba'},[a,b][n].cookie);
+    assert.equal(r.status,200);return r.data;};
+  await visit(0,'petshop');
+  const self=(await visit(1,'petshop')).g.find(p=>!p.self);
+  assert.equal(self.follower,'corgi');assert.equal(self.petName,'초코칩');
+  assert.equal((await visit(1,'studio',friend)).homePets.length,0);
+  assert.deepEqual((await visit(1,'studio',owner)).homePets,[{breed:'ragdoll',nickname:'밀키'}]);
+  await pet('mode',{breed:'corgi',mode:'home'});
+  assert.equal((await visit(0,'main')).g.find(p=>p.self).follower,null);
+  assert.equal((await visit(1,'studio',owner)).homePets.length,2);
+  await pet('mode',{breed:'corgi',mode:'rest'});
+  assert.equal((await visit(1,'studio',owner)).homePets.length,1);
+  assert.equal((await bank()).balance,0);
+});
+
+test('Ralph’s: only an accepted and paid gift enters the recipient’s Studio, once per bouquet',async t=>{
+  const {db,call,signup}=fixture(t),a=await signup('rose_host'),b=await signup('rose_friend');
+  const {credit,bank}=wallet(db,call,a);credit();
+  const ids=[crypto.randomUUID(),crypto.randomUUID()];
+  let seq=0;
+  async function visit(n,ralph,guest=false){
+    const res=await call('/sync',{id:ids[n],seq:++seq,name:'rose'+n,kind:n,x:200,y:210,location:'ralph',
+      seat:-1,activity:'',ralph,claimGifts:!guest},guest?'':[a,b][n].cookie);
+    assert.equal(res.status,200);return res.data.ralph;
+  }
+  const inventory=async(user=b)=>(await call('/studio',{op:'inventory',roomFormat:4,id:user.data.account.id},user.cookie)).data.counts;
+  const owner=b.data.account.id;
+  const save=(layout,version=0)=>call('/studio',{id:owner,op:'save',layout,version,roomFormat:4},b.cookie);
+  const layout=studioPlan.arrange(studioPlan.initial,'bouquet');
+  assert.equal(layout.decor.bouquet[0],'desk');
+  assert.equal((await save(layout)).status,403);
+  await visit(0);await visit(1);
+  async function give(op,guest=false){
+    const rid=crypto.randomUUID();
+    await visit(0,{op:'invite',kind:'flowers',cents:1500,rid,peer:ids[1].slice(0,10)});
+    await visit(1,{op,rid},guest);await visit(1,{op,rid},guest);
+    await visit(0,{op:'close',rid});
+  }
+  await give('close');
+  assert.equal((await inventory()).bouquet,undefined);
+  await give('accept');
+  assert.equal((await inventory()).bouquet,1);
+  assert.equal((await inventory(a)).bouquet,undefined);
+  assert.equal((await save(studioPlan.arrange(layout,'bouquet'))).status,403);
+  assert.equal((await save(layout)).status,200);
+  const seen=async()=>(await call('/studio',{op:'visit',id:owner,roomFormat:4},a.cookie)).data.layout;
+  assert.deepEqual((await seen()).decor,layout.decor);
+  const sofa={...layout,decor:{bouquet:['sofa',50,0]}};
+  assert.equal((await save(sofa,1)).status,200);
+  assert.deepEqual((await seen()).decor,sofa.decor);
+  await visit(1,undefined,true);await give('accept',true);
+  assert.equal((await inventory()).bouquet,1);
+  await visit(1);await visit(1);
+  assert.equal((await inventory()).bouquet,2);
+  db.exec('DELETE FROM ralph_pairs');
+  assert.equal((await inventory()).bouquet,2);
+  assert.equal((await bank()).balance,220);
+});
+
+test('Pet supplies: correct species, pack sizes, one debit per order, repeatable play and shared servings',async t=>{
+  const {db,call,signup}=fixture(t),user=await signup("care_home"),friend=await signup("care_friend");
+  const owner=user.data.account.id,ids=[crypto.randomUUID(),crypto.randomUUID()];
+  const {bank,credit}=wallet(db,call,user);
+  const pets=(op,data={},u=user)=>call('/pets',{owner,op,requestId:crypto.randomUUID(),...data},u.cookie);
+  const buy=(item,cents,more={})=>pets("supply",{item,cents,...more});
+  const use=(breed,action,more={})=>pets('care',{breed,action,...more});
+  const reset=()=>db.prepare('UPDATE pet_actions SET started=started-6000 WHERE owner=?').run(owner);
+  async function sync(n,room){
+    const res=await call('/sync',{id:ids[n],name:'player'+n,kind:n,x:310,y:200,location:room?'studio':'main',
+      studio_id:room,roomFormat:4,seat:-1,activity:'',petCare:true},n?friend.cookie:user.cookie);
+    assert.equal(res.status,200);return res.data.petActions;
+  }
+  assert.equal((await buy('salmon',1500)).status,409);
+  for(let i=0;i<4;i++)credit();
+  for(const breed of ['corgi','ragdoll','kshort'])
+    assert.equal((await pets('adopt',{breed,nickname:'pet',cents:25000})).status,200);
+  assert.equal((await buy('salmon',1)).status,409);
+  assert.equal((await buy('unknown',100)).status,400);
+  assert.equal((await pets('supply',{item:'salmon',cents:1500},friend)).status,409);
+  assert.equal((await use('husky','pet')).status,403);
+  assert.equal((await use('corgi','feed')).status,409);
+  const receipt={requestId:crypto.randomUUID()};
+  assert.equal((await buy('salmon',1500,receipt)).data.charged,1500);
+  assert.equal((await buy('salmon',1500,receipt)).data.charged,0);
+  assert.equal((await use('corgi','feed',{item:'salmon'})).status,409);
+  const first={requestId:crypto.randomUUID()};
+  assert.equal((await use('ragdoll','feed',first)).data.bag.salmon,4);
+  assert.equal((await use('ragdoll','feed',first)).data.bag.salmon,4);
+  assert.equal((await sync(1,owner))[0].action,'feed');
+  assert.equal((await sync(1,friend.data.account.id)).length,0);
+  for(let n=3;n>=0;n--){
+    reset();assert.equal((await use('kshort','feed')).data.bag.salmon,n);
+  }
+  reset();assert.equal((await use('ragdoll','feed')).status,409);
+  assert.equal((await buy('salmon',1500)).data.bag.salmon,5);
+  assert.equal((await buy('chicken',1500)).data.bag.chicken,5);
+  assert.equal((await buy('puree',600)).data.bag.puree,3);
+  assert.equal((await buy('yam',600)).data.bag.yam,3);
+  assert.equal((await use('ragdoll','treat')).data.bag.puree,2);
+  assert.equal((await use('corgi','treat')).data.bag.yam,2);
+  reset();
+  assert.equal((await use('corgi','play')).data.care.sku,null);
+  assert.equal((await buy('ball',1200)).data.bag.ball,1);
+  assert.equal((await buy('ball',1200)).status,409);
+  assert.equal((await buy('wand',1200)).data.bag.wand,1);
+  for(let i=0;i<2;i++){
+    reset();
+    for(const [breed,item] of [['ragdoll','wand'],['corgi','ball']]){
+      const result=await use(breed,'play');
+      assert.equal(result.data.care.sku,item);assert.equal(result.data.bag[item],1);
+    }
+  }
+  assert.equal((await bank()).balance,169);
+  await pets('mode',{breed:'corgi',mode:'follow'});
+  reset();await sync(0);
+  assert.equal((await use('corgi','pet')).status,200);
+  assert.deepEqual((await sync(1)).map(e=>e.action),['pet']);
+  assert.equal((await sync(1,owner)).length,0);
+  await pets('mode',{breed:'corgi',mode:'rest'});
+  reset();assert.equal((await use('corgi','feed')).status,409);
+  assert.equal((await pets('list')).data.bag.chicken,5);
+  assert.equal((await bank()).balance,169);
+});

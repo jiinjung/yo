@@ -64,6 +64,11 @@ export async function ralphSync(db,id,account,cmd,t,seq) {
       sql.push(q(`UPDATE ralph_pairs SET updated=?,expires=?,state=CASE
         WHEN ?=0 OR EXISTS(SELECT 1 FROM shop_orders WHERE account_id=payer AND request_id=rid AND store='ralph' AND item=kind)
         THEN 'active' ELSE 'failed' END WHERE rid=? AND state='waiting'`,t,t+duration,price,r.rid));
+      // Only a paid, accepted gift creates a decoration. The order ID makes retries harmless.
+      if(r.kind==='flowers')sql.push(q(`INSERT OR IGNORE INTO studio_bouquets(order_id,recipient,guest)
+        SELECT o.id,?,? FROM ralph_pairs p JOIN shop_orders o ON o.account_id=p.payer AND o.request_id=p.rid
+        WHERE p.rid=? AND p.receiver=? AND p.state='active' AND o.store='ralph' AND o.item='flowers'`,
+        account?.id??null,account?null:id,r.rid,id));
       await db.batch(sql);
     }else if(r&&cmd.op==="close"){
       await db.batch([q(`UPDATE ralph_pairs SET state=CASE WHEN state='waiting' AND receiver=? THEN 'declined'

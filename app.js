@@ -1422,11 +1422,13 @@ function go(x, y, forced = -1, mode = "") {
     if (me.location === "starbucks" && Math.abs(x-baristaX) <= 30 && y >= 91 && y <= 147) {
       talkAtStarbucks(); return;
     }
+    if(companions.interact(x,y))return;
     const target = [me,...others].filter(p =>
       sameScene(p) && Math.abs(x - p.x) <= ([3,5,6].includes(appearanceOf(p)) ? 24 : 18) &&
       y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8
     ).sort((a,b) => dist(x,y,a.x,a.y-13) - dist(x,y,b.x,b.y-13))[0];
     if (target) { showPlayerCalendar(target); return; }
+    if(companions.displayHit(x,y))return;
     if(me.location==="ikea"){
       const zone=ikeaArt.zone(x,y);
       if(zone!==null){ikeaUI.open(zone);return;}
@@ -1660,7 +1662,7 @@ function isBoutique(place) { return place === "alo" || place === "aritzia"; }
 function resize() {
   let ratio = innerWidth / innerHeight;
   world.width =
-    ratio < 1 ? Math.round(((isBoutique(me.location)||me.location==="studio"||me.location==="ikea") ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
+    ratio < 1 ? Math.round(((isBoutique(me.location)||me.location==="petshop"||me.location==="studio"||me.location==="ikea") ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
   world.height = Math.round(world.width / ratio);
   world.style.width = innerWidth + "px";
   world.style.height = innerHeight + "px";
@@ -1761,7 +1763,8 @@ function frame(t) {
   c.translate(ox, oy);
   const background = sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me));
   c.drawImage(background, -180, -120);
-  if (me.location === "studio") studioUI.draw();
+  if(me.location==="petshop")petArt.animate(t);
+  else if (me.location === "studio") studioUI.draw();
   else if(me.location==="ralph")ralphArt.animate(t);
   else if (me.location === "bluebottle") blueBottle.animate(t);
   else if (me.location === "coho") animateCoho(t);
@@ -1780,6 +1783,7 @@ function frame(t) {
   } else {
     lunaTag.hidden = kuniTag.hidden = true;
   }
+  if(joined)companions.draw(t);
   let labels = [];
   if (joined)
     for (let p of [...others.filter(sameScene), me].sort((a, b) => a.y - b.y)) {
@@ -1875,7 +1879,7 @@ async function sync() {
   busy = true;
   let s = me.seat,
     sentLocation = sceneOf(me),
-    sentStudio = me.studio_id, sentAction=me.activity,
+    sentOwner=me.account_id, sentStudio = me.studio_id, sentAction=me.activity,
     sentAway = document.hidden,
     ralphCommand = sentLocation==="ralph"&&!sentAway ? ralphCafe.pending() : undefined,
     screenCommand = hasSharedScreen(sentLocation) ? cohoWatchRoom.pending() : undefined,
@@ -1886,16 +1890,17 @@ async function sync() {
       method: "POST",
       credentials: "include",
       keepalive: true,
-      body: JSON.stringify({ ...me, roomFormat:3, ralph:ralphCommand, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      body: JSON.stringify({ ...me, roomFormat:4, petCare:true, claimGifts:companions.claim(), ralph:ralphCommand, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (res.status===401 && sentStudio && sentStudio===me.studio_id) {
       travelTo("main",false);refreshStudy();toast("Studio는 로그인 후 이용해 주세요.");return;
     }
     if (!res.ok) throw new Error("Sync failed: " + res.status);
-    let { g, c, t, screen, studio, ralph } = await res.json();
+    let { g, c, t, screen, studio, ralph, homePets, petActions } = await res.json();
     if((sentStudio||null)!==(me.studio_id||null))return;
     if(sentStudio)studioUI.receive(studio,g.find(p=>p.self),sentAction);
+    companions.receive(g.find(p=>p.self),studio,homePets,t,sentOwner,petActions);
     if (hasSharedScreen(sentLocation) && sentLocation === me.location) {
       cohoWatchRoom.receive(screen, t, requestStart, screenCommand);
     }

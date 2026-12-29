@@ -525,6 +525,22 @@ const ikeaArt=(()=>{
     c.drawImage(cv,x-w/2,y-h);
   }
   function draw(id,x,y,size,height=size){
+    if(id==="bouquet"){
+      const cv=cached(id,32,32,()=>{
+        const leaf="#236849";
+        for(let i of [-1,1]){
+          e(16+i*10,12,4,7,leaf);e(16+i*6,7,3,6,"#579449");
+          pixelShape([[16,30],[16+i*13,12],[16+i*3,17]],"#ad7d55");
+        }
+        pixelShape([[5,13],[27,13],[19,29],[13,29]],"#ffe8b8");
+        for(let [x,y,colour] of [[16,6,"#e94262"],[9,10,"#ff888d"],[23,10,"#d32a4d"],[12,14,"#ef3853"],[19,14,"#ffacaa"]]){
+          oval(x,y,5,5,colour,"#8c2443");r(x-3,y-2,4,2,"#ffd0aa");r(x,y,3,2,"#ae2341");r(x-1,y+2,2,1,"#fff0ce");
+        }
+        for(let s of [-1,1])oval(16+s*4,22,4,3,"#429669","#103d34");
+        box(14,20,5,5,"#f6bf57","#714021");r(13,25,2,5,leaf);r(19,25,2,6,leaf);
+      });
+      c.drawImage(cv,Math.round(x-size/2),Math.round(y-height),size,height);return;
+    }
     const p=ikeaCatalog.byId[id],i=p.i;
     const cv=cached(id,128,128,()=>{
       if(studioPlan.layerType(id)){

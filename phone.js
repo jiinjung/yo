@@ -190,6 +190,7 @@
   $("emailApp").onclick = () => phoneInbox.open("mail", showHome);
   $("cameraApp").onclick = () => phoneExtras.open("camera",showHome);
   $("albumApp").onclick = () => phoneExtras.open("album",showHome);
+  $("petsApp").onclick=()=>{fold();companions.open("mine");};
   $("bankApp").onclick = () => phoneExtras.open("bank",showHome);
   $("bankNotice").onclick = () => {
     if (board.open) board.close();

@@ -8,8 +8,9 @@ globalThis.studioPlan = (() => {
   // An article can have several independent placements. The suffix identifies
   // the copy within this room, never a receipt or a different product.
   const sku=key=>typeof key==="string"?key.split("~")[0]:"";
-  const product=key=>ikeaCatalog.byId[sku(key)];
-  const instanceKey=key=>/^i\d{8}(?:-[oh])?(?:~[1-9]\d{0,2})?$/.test(key)&&!!product(key);
+  const bouquet={id:"bouquet",mode:"small",kind:"flowers",name:"랄프스 장미 꽃다발",model:"Ralph’s Coffee",group:"받은 선물"};
+  const product=key=>sku(key)==="bouquet"?bouquet:ikeaCatalog.byId[sku(key)];
+  const instanceKey=key=>/^(?:bouquet|i\d{8}(?:-[oh])?)(?:~[1-9]\d{0,2})?$/.test(key)&&!!product(key);
   const fixed=["bed","desk","sofa","cover","rug"];
   const smallSlots=["d0","d1","s0","s1","s2","s3","s4","s5"];
   const keys=layout=>Object.keys(layout).filter(k=>k!=="fittings"&&k!=="decor"&&k!=="layers"&&!(items.includes(k)&&layout[k]===null));
@@ -227,7 +228,7 @@ globalThis.studioPlan = (() => {
     return key;
   }
   function arrange(layout,id){
-    const {mode}=ikeaCatalog.byId[id],next=upgrade(layout),key=freeKey(next,id);
+    const {mode}=product(id),next=upgrade(layout),key=freeKey(next,id);
     if(layerType(key))return hang(next,key);
     if(mode==="cover"&&!next.bed)return null;
     if(items.includes(mode)&&!next[mode]){

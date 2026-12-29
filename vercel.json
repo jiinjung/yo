@@ -4,6 +4,10 @@
   "outputDirectory": ".",
   "rewrites": [
     {
+      "source": "/pets",
+      "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/pets"
+    },
+    {
       "source": "/studio",
       "destination": "https://palm-quad-jj26.jiinrosejung.chatgpt.site/studio"
     },

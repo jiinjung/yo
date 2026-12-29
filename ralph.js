@@ -136,7 +136,7 @@ const ralphCafe=(()=>{
     if(s.kind==="tea"||s.kind==="flowers"){
       panel("together",activities[s.kind][0],s.kind==="tea"?who+"님과 정원에서 차를 마셔요.":"꽃다발을 "+(s.mine?who+"님께 건넸어요.":who+"님께 받았어요."));
       if(s.kind==="tea")body.append(el("article","Garden Afternoon Tea\n\n얼그레이 두 잔  ·  오이 샌드위치\n딸기 타르트  ·  갓 구운 스콘"));
-      note.textContent=s.host+"님이 $"+prices[s.kind]/100+"를 결제했어요.";
+      note.textContent=s.kind==="flowers"&&!s.mine?(account?"Studio → 내 방 → 내 가구 → 받은 선물에서 꺼내 놓아요.":"이 탭을 닫기 전에 로그인하면 내 방에 보관돼요."):s.host+"님이 $"+prices[s.kind]/100+"를 결제했어요.";
     }
     button("finish",s.kind==="chess"&&!s.board.result?"대국 종료":"함께하기 종료",()=>answer("close"));
   }
@@ -164,7 +164,7 @@ const ralphCafe=(()=>{
     if(s.kind==="chess"||s.kind==="film")showPair();
     else{
       dialog.close();
-      toast(s.kind==="flowers"?(s.mine?s.guest+"님에게 꽃다발을 선물했어요.":s.host+"님에게 꽃다발을 받았어요!"):"둘이서 애프터눈 티를 즐겨요!");
+      toast(s.kind==="flowers"?(s.mine?s.guest+"님에게 꽃다발을 선물했어요.":s.host+"님의 꽃다발 · "+(account?"내 방의 ‘내 가구’에 보관했어요.":"이 탭에서 로그인하면 방에 보관돼요.")):"둘이서 애프터눈 티를 즐겨요!");
     }
   }
   const glyph={k:"♚",q:"♛",n:"♞",r:"♜",b:"♝",p:"♟"};
