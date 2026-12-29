@@ -166,7 +166,7 @@ i {
   width: min(42vw, 480px);
   bottom: 0;
 }
-form {
+#chatbox form {
   height: 56px;
   display: flex;
   align-items: center;
@@ -313,7 +313,7 @@ h2 {
   #chatbox {
     width: calc(100% - 114px);
   }
-  form {
+  #chatbox form {
     height: 48px;
     gap: 2px;
   }
@@ -503,17 +503,47 @@ body.waiting header > button {
   font-size: 14px;
   color: #8a3b34;
 }
-#compose,
 .taskRow {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-#taskInput {
-  background: white;
-  padding: 10px;
-  border: 2px solid #ae875d;
-  border-radius: 6px;
+#goalText, #taskInput {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 100px;
+  max-height: 46dvh;
+  padding: 14px 16px;
+  border: 2px solid #bb956b;
+  border-radius: 9px;
+  background: #fffefa;
+  color: #402b30;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.55;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+#board #taskInput:focus, #goalEditor #goalText:focus {
+  border-color: #205848;
+  outline: 3px solid #20584826;
+  outline-offset: 0;
+}
+.writing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block: 9px;
+}
+.writing-count {
+  color: #795341;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 #postTask {
   width: 90px;
@@ -1109,14 +1139,17 @@ button:focus-visible,
 [hidden] { display: none !important; }
 button:disabled { cursor: default; opacity: .55; transform: none; }
 button:focus-visible, input:focus-visible { outline: 3px solid #437669; outline-offset: 3px; }
-#board { width: min(700px, 94vw); padding: 24px; }
+#board { width: min(760px, 96vw); max-width: 96vw; padding: 24px; }
+#board[open] { display: flex; flex-direction: column; }
+#board > :not(#taskList) { flex: none; }
+#board #closeBoard { align-self: center; }
+#board #taskStatus:empty { display: none; }
 #board h2 { margin-bottom: 8px; }
 #board > p { margin: 8px 0 14px; }
 .board-account { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 14px; background: #f6e7c9; padding: 10px 12px; border-radius: 7px; margin-bottom: 14px; }
 #boardLogin, .account-link { text-decoration: underline; text-underline-offset: 3px; color: #8c343a; font-size: 14px; padding: 8px; }
 #boardLogin { white-space: nowrap; }
-#taskInput { flex: 1; min-width: 0; }
-#taskList { max-height: 48dvh; }
+#taskList { min-height: 128px; max-height: 48dvh; margin-top: 6px; }
 #taskStatus { min-height: 18px; }
 .study-person { border: 2px solid #d9b78b; background: #fffdf3; border-radius: 9px; overflow: hidden; margin-bottom: 14px; }
 .study-person-heading { display: flex; align-items: center; gap: 10px; padding: 12px; background: #f7e5be; }
@@ -1127,7 +1160,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #437669; outline-
 .study-task { padding: 13px; border-top: 1px solid #e5cba5; }
 .study-task.is-focusing { background: #f0f6df; border-left: 4px solid #6b8b52; padding-left: 9px; }
 .study-task-line { display: flex; gap: 10px; align-items: flex-start; }
-.study-task-body { padding-top: 2px; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
+.study-task-body { white-space: pre-wrap; padding-top: 2px; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
 .study-check { width: 24px; height: 24px; flex-shrink: 0; border: 2px solid #785041; border-radius: 5px; background: white; padding: 0; }
 .is-done .study-check { background: #3f7550; color: white; }
 .is-done .study-task-body { text-decoration: line-through; color: #8d8175; }
@@ -1137,7 +1170,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #437669; outline-
 .study-timer-row .study-delete { background: transparent; border-color: transparent; color: #99544e; }
 #authDialog { max-height: 92dvh; overflow: auto; }
 #authDialog h2 { font-size: 22px; }
-#authForm { display: grid; gap: 14px; height: auto; align-items: stretch; }
+#authForm { padding: 5px 9px; display: grid; gap: 14px; height: auto; align-items: stretch; }
 #authForm label { display: grid; text-align: left; gap: 6px; font-size: 14px; }
 #authForm input { width: 100%; padding: 12px; background: #fffdfa; border: 2px solid #784e40; border-radius: 6px; }
 #authHint, #authStatus, #accountDetails p { font-size: 14px; line-height: 1.6; }

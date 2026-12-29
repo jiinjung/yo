@@ -71,16 +71,40 @@ header{align-items:flex-start}
 #planner .plan-cta,#goalEditor #goalSave{background:var(--pine);color:white;border:1px solid #204739;padding:9px 12px}
 #planner .plan-cta.gold{background:#ffe19d;color:#744122;border-color:#dfb375}
 #planner .plan-text{color:var(--red);text-decoration:underline;font-size:14px}
-#planner select,#goalEditor :is(select,input){margin-top:7px;width:100%;border:2px solid #cdab84;padding:9px 10px;background:#fffdf6;font-size:16px;color:#402b30}
+#planner select,#goalEditor select{margin-top:7px;width:100%;border:2px solid #cdab84;padding:9px 10px;background:#fffdf6;font-size:16px;color:#402b30}
 #planner label,#goalEditor label{display:block;font-size:14px}
 #planner .daily-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .daily-stats div{display:grid;gap:4px;padding:10px 11px;background:#e1f0e2;color:#265544;border-radius:9px;font-size:14px}
 .daily-stats b{font-size:17px}
-#goalEditor{width:min(405px,94vw);padding:22px}
-#goalEditor h2{font-size:22px;margin:0 0 15px;color:var(--pine)}
-#parentLabel{margin-top:12px}
+#planner .goal-name>span{white-space:pre-wrap}
+#goalEditor{width:min(720px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;padding:clamp(16px,4vw,30px)}
+#goalEditor h2{font-size:24px;margin:0 0 18px;color:var(--pine)}
+#goalEditor #goalPrompt{font-size:17px}
+#goalEditor #goalText{min-height:clamp(125px,24dvh,210px)}
+#parentLabel{margin-top:16px}
+#goalParent{max-width:100%;text-overflow:ellipsis}
+#goalEditor p{margin:14px 0 20px}
 .goal-controls{display:flex;gap:9px;align-items:center;justify-content:flex-end}
-#goalEditor button{background:#f2dfbc;padding:8px 15px}
+#goalEditor button{background:#f2dfbc;padding:8px 15px;min-height:44px}
+#goalEditor #goalSave{min-width:clamp(85px,23vw,120px)}
+@media(max-width:540px){
+  #goalEditor #goalPrompt{font-size:16px}
+  #goalText,#taskInput{padding:12px;font-size:17px}
+}
+@media(max-height:540px){
+  #goalEditor{padding:12px 16px}
+  #goalEditor h2,#board h2{font-size:20px;margin-bottom:4px}
+  #board{padding:12px 16px;max-height:94dvh}
+  #board .board-account{padding:6px 10px;margin-bottom:8px}
+  #board > p:first-of-type{order:1}
+  #board #closeBoard{order:2}
+  #goalEditor .writing-row{margin-block:5px}
+  #goalEditor p,#parentLabel{margin:6px 0}
+  #goalEditor #parentLabel{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+  #goalEditor #goalParent{margin:0}
+  #goalEditor #goalText{height:32dvh;min-height:105px}
+  #goalEditor .goal-controls{position:sticky;bottom:0;background:#fff7dd;box-shadow:0 10px #fff7dd,0 -5px #fff7dd}
+}
 #goalEditor #goalRemove{background:none;color:var(--red);margin-right:auto}
 #goalError:not(:empty){margin-top:10px}
 .plan-chip{border-radius:6px;font-size:13px;padding:3px 7px;background:#deecd9;color:#245141;white-space:nowrap}

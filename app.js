@@ -2021,7 +2021,7 @@ function sendPublicChat(text) {
   sync();
   return true;
 }
-document.querySelector("form").onsubmit = (ev) => {
+document.querySelector("#chatbox form").onsubmit = (ev) => {
   ev.preventDefault();
   if (!sendPublicChat(message.value)) return;
   message.value = "";

@@ -321,10 +321,13 @@
     <dialog id="goalEditor" aria-labelledby="goalTitle">
       <form id="goalForm">
         <h2 id="goalTitle"></h2>
-        <label id="goalPrompt" for="goalText"></label>
-        <input id="goalText" maxlength="90" required autocomplete="off" placeholder="어떤 일을 마칠까요?" />
+        <div class="writing-row">
+          <label id="goalPrompt" for="goalText"></label>
+          <span id="goalCount" class="writing-count">0 / 90</span>
+        </div>
+        <textarea id="goalText" rows="5" maxlength="90" required autocomplete="off" aria-describedby="goalCount" placeholder="어떤 일을 마칠까요?"></textarea>
         <label id="parentLabel">연결할 목표<select id="goalParent"></select></label>
-        <p>저장하면 공유 할 일에 올라가요. 친구들도 볼 수 있어요.</p>
+        <p>저장한 할 일은 친구들도 볼 수 있어요.</p>
         <div class="goal-controls"><button type="button" id="goalRemove">삭제</button><button type="button" id="goalCancel">취소</button><button id="goalSave">저장</button></div>
         <div id="goalError" role="alert"></div>
       </form>
@@ -793,8 +796,11 @@
       <div class="board-account"><span id="boardAccount"></span><button id="boardBreak" class="break-start" hidden>5분 휴식</button><button id="boardCalendar" hidden>내 달력</button><button id="boardLogin">로그인 / 회원가입</button></div>
       <div id="boardRest" hidden></div>
       <div id="compose">
-        <input id="taskInput" maxlength="90" placeholder="지금 할 일을 적어 주세요" />
-        <button class="panel red" id="postTask">올리기</button>
+        <textarea id="taskInput" rows="3" maxlength="90" aria-label="새 할 일" aria-describedby="taskCount" placeholder="지금 할 일을 적어 주세요"></textarea>
+        <div class="writing-row">
+          <span id="taskCount" class="writing-count">0 / 90</span>
+          <button class="panel red" id="postTask">올리기</button>
+        </div>
       </div>
       <p id="taskStatus" role="status"></p>
       <section id="taskList"></section>

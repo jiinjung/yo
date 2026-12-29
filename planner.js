@@ -50,6 +50,7 @@ const plannerUI=(()=>{
     if(await sendTask('remove',goalDraft.task.id))editor.close();
     else $('goalError').textContent=taskStatus.textContent;
   };
+  const updateGoalCount=bindWritingField($('goalText'),$('goalCount'),$('goalSave'));
   function edit(scope,slot,task){
     if(!account)return openAccount();
     if(task?.done)return notice('완료 표시를 해제하면 수정할 수 있어요.');
@@ -58,6 +59,7 @@ const plannerUI=(()=>{
     $('goalTitle').textContent=periods[scope]+' 목표 '+slot;
     $('goalPrompt').textContent=prompts[scope];
     $('goalText').value=task?.body||'';
+    updateGoalCount();
     $('goalRemove').hidden=!task;$('goalError').textContent='';
     const parent={day:'week',week:'month'}[scope],options=parent?list(parent):[];
     $('parentLabel').hidden=!options.length;

@@ -149,7 +149,10 @@ async function sendTask(op, id, body, extra={}) {
     const data=await api('/study',{...extra,op,id,body,owner,today:phoneStatus?.today});
     if(owner!==account?.id)return;
     receiveStudy(data);
-    if (op === 'add') taskInput.value = '';
+    if (op === 'add') {
+      taskInput.value = '';
+      updateTaskCount();
+    }
     taskStatus.textContent = op === 'start' ? '🍅 집중 시작! 친구들에게도 타이머가 보여요.' : '';
     return data;
   } catch (error) {
@@ -165,7 +168,18 @@ postTask.onclick = () => {
   const body = taskInput.value.trim();
   if (body) sendTask('add', crypto.randomUUID(), body); else taskInput.focus();
 };
-taskInput.onkeydown = event => { if (event.key === 'Enter' && !event.isComposing) postTask.click(); };
+function bindWritingField(field, counter, submit) {
+  const update = () => { counter.textContent = field.value.length + ' / ' + field.maxLength; };
+  field.addEventListener('input', update);
+  field.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    if (!event.repeat) submit.click();
+  });
+  update();
+  return update;
+}
+const updateTaskCount = bindWritingField(taskInput, $('taskCount'), postTask);
 function timeLeft(task) {
   return task.timer_state === 'running' ? Math.max(0, task.ends_at - (Date.now() + studyClockOffset)) : task.remaining_ms;
 }
