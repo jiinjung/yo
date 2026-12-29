@@ -316,5 +316,12 @@ const phoneExtras = (() => {
   document.addEventListener("palm-inbox",updateBank);
   document.addEventListener("visibilitychange",() => { resume(); notify(); });
   $("save").addEventListener("click",() => { if (!me.account_id) recent = null; notify(); });
-  return { open, hide, resume, pick, saveOval:() => capture(true) };
+  async function saveFilm(canvas){
+    const image=canvas.toDataURL("image/png"),owner=me.account_id;
+    const result=owner?await request("/photos","save",{image,place:"ralph"}):await guestAlbum(image,"ralph");
+    if(owner!==me.account_id)return;
+    recent=result.photo;showRecent();
+    if(view==="album")open("album");
+  }
+  return { open, hide, resume, pick, saveFilm, saveOval:() => capture(true) };
 })();

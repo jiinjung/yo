@@ -1,6 +1,7 @@
 // US prices before tax, in integer cents. Reference links are available in each shop.
 const alo = path => 'https://www.aloyoga.com/products/' + path;
 const aritzia = path => 'https://www.aritzia.com/us/en/product/' + path;
+const ralph='https://www.tripadvisor.co.uk/Restaurant_Review-g60763-d16742460-Reviews-Ralph_s_Coffee-New_York_City_New_York.html';
 const blue = 'https://order.online/store/BlueBottleCoffee-2188478/';
 const coho = 'https://www.cohostanford.com/menus/';
 const coupa = 'https://nmocrmedia.s3.amazonaws.com/cms1/Coupa_Cafe/media/Locations/GreenLibrary/CoupaCafe-GreenLibrary-Menu.pdf';
@@ -23,6 +24,12 @@ export const catalog = {
     slipDress: product('슬립 원피스',11800,'Only Slip Satin Midi Dress',aritzia('only-slip-satin-midi-dress/75717.html?color=1952')),
     hoodie: product('로고 후드티',8500,'Cozy Sweatfleece Perfect Hoodie',aritzia('cozy-sweatfleece-perfect-hoodie/136020007.html')),
     tube: product('튜브탑',4000,'Original Contour Appeal Tube Top',aritzia('original-contour-tube-top/128948.html')),
+  },
+  ralph:{
+    roast:product('랄프스 로스트',500,'House Roast · 게임 가격',ralph),
+    icedAmericano:product('아이스 아메리카노',600,'Iced Americano',ralph),
+    latte:product('라떼',750,'Latte · 게임 가격',ralph),
+    chai:product('차이 라떼',750,'Chai Latte',ralph)
   },
   bluebottle: {
     nola: product('아이스 놀라',750,'Iced NOLA',blue),
@@ -56,5 +63,5 @@ export const catalog = {
     refresher: product('리프레셔',525,'Strawberry Açaí · Med Café Grande',med),
   },
 };
-export const shopNames = {alo:'Alo',aritzia:'Aritzia',bluebottle:'Blue Bottle',coho:'CoHo',coupa:'Coupa',starbucks:'Starbucks'};
+export const shopNames = {ralph:"Ralph’s Coffee",alo:'Alo',aritzia:'Aritzia',bluebottle:'Blue Bottle',coho:'CoHo',coupa:'Coupa',starbucks:'Starbucks'};
 export const colorNames = {black:'검정',navy:'남색',pink:'핑크',yellow:'노랑',ivory:'아이보리',camel:'카멜',taupe:'타이다이'};

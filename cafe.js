@@ -1,4 +1,7 @@
 const cafeProducts = {
+  roast:{name:"랄프스 로스트",detail:"따뜻한 하우스 커피",food:false},
+  icedAmericano:{name:"아이스 아메리카노",detail:"더블 샷과 얼음",food:false},
+  chai:{name:"차이 라떼",detail:"시나몬과 밀크티",food:false},
   nola:{name:"아이스 놀라",detail:"치커리 커피와 우유",food:false},
   pourOver:{name:"핸드 드립",detail:"천천히 내린 오늘의 원두",food:false},
   icedMatcha:{name:"아이스 말차",detail:"말차와 차가운 우유",food:false},
@@ -64,7 +67,14 @@ const blueZones = [
   {name:"나무 원형 테이블",key:"tree",start:64,bounds:[410,215,596,320],
     places:[[444,246,"왼쪽 위"],[558,246,"오른쪽 위"],[444,302,"왼쪽 아래"],[558,302,"오른쪽 아래"]]}
 ];
+const ralphZones=[
+  {name:"벽난로 옆",key:"fire",start:68,bounds:[137,122,251,176],places:[[154,156,"왼쪽"],[230,156,"오른쪽"]]},
+  {name:"가죽 소파",key:"club",start:70,bounds:[10,139,128,237],places:[[37,174,"왼쪽 위"],[99,174,"오른쪽 위"],[37,224,"왼쪽 아래"],[99,224,"오른쪽 아래"]]},
+  {name:"개인 서재",key:"study",start:74,bounds:[236,252,421,318],places:[[274,290,"01"],[373,290,"02"]]},
+  {name:"정원 파라솔",key:"garden",start:76,bounds:[451,246,623,318],places:[[487,292,"왼쪽"],[591,292,"오른쪽"]]},
+];
 const cafeShops = {
+  ralph:{title:"RALPH’S COFFEE",zones:ralphZones,study:true,seats:seatsForZones(ralphZones),menu:["roast","icedAmericano","latte","chai"]},
   bluebottle:{title:"BLUE BOTTLE COFFEE",zones:blueZones,study:true,seats:seatsForZones(blueZones),
     menu:["nola","latte","pourOver","icedMatcha","wafel","stickyBun"]},
   coho: { title: "CoHo · COFFEE HOUSE", zones:cohoZones, study:true, seats: cohoSeats, menu: ["sandwich", "cocoa", "risotto", "coffee", "lassi", "ube"] },
@@ -138,9 +148,10 @@ function collectCafeItem(key,receipt) {
   if (!currentShop()?.menu.includes(key)) return;
   cafeOrderMenu.close();
   me.cafeItem = key; me.cafeReceipt = receipt;
+  if(me.location==="ralph"&&ralphCafe.collect())return;
   // Keep a second customer visible when a friend is already at the counter.
-  const blue=me.location==="bluebottle",coho=me.location==="coho",pickupY=blue?187:coho?196:216;
-  const counter = blue ? [224,180,136,92,48] : coho ? [244,200,284,156,116] : [320,278,362,236,404];
+  const blue=me.location==="bluebottle",coho=me.location==="coho",pickupY=me.location==="ralph"?245:blue?187:coho?196:216;
+  const counter = me.location==="ralph"?[316,270,360]:blue ? [224,180,136,92,48] : coho ? [244,200,284,156,116] : [320,278,362,236,404];
   const pickupX = counter.find(x =>
     !others.some(p => sameScene(p) && dist(x, pickupY, p.tx ?? p.x, p.ty ?? p.y) < 38));
   go(pickupX ?? counter[0], pickupY, -1, "coffee");
@@ -159,6 +170,7 @@ function showCafeMeetings(seat = -1, preferBar = false) {
   $("cafeStudyBtn").hidden = !currentShop().study;
   cafeMeetingTitle.textContent = currentShop().study ? "어디에 앉을까요?" : "앉아서 얘기할까?";
   cafeMeetingMenu.querySelector("p").textContent = coho ? "공부하면서 같이 봐요. 할 일에서 25분 타이머도 시작할 수 있어요." :
+    me.location === "ralph" ? "각 자리에서 공부하거나 친구와 미팅할 수 있어요." :
     me.location === "starbucks" ? "3번과 4번 테이블은 네 명이 함께 앉을 수 있어요." : "같은 테이블의 빈자리에 앉아 함께 미팅해요.";
   cafeMeetingMenu.querySelector(".cafe-eyebrow").textContent = currentShop().title + " · TABLES";
   if (coho && preferBar) seat = cafeSeats.find(s => s.zone === "bar" && !cafeSeatGuest(s.id))?.id ?? -1;

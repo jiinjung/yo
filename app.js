@@ -1434,6 +1434,7 @@ function go(x, y, forced = -1, mode = "") {
     if(me.location==="studio" && studioUI.interact(x,y))return;
   }
   if (!mode && forced < 0 && isCafe(sceneOf(me))) {
+    if(me.location==="ralph"&&ralphCafe.interact(x,y))return;
     if(me.location==="bluebottle"&&blueBottle.interact(x,y))return;
     if (me.location === "coho" && x >= 305 && x <= 359 && y >= 56 && y <= 92) { cohoWatchRoom.open(); return; }
     const seat = cafeSeatAt(x, y);
@@ -1569,9 +1570,10 @@ function go(x, y, forced = -1, mode = "") {
       route.push([x, 220], [x, 226]);
     }
   }
-  if (goal >= 0 || (me.location==="studio" && mode) || isFeeding(mode) || mode === "photo" || mode === "coffee") route.push([x, y]);
+  if (goal >= 0 || ((me.location==="studio"||me.location==="ralph") && mode) || isFeeding(mode) || mode === "photo" || mode === "coffee") route.push([x, y]);
 }
 function leaveSeat() {
+  if(me.location==="ralph")ralphArt.stand(me);
   if(me.location==="bluebottle")blueBottle.stand(me);
   if(me.location==="studio")studioUI.unstick();
   pendingCafeItem = "";
@@ -1760,6 +1762,7 @@ function frame(t) {
   const background = sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me));
   c.drawImage(background, -180, -120);
   if (me.location === "studio") studioUI.draw();
+  else if(me.location==="ralph")ralphArt.animate(t);
   else if (me.location === "bluebottle") blueBottle.animate(t);
   else if (me.location === "coho") animateCoho(t);
   else if (me.location === "starbucks") animateStarbucks(t);
@@ -1812,6 +1815,9 @@ function frame(t) {
         continue;
       }
       at(x, y - Math.abs(b), () => sprite(appearanceOf(p), b, sleeping, false, !p.activity, p.outfit));
+      if(p.location==="ralph"&&ralphArt.pair(p,x,y,t)){
+        labels.push([x,y-characterLabelHeight(p),p]);continue;
+      }
       if (bed) {
         r(x - 13, y - 6, 27, 16, "#fff4cf");
         r(x - 13, y + 6, 27, 3, "#f2cf92");
@@ -1871,6 +1877,7 @@ async function sync() {
     sentLocation = sceneOf(me),
     sentStudio = me.studio_id, sentAction=me.activity,
     sentAway = document.hidden,
+    ralphCommand = sentLocation==="ralph"&&!sentAway ? ralphCafe.pending() : undefined,
     screenCommand = hasSharedScreen(sentLocation) ? cohoWatchRoom.pending() : undefined,
     requestStart = performance.now(),
     msg = queue[0];
@@ -1879,14 +1886,14 @@ async function sync() {
       method: "POST",
       credentials: "include",
       keepalive: true,
-      body: JSON.stringify({ ...me, roomFormat:3, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      body: JSON.stringify({ ...me, roomFormat:3, ralph:ralphCommand, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (res.status===401 && sentStudio && sentStudio===me.studio_id) {
       travelTo("main",false);refreshStudy();toast("Studio는 로그인 후 이용해 주세요.");return;
     }
     if (!res.ok) throw new Error("Sync failed: " + res.status);
-    let { g, c, t, screen, studio } = await res.json();
+    let { g, c, t, screen, studio, ralph } = await res.json();
     if((sentStudio||null)!==(me.studio_id||null))return;
     if(sentStudio)studioUI.receive(studio,g.find(p=>p.self),sentAction);
     if (hasSharedScreen(sentLocation) && sentLocation === me.location) {
@@ -1925,6 +1932,7 @@ async function sync() {
           ty: p.y,
         };
       });
+    if(sentLocation==="ralph"&&me.location==="ralph"&&ralph)ralphCafe.receive(ralph,ralphCommand);
     if (typeof refreshCampusVisitors === "function") refreshCampusVisitors();
     else online.textContent = g.length + "명 접속";
     people.replaceChildren(

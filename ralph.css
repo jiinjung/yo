@@ -1,0 +1,82 @@
+/* Brass, letterpress ivory and club green */
+#campusMapStage .map-place[data-place=alo]{left:14%;top:16%}
+#campusMapStage .map-place[data-place=aritzia]{left:37%;top:16%}
+#campusMapStage .map-place[data-place=ikea]{left:60%;top:16%}
+#campusMapStage .map-place[data-place=ralph]{left:85%;top:16%}
+#campusMapStage .map-place[data-place=ralph],body[data-place=ralph] :is(#locationLabel,#placeAction),
+#campusMap:has([data-place=ralph][aria-pressed=true]) #travelBtn,#rcResume{
+  background:#114734;color:#fff8de;border-color:#102f26;box-shadow:0 3px #14271e,inset 0 0 0 1px #daaf66
+}
+#campusMapStage .map-place[data-place=ralph]::after{background:#114734}
+#campusMapStage .map-place[data-place=ralph][aria-pressed=true]{background:#ffdf96;color:#103927}
+body[data-place=ralph] #exerciseNudge{display:none}
+body[data-place=ralph] :is(#cafeOrderMenu,#cafeMeetingMenu),#ralphMenu{
+  background:#fffaf0;color:#143e32;border:3px solid #123c30;box-shadow:0 5px #142921,0 16px 44px #15231f50,inset 0 0 0 3px #e6be79;
+  max-height:92dvh;overflow:auto;border-radius:17px
+}
+body[data-place=ralph] :is(.cafe-eyebrow,#cafeMeetingTitle,#cafeOrderMenu h2,#cafeSeatList h3){color:#164d36}
+body[data-place=ralph] #cafeSeatList section{background:#f8edd5;border-color:#d7be8b}
+body[data-place=ralph] #cafeSeatList button:enabled{background:#fffff9;color:#164433;border-color:#9aa886}
+body[data-place=ralph] #cafeSeatList button[aria-pressed=true]:enabled,
+body[data-place=ralph] #cafeOrderList .cafe-product[aria-pressed=true],body[data-place=ralph] #cafeStudyBtn,
+body[data-place=ralph] #cafeOrderMenu .red{background:#19583e;color:white;border-color:#0f392d}
+body[data-place=ralph] #cafeOrderList .cafe-product[aria-pressed=true] *{color:white}
+#ralphMenu{padding:22px 21px 16px;width:min(450px,95vw);text-align:center;word-break:keep-all}
+#ralphMenu .rc-crest{display:flex;align-items:center;gap:8px;justify-content:center;font:700 10px/16px Georgia,serif;letter-spacing:1.7px;color:#775230}
+.rc-crest i{box-shadow:none;height:1px;background:#bf985e;flex:1}
+#rcTitle{font:bold 30px/1.2 Georgia,serif;letter-spacing:-.8px;color:#103c2f;margin:7px 0 4px}
+#rcSub,#rcNote{font-size:14px;line-height:1.5;margin:4px auto 14px;max-width:355px;font-weight:600;color:#43574d}
+#rcNote{margin:10px auto 2px;color:#80502d}
+#rcNote:empty{display:none}
+#rcBody{display:grid;gap:9px}
+#ralphMenu button,#rcInvite button,#rcBody a{
+  font-family:inherit;font-weight:750;line-height:1.35;background:#fffef8;color:#133d30;
+  border:1.5px solid #bca36f;min-height:40px;font-size:14px;border-radius:9px;box-shadow:0 2px #e7d8bf;
+  padding:9px 10px;display:block;text-decoration:none;cursor:pointer
+}
+#ralphMenu button:hover,#rcBody a:hover{background:#f7eccb}
+#rcBody small{font-size:12px;display:block;margin-top:3px;color:#706343;font-weight:550}
+#ralphMenu[data-page=home] #rcBody{grid-template-columns:1fr 1fr;gap:10px}
+#rcBody :is([data-rc=hearth],[data-rc=backToPair]){grid-column:1/-1}
+#ralphMenu :is([data-rc=order],[data-rc=seat],[data-rc=accept],#rcDone),#rcInvite #rcAccept{
+  background:#14523b;color:white;border-color:#10392b;box-shadow:0 2px #09291d
+}
+#ralphMenu :is([data-rc=order],[data-rc=seat]) small{color:#ffe4a2}
+#ralphMenu :is([data-rc=order],[data-rc=seat],#rcDone):hover{background:#216849}
+#ralphMenu .rc-foot{display:flex;gap:10px;margin-top:14px;border-top:1px solid #d4ba86;padding-top:12px}
+#ralphMenu .rc-foot button{flex:1}
+#rcBody article{padding:19px;border:1px solid #d7c498;white-space:pre-line;font:600 16px/1.95 Georgia,serif;
+  text-align:left;background:#fbf1d9;color:#493421;border-radius:4px}
+#ralphMenu[data-page=paper] article{background:#fffdf1;color:#242320;border-block:3px double #302f27;text-align:center}
+#rcBody canvas{width:100%;image-rendering:pixelated;box-shadow:0 3px 10px #58341835}
+#rcInvite,#rcResume{position:fixed;z-index:18;left:50%;transform:translateX(-50%);top:max(75px,12dvh);max-width:94vw}
+#rcInvite:not([hidden]){display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+  background:#fff6da;color:#194735;padding:14px;border-radius:14px;border:2px solid #1c4938;
+  box-shadow:0 5px #172c22;width:min(420px,90vw);font-size:15px}
+#rcInvite strong{flex-basis:100%;text-align:center}
+#rcInvite button{min-width:90px}
+#rcResume{padding:8px 15px;white-space:nowrap;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+#ralphMenu[data-page=chess]{width:min(420px,95vw);padding:14px}
+#ralphMenu[data-page=chess] #rcTitle{font-size:23px}
+#ralphMenu[data-page=chess] #rcSub{margin:0 0 6px}
+.rc-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+  width:min(100%,max(248px,92dvh - 255px));margin:auto;aspect-ratio:1;border:4px solid #563927;container-type:inline-size}
+#rcBody .rc-board button{background:#fff2d1;border:0;border-radius:0;padding:0;min-height:0;min-width:0;box-shadow:none;position:relative;
+  color:#211c21;line-height:1;font:normal 10cqi/1 'DejaVu Sans','Apple Symbols','Segoe UI Symbol',serif}
+#rcBody .rc-board .rc-dark{background:#74937b}
+#rcBody .rc-board button[data-side=w]{color:#fffefa;text-shadow:0 1px 1px #16281e;-webkit-text-stroke:1px #112f21}
+#rcBody .rc-board .rc-selected{background:#f9bd65}
+.rc-legal::after{content:'';position:absolute;inset:35%;background:#0b6442b0;border-radius:50%}
+.rc-legal:not([data-side=""])::after{background:none;inset:4%;border:3px solid #ca5123}
+.rc-promote{display:flex;justify-content:center;gap:12px}
+#rcBody .rc-promote button{font-size:24px}
+@media(max-width:550px){
+  #campusMapStage .map-place:is([data-place=alo],[data-place=aritzia],[data-place=ikea],[data-place=ralph]){
+    top:17%;font-size:11px;padding-inline:3px;min-width:0;max-width:23%
+  }
+  #ralphMenu{padding:17px 14px 13px}
+  #rcBody button{font-size:13px;padding:9px 4px}
+  #rcBody small{font-size:11px}
+  #rcInvite,#rcResume{top:max(130px,18dvh)}
+  body[data-place=ralph] .location-controls{gap:3px}
+}

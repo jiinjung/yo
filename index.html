@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="extras.css" />
     <link rel="stylesheet" href="studio.css" />
     <link rel="stylesheet" href="ikea.css" />
+    <link rel="stylesheet" href="ralph.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -349,7 +350,7 @@
       <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
       <div class="map-layout">
         <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
-          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Blue Bottle, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
+          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Ralph’s Coffee, Blue Bottle, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
           <button class="map-place" data-place="alo" style="--map-x:30%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Alo</span>
             <span class="map-count">0명</span>
@@ -361,6 +362,9 @@
           <button class="map-place" data-place="ikea" style="--map-x:74%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">IKEA</span>
             <span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="ralph" style="--map-x:85%;--map-y:16%" aria-pressed="false">
+            <span class="map-place-name">Ralph’s</span><span class="map-count">0명</span>
           </button>
           <span class="shopping-label">Stanford Shopping Center</span>
           <button class="map-place" data-place="main" style="--map-x:31%;--map-y:61.5%" aria-pressed="true">
@@ -587,6 +591,19 @@
       </div>
     </aside>
 
+    <dialog id="ralphMenu" class="rc-panel" aria-labelledby="rcTitle">
+      <div class="rc-crest"><i></i> STANFORD SHOPPING CENTER <i></i></div>
+      <h2 id="rcTitle">Ralph’s Coffee</h2>
+      <p id="rcSub">클럽하우스에서 잠시 쉬어 가세요.</p>
+      <section id="rcBody"></section>
+      <p role="status" id="rcNote"></p>
+      <div class="rc-foot"><button id="rcBack">처음으로</button><button id="rcDone">닫기</button></div>
+    </dialog>
+    <aside id="rcInvite" hidden aria-live="polite">
+      <strong id="rcInviteTitle"></strong>
+      <button id="rcAccept">수락</button><button id="rcDecline">거절</button>
+    </aside>
+    <button class="panel" id="rcResume" hidden>함께하기</button>
     <dialog id="placeMenu" aria-labelledby="placeTitle">
       <h2 id="placeTitle">이곳에서 뭐 할까?</h2>
       <p id="placeDescription"></p>
@@ -781,7 +798,7 @@
         수 있어요. 행동 버튼이나 고양이 이름표를 눌러 루나와 쿠니에게 밥을 주거나 루나와 놀아요.
         밥은 고양이별로 따로 줄 수 있어요. 다른 친구의 캐릭터나 접속 목록을 누르면
         일 안 한다고 잔소리할 수 있어요. 행동 메뉴의 샤갈은 혼자 외치는 기능이에요.
-        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, CoHo, Blue Bottle, Starbucks, Alo, Aritzia, IKEA, Studio로 이동하고 친구들이 어디 있는지 확인해요.
+        아래 지도 보기에서 Main Quad, Gym, Oval, Coupa, CoHo, Blue Bottle, Ralph’s Coffee, Starbucks, Alo, Aritzia, IKEA, Studio로 이동하고 친구들이 어디 있는지 확인해요.
         Gym에서는 상체 조지기, 하체 조지기, 턱걸이 조지기를 하고, Oval에서는 사진을 찍고, Coupa와 북스토어 옆 Starbucks에서는 음료와 간식을 사고 자리에 앉아 미팅해요.
         CoHo와 Blue Bottle에서 같이 보기를 눌러 유튜브 링크를 넣으면 친구들도 같은 시점부터 봐요. 공유한 사람이 자리를 떠나면 상영이 끝나요.
         팜트리 길 위쪽 Alo와 Aritzia에서는 옷을 색상별로 구매해요. 산 색상은 다시 입어도 잔액이 줄지 않아요. 카페에서는 주문마다 게임 머니로 결제해요.
@@ -809,6 +826,7 @@
     <script defer src="app.js"></script>
     <script defer src="coho.js"></script>
     <script defer src="blue-bottle.js"></script>
+    <script defer src="ralph-art.js"></script>
     <script defer src="campus-scenes.js"></script>
     <script defer src="cafe.js"></script>
     <script defer src="alo.js"></script>
@@ -829,6 +847,7 @@
     <script defer src="phone-art.js"></script>
     <script defer src="inbox.js"></script>
     <script defer src="extras.js"></script>
+    <script defer src="ralph.js"></script>
     <script defer src="phone.js"></script>
   </body>
 </html>

@@ -370,8 +370,8 @@ const blueBottle=(()=>{
       r(-7,-14,14,2,trim);
     }
   }
-  function person(index,t,look,mode){
-    const [skin,hair,shirt,trim]=people[index],working=mode==="serve",walking=mode==="walk",step=Math.sin(t/100);
+  function person(index,t,look,mode,club=false){
+    const [skin,hair,shirt,trim]=club?[...people[index].slice(0,2),snow,"#13462f"]:people[index],working=mode==="serve",walking=mode==="walk",step=Math.sin(t/100);
     if(walking){
       for(const d of [-1,1]){
         const v=Math.round(d*3*step);
@@ -387,7 +387,11 @@ const blueBottle=(()=>{
           r(d*6-1,-19,3,10,trim);
           pixelShape([[0,-14],[d*4,-14],[d*3,-10]],edge);
         }
-        boxy(-8,-13,17,14,trim,ink);logo(0,-7,.2,snow);
+        boxy(-8,-13,17,14,trim,ink);
+        if(club){
+          r(-1,-16,3,6,"#891f36");r(-2,-9,1,6,gold);r(-1,-9,3,1,gold);
+          r(1,-8,1,2,gold);r(-1,-6,3,1,gold);r(2,-5,1,2,gold);
+        }else logo(0,-7,.2,snow);
       }else{
         r(-7,-16,15,3,trim);r(0,-13,1,8,trim);
       }
@@ -404,7 +408,7 @@ const blueBottle=(()=>{
       }
       if(working){
         const up=Math.sin(t/560+index);
-        at(index?8:-8,-6+up*3,()=>item(index?"nola":"pourOver",t),.65);
+        at(index?8:-8,-6+up*3,()=>club?ralphArt.item("roast",t):item(index?"nola":"pourOver",t),.65);
       }
     });
   }
@@ -483,5 +487,5 @@ const blueBottle=(()=>{
     }
     return false;
   }
-  return {background,animate,item,read,blocked,interact,stand};
+  return {background,animate,item,read,blocked,interact,stand,person};
 })();

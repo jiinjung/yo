@@ -1,3 +1,4 @@
+import { ralphSync } from './ralph.mjs';
 import { readStudio } from './studio.mjs';
 import { validScreen, syncScreen, releaseScreens } from './coho.mjs';
 import { catalog } from './catalog.mjs';
@@ -24,7 +25,8 @@ export default {async fetch(req,{DB,BUCKET}){
  const location=data.location===undefined?'main':data.location
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
  const studyCafeActivities=[...cafeActivities,'study']
- const allowed={ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,bluebottle:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
+ const ralphActivities=[...studyCafeActivities,'paper','novel','hearth','chess','tea','film','flowers']
+ const allowed={ralph:ralphActivities,ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,bluebottle:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
@@ -34,10 +36,10 @@ export default {async fetch(req,{DB,BUCKET}){
  if(seq!==null&&(!Number.isSafeInteger(seq)||seq<0))return bad();
  const requestedCafeItem=data.cafeItem===undefined?'':data.cafeItem
  // Seat IDs are unique across the room, including different cafés.
- const isCafe=allowed[location]===studyCafeActivities||allowed[location]===cafeActivities
+ const isCafe=location==='ralph'||allowed[location]===studyCafeActivities||allowed[location]===cafeActivities
  const hasScreen=location==='coho'||location==='bluebottle'
- const firstSeat=location==='bluebottle'?56:location==='coho'?40:location==='starbucks'?30:20
- const seatCount=hasScreen?12:8
+ const firstSeat=location==='ralph'?68:location==='bluebottle'?56:location==='coho'?40:location==='starbucks'?30:20
+ const seatCount=location==='ralph'?10:hasScreen?12:8
  // Older clients can carry a Coupa item for one tick when returning to Main.
  const menu=isCafe?catalog[location]:catalog.coupa
  if(typeof requestedCafeItem!=='string'||(requestedCafeItem&&!Object.hasOwn(menu,requestedCafeItem)))return bad()
@@ -46,7 +48,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const extraChair=location==='starbucks'&&seat>=52&&seat<=55
  const validSeat=location==='main'?seat>=0&&seat<=16:isCafe&&((seat>=firstSeat&&seat<firstSeat+seatCount)||extraChair)
  const assignedSeat=!away&&validSeat?seat:null
- const seatedCafeActivities=['study','sit','meetingSerious','meetingCasual']
+ const seatedCafeActivities=['novel','hearth','study','sit','meetingSerious','meetingCasual']
  let activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):(location==='oval'||location==='studio')?requestedActivity:
   assignedSeat>=15?(['upper','lower','pullup'].includes(requestedActivity)?requestedActivity:'gym'):
   assignedSeat!==null&&assignedSeat<10&&requestedActivity==='study'?'study':
@@ -62,26 +64,31 @@ export default {async fetch(req,{DB,BUCKET}){
  if(inStudio&&data.roomFormat===3&&['study','sleep','sit'].includes(activity)&&
     !studioPlan.occupiedKey(studio.layout,activity,x,y))activity='';
  const outfit=account?.outfit || '{}'
- if(isCafe && (cafeItem || activity==='coffee') && !await paidCafeItem(DB,account,location,cafeItem,data.cafeReceipt)){
+ if(isCafe && (cafeItem || activity==='coffee'||activity==='hearth') && !await paidCafeItem(DB,account,location,cafeItem,data.cafeReceipt)){
   cafeItem=''
-  if(activity==='coffee')activity=''
+  if(activity==='coffee'||activity==='hearth')activity=''
  }
  const id='pub:'+token,uid='p:'+token.slice(0,10)
  let t=Date.now(),n=name.trim().slice(0,16)||'손님',q=(sql,...args)=>DB.prepare(sql).bind(...args)
+ const closePair=()=>q("UPDATE ralph_pairs SET state='closed',updated=? WHERE (sender=? OR receiver=?) AND state IN ('waiting','active') AND NOT EXISTS (SELECT 1 FROM guests WHERE id=? AND location='ralph')",t,id,id,id)
  const fresh = 'NOT EXISTS(SELECT 1 FROM presence_receipts WHERE id=? AND seq>?)';
  const remember = () => q('INSERT INTO presence_receipts(id,seq,t) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET seq=MAX(seq,excluded.seq),t=excluded.t',id,seq,t);
  if(data.screen!==undefined && (!hasScreen||seq===null||!validScreen(data.screen)))return bad()
  if(leave){
   const departure=seq===null?[q('delete from guests where id=?',id)]:[q('DELETE FROM guests WHERE id=? AND '+fresh,id,id,seq),remember()]
-  await DB.batch([...departure,...releaseScreens(q,id)]);
+  await DB.batch([...departure,...releaseScreens(q,id),closePair()]);
   return Response.json({},{headers});
  }
  let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id,outfit,studio_id) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,outfit,roomId,seq,id,seq),
   // A requested seat may belong to someone else. Never broadcast a seated
   // activity until this same transaction has successfully reserved its seat.
-  q("update guests set activity='' where id=? and studio_id is null and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','meetingSerious','meetingCasual')",id)]
+  q("update guests set activity='' where id=? and studio_id is null and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','novel','hearth','meetingSerious','meetingCasual')",id)]
  if(inStudio && ['study','sleep','sit'].includes(activity)) {
   batch.push(q("UPDATE guests SET activity='' WHERE id=? AND studio_id=? AND EXISTS (SELECT 1 FROM guests WHERE studio_id=? AND id<>? AND activity=? AND x=? AND y=?)",id,roomId,roomId,id,activity,x,y))
+ }
+ if(location!=='ralph')batch.push(closePair())
+ if(location==='ralph' && ['tea','chess','film','flowers'].includes(activity)){
+  batch.push(q("UPDATE guests SET activity='' WHERE id=? AND location='ralph' AND NOT EXISTS (SELECT 1 FROM ralph_pairs WHERE kind=guests.activity AND (receiver=? OR (sender=? AND kind!='flowers')) AND state='active' AND expires>?)",id,id,id,t))
  }
  batch.push(...releaseScreens(q,id))
  const screenIndex=hasScreen?syncScreen(batch,q,id,seq,t,data.screen,location):-1
@@ -99,5 +106,6 @@ export default {async fetch(req,{DB,BUCKET}){
  }
  batch.push(q('select id,name,body,done,owner=? as mine from tasks where account_id is null order by mine desc,t desc limit 100',owner))
  const results=await DB.batch(batch),[g,c]=results.slice(guestIndex),tasks=results.at(-1).results
- return Response.json({studio:studio??undefined,screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
+ const ralph=location==='ralph'&&!away?await ralphSync(DB,id,account,data.ralph,t,seq):undefined
+ return Response.json({ralph,studio:studio??undefined,screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
 }}

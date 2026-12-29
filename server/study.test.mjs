@@ -364,7 +364,7 @@ test('each cafe order has a receipt, cents are exact, and mixed bank pages prese
   const {buy,credit,bank}=wallet(db,call,user);
   credit();
   const catalog=(await call('/shop')).data.catalog;
-  assert.equal(Object.values(catalog).flatMap(m=>Object.keys(m)).length,35);
+  assert.equal(Object.values(catalog).flatMap(m=>Object.keys(m)).length,39);
   assert.equal((await buy({store:'starbucks',item:'arepa',expectedCents:1075})).status,400);
   const coffee={store:'coupa',item:'latte',expectedCents:475,requestId:crypto.randomUUID()};
   const [one,two]=await Promise.all([buy(coffee),buy(coffee)]);
@@ -946,4 +946,63 @@ test('Blue Bottle has twelve reservable study spots and charges only verified ca
     balance-=expectedCents;
   }
   assert.equal((await bank()).balance,balance/100);
+});
+
+test("Ralph's club: mutual invitations, one bill on acceptance, live chess and room boundaries",async t=>{
+  const {db,call,signup}=fixture(t),user=await signup('ralph_host');
+  const {credit,bank,buy}=wallet(db,call,user);
+  const ids=Array.from({length:3},()=>crypto.randomUUID());
+  let seq=0;
+  async function visit(n,ralph,more={}){
+    const res=await call('/sync',{id:ids[n],name:'user'+n,kind:n,x:210,y:247,location:'ralph',
+      seat:-1,activity:'',seq:++seq,ralph,...more},n===0?user.cookie:'');
+    assert.equal(res.status,200);return res.data;
+  }
+  const sync=async(...args)=>(await visit(...args)).ralph;
+  for(let i=0;i<3;i++)await visit(i);
+  const invite=(kind,cents=0)=>({op:'invite',kind,cents,rid:crypto.randomUUID(),peer:ids[1].slice(0,10)});
+  const reply=(i,op='accept')=>({op,rid:i.rid});
+  assert.ok((await sync(0,invite('tea',4800))).error);
+  credit();
+  assert.ok((await sync(0,invite('tea',1))).error);
+  assert.equal((await visit(2,undefined,{activity:'tea'})).g.find(p=>p.self).activity,'');
+  const flowers=invite('flowers',1500);
+  assert.equal((await sync(0,flowers)).state,'waiting');
+  assert.equal((await sync(1,reply(flowers,'close'))).state,'declined');
+  assert.equal((await bank()).balance,250);
+  for(const cmd of [invite('tea',4800),invite('flowers',1500),invite('film')]){
+    assert.equal((await sync(0,cmd)).state,'waiting');
+    assert.equal((await sync(2,reply(cmd))).rid,undefined);
+    assert.equal((await sync(0)).state,'waiting');
+    assert.equal((await sync(1,reply(cmd))).state,'active');
+    assert.equal((await sync(1,reply(cmd))).state,'active');
+    assert.equal((await sync(0)).rid,cmd.rid);
+    const guest=await visit(1,undefined,{activity:cmd.kind});
+    assert.equal(guest.g.find(p=>p.self).activity,cmd.kind);
+    await sync(0,reply(cmd,'close'));
+  }
+  assert.equal((await bank()).balance,187);
+  const chess=invite('chess');
+  await sync(0,chess);
+  const initial=await sync(1,reply(chess));
+  assert.equal(initial.board.legal.length,20);
+  const move=(n,ply,move)=>sync(n,{...reply(chess,'move'),move,ply});
+  assert.ok((await move(1,0,'e2e4')).error);
+  assert.ok((await move(0,0,'e2e5')).error);
+  assert.equal((await move(2,0,'f2f3')).board,undefined);
+  assert.equal((await move(0,0,'f2f3')).board.history.length,1);
+  assert.equal((await move(0,0,'f2f3')).board.history.length,1);
+  await move(1,1,'e7e5');await move(0,2,'g2g4');
+  assert.match((await move(1,3,'d8h4')).board.result,/체크메이트/);
+  await visit(1,undefined,{location:'main'});
+  await visit(1);
+  assert.equal((await sync(0)).state,'closed');
+  const order=await buy({store:'ralph',item:'roast',expectedCents:500});
+  assert.equal(order.status,200);
+  const seat=(await visit(0,undefined,{seat:68,activity:'hearth',cafeItem:'roast',cafeReceipt:order.data.receipt})).g.find(p=>p.self);
+  assert.equal(seat.activity,'hearth');assert.equal(seat.cafeItem,'roast');
+  assert.equal((await bank()).balance,182);
+  const other=await visit(2,undefined,{seat:68,activity:'novel'});
+  assert.equal(other.g.find(p=>p.self).seat,null);
+  assert.equal((await visit(2,undefined,{activity:'paper'})).g.find(p=>p.self).activity,'paper');
 });
