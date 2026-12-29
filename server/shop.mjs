@@ -3,6 +3,7 @@ import { catalog, shopNames, colorNames } from './catalog.mjs';
 // Credits are stored in whole dollars. Never round a debit or compare floating point amounts.
 export const balanceSQL = `(SELECT coalesce(sum(amount),0)*100 FROM (
     SELECT account_id,amount FROM bank_entries
+    UNION ALL SELECT account_id,amount FROM plan_credits
     UNION ALL SELECT account_id,amount FROM workout_rewards
   ) WHERE account_id=?)
   - (SELECT coalesce(sum(cost_cents),0) FROM shop_orders WHERE account_id=?)`;
@@ -71,7 +72,9 @@ export async function shopRoute(db, account, data, reply, error) {
 export async function paidCafeItem(db,account,store,item,receipt) {
   if (!account || !item || typeof receipt !== 'string') return false;
   const [match] = await db.batch([db.prepare(
-    'SELECT 1 FROM shop_orders WHERE receipt=? AND account_id=? AND store=? AND item=?'
-  ).bind(receipt,account.id,store,item)]);
+    `SELECT 1 FROM shop_orders WHERE receipt=? AND account_id=? AND store=? AND item=?
+     UNION ALL SELECT 1 FROM shop_orders s JOIN coffee_pickups p ON p.receipt=s.receipt
+     WHERE s.receipt=? AND s.store='coffeeGift' AND s.item=? AND ?='ralph' AND ?='roast'`
+  ).bind(receipt,account.id,store,item,receipt,account.id,store,item)]);
   return match.results.length > 0;
 }

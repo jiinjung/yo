@@ -525,6 +525,16 @@ const ikeaArt=(()=>{
     c.drawImage(cv,x-w/2,y-h);
   }
   function draw(id,x,y,size,height=size){
+    if(id==="starLamp"){
+      const cv=cached(id,32,32,()=>{
+        e(16,13,15,13,"#ffc73b55");b(8,26,16,5,"#30776c");b(14,14,4,13,"#e9a843");
+        const points=[[16,1],[20,8],[29,9],[23,16],[25,24],[16,20],[7,24],[9,16],[3,9],[12,8]];
+        pixelShape(points,ink);
+        pixelShape(points.map(([x,y])=>[16+(x-16)*.82,13+(y-13)*.82]),"#ffd75b");
+        r(11,11,3,3,"#fffde8");r(17,6,1,2,cream);r(11,27,10,1,cream);
+      });
+      c.drawImage(cv,Math.round(x-size/2),Math.round(y-height),size,height);return;
+    }
     if(id==="bouquet"){
       const cv=cached(id,32,32,()=>{
         const leaf="#236849";

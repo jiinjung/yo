@@ -356,7 +356,9 @@ test('schema upgrade preserves old rows and local migrations can run repeatedly'
   assert.equal(db.prepare('SELECT location FROM guests WHERE id = ?').get('old-guest').location, 'main');
   assert.equal(db.prepare('SELECT count(*) AS n FROM guests').get().n, 1);
   assert.equal(db.prepare('SELECT cafeItem FROM guests WHERE id = ?').get('old-guest').cafeItem, '');
-  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 19);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, 21);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM study_breaks').get().n, 0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM plan_credits').get().n, 0);
   assert.equal(db.prepare('SELECT count(*) AS n FROM pet_actions').get().n, 0);
   assert.equal(db.prepare('SELECT count(*) AS n FROM studio_bouquets').get().n, 0);
   assert.equal(db.prepare('SELECT count(*) AS n FROM companions').get().n, 0);
@@ -418,7 +420,7 @@ test('silent TCP connections expire while HTTP and HTTPS remain usable', { timeo
 test('local HTTP server shares presence, persists tasks/chat, and only serves allowlisted assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'palm-http-'));
   const databasePath = join(root, '.local/palm-quad.sqlite');
-  const assets = ['index.html', 'style.css', 'app.js', 'alo.js', 'phone.js', 'calendar.js', 'alerts.js', 'shop.js', 'extras.js', 'extras.css', 'inbox.js', 'phone-art.js', 'phone.css', 'aritzia.js', 'wardrobe.js', 'campus.js', 'campus-scenes.js', 'coho.js', 'watch.js', 'favicon.svg', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
+  const assets = ['index.html', 'style.css', 'app.js', 'alo.js', 'phone.js', 'calendar.js', 'planner.css', 'planner.js', 'alerts.js', 'shop.js', 'extras.js', 'extras.css', 'inbox.js', 'phone-art.js', 'phone.css', 'aritzia.js', 'wardrobe.js', 'campus.js', 'campus-scenes.js', 'coho.js', 'watch.js', 'favicon.svg', 'cafe.js', 'campus-map.svg', 'campus-map.png'];
   for (const file of assets) await writeFile(join(root, file), 'fixture:' + file);
   await mkdir(join(root, '.git'));
   await writeFile(join(root, '.git/config'), 'private git config');

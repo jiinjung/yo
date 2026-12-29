@@ -7,7 +7,7 @@ import { shopRoute, variants, ownedFor } from './shop.mjs';
 import { photosRoute, photoLimit } from './photos.mjs';
 import { inboxRoute, inboxStatus, inboxSummary } from './inbox.mjs';
 
-const MINUTES_25 = 25 * 60 * 1000;
+import { periods, currentGoals, goalRewards, planAction, plannerQueries, plannerState } from './planner.mjs';
 const SESSION_AGE = 30 * 86400;
 const encoder = new TextEncoder();
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
@@ -88,8 +88,8 @@ function safeOrigin(req) {
 // an offline user's timer. Resetting or deleting the task never deletes a deposit.
 function settleTimers(DB, now) {
   return [
-    query(DB, `INSERT OR IGNORE INTO bank_entries(account_id,task_id,title,earned_at,amount)
-      SELECT account_id,id,body,ends_at,250 FROM tasks
+    query(DB, `INSERT OR IGNORE INTO plan_credits(account_id,kind,ref,title,earned_at,amount)
+      SELECT account_id,'focus',id||':'||ends_at,body,ends_at,minutes*10 FROM tasks
       WHERE account_id IS NOT NULL AND timer_state='running' AND ends_at>0 AND ends_at<=?`, now),
     query(DB, "UPDATE tasks SET timer_state='finished',ends_at=0,remaining_ms=0,sessions=sessions+1 WHERE timer_state='running' AND ends_at<=?", now),
   ];
@@ -97,20 +97,20 @@ function settleTimers(DB, now) {
 // At campus midnight yesterday's completions leave the board without erasing their history.
 // Older completed tasks have no reliable finish time. They live in the calendar
 // under the creation date and no longer consume an active task slot.
-const onBoard = 'archived=0 AND (done=0 OR completed_on>=? OR account_id IS NULL)';
+const onBoard = today=>`archived=0 AND (scope IS NOT NULL OR done=0 OR completed_on>=? OR account_id IS NULL) AND (${currentGoals(today)} OR timer_state IN ('running','paused'))`;
 export async function studyBoard(DB, account) {
   const now = Date.now(), today = campusDay(now);
-  const [, , , tasks, members, status] = await DB.batch([
+  const [, , , tasks, members, status,...plan] = await DB.batch([
     ...settleTimers(DB, now),
     query(DB, 'DELETE FROM tasks WHERE account_id IS NULL AND t<?', now - 86400000),
-    query(DB, `SELECT t.id,t.body,t.done,t.timer_state,t.ends_at,t.remaining_ms,t.sessions,t.account_id,
+    query(DB, `SELECT t.id,t.body,t.done,t.timer_state,t.ends_at,t.remaining_ms,t.sessions,t.account_id,t.minutes,t.scope,t.period,t.slot,t.parent_goal,
       COALESCE(a.name,t.name) AS name,COALESCE(a.kind,0) AS kind,a.username,
       CASE WHEN t.account_id=? THEN 1 ELSE 0 END AS mine
-      FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id WHERE ${onBoard} ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || '', today),
+      FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id WHERE ${onBoard(today)} ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || '', today),
     query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM workout_rewards w WHERE w.account_id=a.id) OR EXISTS(SELECT 1 FROM bank_entries b WHERE b.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
-    ...(account ? [inboxStatus(DB, account.id)] : []),
+    ...(account ? [inboxStatus(DB, account.id),...plannerQueries(DB,account.id,today,now)] : []),
   ]);
-  return { today, owned: account ? ownedFor(account) : [], inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
+  return { today, plan:account?plannerState(plan,today):null, owned: account ? ownedFor(account) : [], inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
 }
 export async function studyRoute(req, DB, bucket) {
   const path = new URL(req.url).pathname;
@@ -208,34 +208,69 @@ export async function studyRoute(req, DB, bucket) {
   }
   if (path !== '/study') return error('찾을 수 없어요.', 404);
   const { op, id } = data;
-  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return error('할 일을 확인해 주세요.');
+  if (data.owner!==undefined && data.owner!==account.id)return error('계정이 바뀌었어요.',409);
   const now = Date.now(), today = campusDay(now);
   await DB.batch(settleTimers(DB, now));
-  if (op === 'add') {
+  if(['goal','carry','invite','decline','accept','coffee','encourage','pickup'].includes(op)){
+    const result=await planAction(DB,account,data,now,today,error);
+    if(result instanceof Response)return result;
+    return reply({...(await studyBoard(DB,account)),result});
+  }
+  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) return error('할 일을 확인해 주세요.');
+  if (op === 'break') {
+    if(data.owner!==account.id)return error('계정을 다시 확인해 주세요.',409);
+    const owner=account.id;
+    // One private, unpaid break per account. Only the server chooses its length.
+    // An old tab can never pause or cancel a replacement break.
+    if(data.action==='start'){
+      const result=await rows(DB,`INSERT INTO study_breaks(account_id,id,ends_at)
+        SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM tasks WHERE account_id=? AND timer_state='running')
+        ON CONFLICT(account_id) DO UPDATE SET id=excluded.id,ends_at=excluded.ends_at,remaining_ms=0
+        WHERE study_breaks.id<>excluded.id AND study_breaks.ends_at>0 AND study_breaks.ends_at<=?
+        RETURNING id`,owner,id,now+300000,owner,now);
+      if(!result.length){
+        const previous=await rows(DB,'SELECT id FROM study_breaks WHERE account_id=?',owner);
+        if(previous[0]?.id!==id)return error('진행 중인 집중 또는 휴식 타이머가 있어요.',409);
+      }
+    }else if(data.action==='pause'){
+      await rows(DB,'UPDATE study_breaks SET remaining_ms=ends_at-?,ends_at=0 WHERE account_id=? AND id=? AND ends_at>?',now,owner,id,now);
+    }else if(data.action==='resume'){
+      await rows(DB,'UPDATE study_breaks SET ends_at=?+remaining_ms,remaining_ms=0 WHERE account_id=? AND id=? AND ends_at=0',now,owner,id);
+    }else if(data.action==='stop'){
+      await rows(DB,'DELETE FROM study_breaks WHERE account_id=? AND id=?',owner,id);
+    }else return error('휴식 타이머 동작을 확인해 주세요.');
+  } else if (op === 'add') {
     if (typeof data.body !== 'string' || !data.body.trim() || data.body.length > 90) return error('할 일을 1~90자로 적어 주세요.');
     const existing = (await rows(DB, 'SELECT id,account_id FROM tasks WHERE id=?', id))[0];
     if (existing && existing.account_id !== account.id) return error('저장하지 못했어요.', 409);
     if (!existing) {
-      const added = await rows(DB, `INSERT INTO tasks(id,owner,name,body,t,account_id) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM tasks WHERE account_id=? AND ${onBoard})<50 RETURNING id`, id, 'acct:' + account.id, account.name, data.body.trim(), now, account.id, account.id, today);
+      const added = await rows(DB, `INSERT INTO tasks(id,owner,name,body,t,account_id) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM tasks WHERE account_id=? AND scope IS NULL AND ${onBoard(today)})<50 RETURNING id`, id, 'acct:' + account.id, account.name, data.body.trim(), now, account.id, account.id, today);
       if (!added.length) return error('할 일은 한 사람당 50개까지 저장할 수 있어요.', 409);
     }
   } else {
-    const task = (await rows(DB, `SELECT * FROM tasks WHERE id=? AND account_id=? AND ${onBoard}`, id, account.id, today))[0];
+    const task = (await rows(DB, `SELECT * FROM tasks WHERE id=? AND account_id=? AND ${onBoard(today)}`, id, account.id, today))[0];
     if (!task) return error('내 할 일만 수정할 수 있어요.', 403);
+    if(task.scope&&periods(today)[task.scope]!==task.period&&!['pause','reset','start'].includes(op))return error('이전 기간의 목표예요.',409);
     const q = (sql, ...args) => query(DB, sql, ...args);
     if (op === 'start') {
+      const minutes=data.minutes===undefined?25:data.minutes;
+      if(![10,25,45].includes(minutes))return error('10분, 25분, 45분 중 선택해 주세요.');
       if (task.done) return error('완료한 할 일은 완료 취소 후 시작해 주세요.');
       // SQL uses the latest row state inside the batch, so retries do not extend a running timer.
       await DB.batch([
         q("UPDATE tasks SET remaining_ms=MAX(0,ends_at-?),ends_at=0,timer_state='paused' WHERE account_id=? AND timer_state='running' AND id<>?", now, account.id, id),
-        q("UPDATE tasks SET ends_at=?+CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,remaining_ms=CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,timer_state='running' WHERE id=? AND account_id=? AND timer_state<>'running' AND done=0 AND archived=0", now, MINUTES_25, MINUTES_25, id, account.id),
+        q("UPDATE tasks SET minutes=CASE WHEN timer_state='paused' THEN minutes ELSE ? END,ends_at=?+CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,remaining_ms=CASE WHEN timer_state='paused' AND remaining_ms>0 THEN remaining_ms ELSE ? END,timer_state='running' WHERE id=? AND account_id=? AND timer_state<>'running' AND done=0 AND archived=0", minutes,now,minutes*60000,minutes*60000,id,account.id),
+        q("DELETE FROM study_breaks WHERE account_id=? AND EXISTS(SELECT 1 FROM tasks WHERE account_id=? AND id=? AND timer_state='running')",account.id,account.id,id),
       ]);
     } else if (op === 'pause') await rows(DB, "UPDATE tasks SET remaining_ms=MAX(0,ends_at-?),ends_at=0,timer_state='paused' WHERE id=? AND account_id=? AND timer_state='running'", now, id, account.id);
-    else if (op === 'reset') await rows(DB, "UPDATE tasks SET remaining_ms=?,ends_at=0,timer_state='idle' WHERE id=? AND account_id=?", MINUTES_25, id, account.id);
+    else if (op === 'reset') await rows(DB, "UPDATE tasks SET remaining_ms=minutes*60000,ends_at=0,timer_state='idle' WHERE id=? AND account_id=?", id, account.id);
     else if (op === 'done' || op === 'undo') {
       const done = op === 'done';
-      await rows(DB, "UPDATE tasks SET done=?,completed_on=?,remaining_ms=?,ends_at=0,timer_state='idle' WHERE id=? AND account_id=? AND archived=0 AND done<>?",
-        done ? 1 : 0, done ? today : null, MINUTES_25, id, account.id, done ? 1 : 0);
+      await DB.batch([
+        q("UPDATE tasks SET done=?,completed_on=?,remaining_ms=minutes*60000,ends_at=0,timer_state='idle' WHERE id=? AND account_id=? AND archived=0 AND done<>?",
+          Number(done),done?today:null,id,account.id,Number(done)),
+        ...(done&&task.scope?goalRewards(q,account.id,task.scope,today,now):[])
+      ]);
     } else if (op === 'remove') {
       // Removing unfinished work created today cancels it. Historical days and completed work stay in the calendar.
       await DB.batch([

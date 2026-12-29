@@ -28,14 +28,15 @@ export async function calendarRoute(db, account, data, reply, error) {
   // Narrow the timestamp scans with UTC bounds, then resolve exact Pacific dates.
   const [year,number] = month.split('-').map(Number);
   const start = Date.UTC(year,number-1,1), end = Date.UTC(year,number,1)+86400000;
-  const [profile,tasks,focus,workouts] = await db.batch([
+  const [profile,tasks,focus,workouts,credits] = await db.batch([
     q('SELECT id,name,kind,outfit FROM accounts WHERE id=?',owner),
-    q(`SELECT body,t,done,completed_on FROM tasks WHERE account_id=? AND
-        ((t>=? AND t<?) OR completed_on BETWEEN ? AND ?) ORDER BY t`,
-      owner,start,end,month+'-01',month+'-31'),
+    q(`SELECT body,t,done,completed_on,scope,period FROM tasks WHERE account_id=? AND
+        ((t>=? AND t<?) OR completed_on BETWEEN ? AND ? OR (scope='day' AND period BETWEEN ? AND ?)) ORDER BY t`,
+      owner,start,end,month+'-01',month+'-31',month+'-01',month+'-31'),
     q(`SELECT title,earned_at FROM bank_entries WHERE account_id=? AND earned_at>=? AND earned_at<? ORDER BY earned_at`,
       owner,start,end),
-    q('SELECT day FROM workout_rewards WHERE account_id=? AND day BETWEEN ? AND ?',owner,month+'-01',month+'-31')
+    q('SELECT day FROM workout_rewards WHERE account_id=? AND day BETWEEN ? AND ?',owner,month+'-01',month+'-31'),
+    q('SELECT title,amount,kind,earned_at FROM plan_credits WHERE account_id=? AND earned_at>=? AND earned_at<? ORDER BY earned_at',owner,start,end)
   ]);
   const person = profile.results[0];
   if (!person) return error('계정을 찾지 못했어요.',404);
@@ -45,12 +46,14 @@ export async function calendarRoute(db, account, data, reply, error) {
     if (day.startsWith(month+'-')) (days[day] ??= []).push(entry);
   }
   for (const task of tasks.results) {
-    const created = campusDay(task.t);
+    const created = task.scope==='day'?task.period:campusDay(task.t);
     if (created !== task.completed_on)
       add(created,{type:task.done && !task.completed_on ? 'legacy' : 'plan',title:task.body});
     if (task.completed_on) add(task.completed_on,{type:'done',title:task.body});
   }
   for (const entry of focus.results) add(campusDay(entry.earned_at),{type:'focus',title:entry.title});
+  for (const item of credits.results) add(campusDay(item.earned_at),item.kind==='focus'?
+    {type:'focus',title:item.title,minutes:item.amount/10}:{type:'reward',title:item.title,amount:item.amount});
   for (const record of workouts.results) add(record.day,{type:'workout'});
   return reply({person,month,today,days});
 }

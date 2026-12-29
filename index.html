@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="ikea.css" />
     <link rel="stylesheet" href="ralph.css" />
     <link rel="stylesheet" href="companions.css" />
+    <link rel="stylesheet" href="planner.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -213,7 +214,7 @@
                 <strong id="bankBalance">$0</strong>
                 <span id="bankOwner"></span>
               </div>
-              <div class="bank-guide">뽀모도로 25분 <b>+$250</b><br>하루 한 번 운동 기록 <b>+$500</b></div>
+              <div class="bank-guide">뽀모도로 10분 / 25분 / 45분<br><b>+$100 / $250 / $450</b><br>하루 한 번 운동 기록 <b>+$500</b></div>
               <button id="bankAction" class="extras-primary">할 일 열기</button>
               <div class="bank-heading">거래 내역</div>
               <div id="bankEntries"></div>
@@ -249,6 +250,10 @@
         <span>공개 채팅<small>대화가 이어지면 소리는 가끔만 울려요</small></span>
         <input type="checkbox" data-alert="chat" role="switch" checked />
       </label>
+      <label class="alert-row">
+        <span>타이머 종료음<small>내 뽀모도로와 5분 휴식이 끝날 때</small></span>
+        <input type="checkbox" data-alert="timer" role="switch" checked />
+      </label>
       <p id="alertHelp">소리를 0으로 맞추면 화면 알림만 떠요.</p>
       <button class="panel red" id="alertsDone">확인</button>
     </dialog>
@@ -257,13 +262,11 @@
       <button class="panel" id="closeMessagePhoto">닫기</button>
     </dialog>
     <header>
-      <div class="panel brand">
-        <canvas id="tree" width="17" height="21"></canvas>
-        <div>
-          Palm Quad
-          <small>STANFORD</small>
-        </div>
-      </div>
+      <button class="panel" id="weekPin" aria-expanded="false" aria-controls="planner">
+        <span class="pin-head"><canvas id="tree" width="17" height="21"></canvas>이번 주 목표 <b id="pinCount">0/3</b><strong>플래너</strong><i id="mateDot" hidden></i></span>
+        <span id="pinGoals">이번 주 목표를 적어 보세요</span>
+        <span id="pinStats">오늘 0/3 · 집중 0회 · 연속 0일</span>
+      </button>
       <div class="location-controls" aria-label="현재 장소">
         <span class="panel" id="locationLabel">Main Quad</span>
         <button class="panel" id="placeAction" hidden></button>
@@ -297,7 +300,35 @@
       </button>
     </header>
 
+    <span id="timerMessage" class="timer-message" role="status"></span>
     <button class="panel" id="focusPill" hidden aria-label="진행 중인 뽀모도로 · 할 일 열기"></button>
+    <aside id="planner" class="panel" hidden aria-label="목표 플래너">
+      <div class="plan-title"><div><small id="planDate">STANFORD</small><h2>나의 플래너</h2></div>
+        <button id="planFold" aria-label="플래너 접기">접기</button></div>
+      <div id="planStrip" aria-label="이번 주 달력"></div>
+      <div id="planTabs">
+        <button data-tab="goals" aria-pressed="true">목표</button>
+        <button data-tab="mates">메이트</button>
+        <button data-tab="recap">하루 정리</button>
+      </div>
+      <div id="planScroll">
+        <div id="planContent"></div>
+      </div>
+      <div id="planLive" hidden></div>
+      <div id="plannerStatus" role="status"></div>
+      <div class="plan-foot"><button id="planCalendar">내 달력</button><button id="planBreak" class="break-start" hidden>5분 휴식</button><button id="planBoard">공유 할 일</button></div>
+    </aside>
+    <dialog id="goalEditor" aria-labelledby="goalTitle">
+      <form id="goalForm">
+        <h2 id="goalTitle"></h2>
+        <label id="goalPrompt" for="goalText"></label>
+        <input id="goalText" maxlength="90" required autocomplete="off" placeholder="어떤 일을 마칠까요?" />
+        <label id="parentLabel">연결할 목표<select id="goalParent"></select></label>
+        <p>저장하면 공유 할 일에 올라가요. 친구들도 볼 수 있어요.</p>
+        <div class="goal-controls"><button type="button" id="goalRemove">삭제</button><button type="button" id="goalCancel">취소</button><button id="goalSave">저장</button></div>
+        <div id="goalError" role="alert"></div>
+      </form>
+    </dialog>
     <footer>
       <button class="panel" id="profile" title="내 달력 · 캐릭터 변경">
         <canvas id="face" width="36" height="36"></canvas>
@@ -758,8 +789,9 @@
 
     <dialog id="board">
       <h2>우리의 할 일</h2>
-      <p>25분 집중하면 $250를 받아요. 완료한 일은 스탠포드 자정이 지나면 달력에 남고, 미완료 항목은 이어서 할 수 있어요.</p>
-      <div class="board-account"><span id="boardAccount"></span><button id="boardCalendar" hidden>내 달력</button><button id="boardLogin">로그인 / 회원가입</button></div>
+      <p>10분은 $100, 25분은 $250, 45분은 $450를 받아요. 집중이 끝나면 직접 완료 표시를 해 주세요.</p>
+      <div class="board-account"><span id="boardAccount"></span><button id="boardBreak" class="break-start" hidden>5분 휴식</button><button id="boardCalendar" hidden>내 달력</button><button id="boardLogin">로그인 / 회원가입</button></div>
+      <div id="boardRest" hidden></div>
       <div id="compose">
         <input id="taskInput" maxlength="90" placeholder="지금 할 일을 적어 주세요" />
         <button class="panel red" id="postTask">올리기</button>
@@ -857,7 +889,7 @@
         있어요. 이동하면 행동이 끝나요.
       </p>
       <p>
-        휴대폰 카메라로 캐릭터 주변을 찍으면 앨범에 저장돼요. 로그인한 뒤 메시지에서 사진을 보내 보세요. 뽀모도로를 25분 완료하면 은행에 게임 머니 $250가 입금돼요.
+        휴대폰 카메라로 캐릭터 주변을 찍으면 앨범에 저장돼요. 로그인한 뒤 메시지에서 사진을 보내 보세요. 뽀모도로는 10분, 25분, 45분 중 골라요. 완료하면 분당 $10가 입금돼요. 왼쪽 위 플래너에서 일간, 주간, 월간 목표 세 개씩을 달성하고 보상도 받아 보세요.
         위쪽 종 버튼에서 친구 입장, 개인 메시지, 공개 채팅 알림을 고르고 소리 크기를 조절해요. 배경 음악은 옆의 스피커로 켜고 꺼요.
         휴대폰의 이메일에서 업데이트를 확인해요. 로그인하면 메시지에서 친구의 계정을 찾아 1:1 대화를 시작할 수 있어요.
         오른쪽 휴대폰에서 힌지를 열고 가상 캐릭터의 사진을 넘겨 보세요. 하트를 보내면 이 브라우저에 저장되고 X를 누르면 다음 캐릭터가 나와요.
@@ -891,6 +923,7 @@
     <script defer src="campus.js"></script>
     <script defer src="watch.js"></script>
     <script defer src="study.js"></script>
+    <script defer src="planner.js"></script>
     <script defer src="calendar.js"></script>
     <script defer src="alerts.js"></script>
     <script defer src="shop.js"></script>

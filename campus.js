@@ -317,7 +317,7 @@ for (const [mode, title] of [["photo", "사진 찍기"], ["coffee", "커피 사�
 }
 updatePlaceLabel();
 
-if (localHost) document.querySelector(".brand small").textContent = "LOCAL · STANFORD";
+
 
 // 공개 방처럼 서버 봇이 없을 때도 같은 두 사람이 캠퍼스를 돌게 합니다.
 const CAMPUS_VISITORS = [

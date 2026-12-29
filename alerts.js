@@ -3,13 +3,13 @@
   const panel = $("alertSettings"), tray = $("socialNotices"), volume = $("alertVolume");
   const switches = [...panel.querySelectorAll("[data-alert]")];
   const settingsKey = "palm.alerts.v1";
-  const prefs = {volume:35, join:true, dm:true, chat:true};
+  const prefs = {volume:35, join:true, dm:true, chat:true, timer:true};
   const bots = new Set(CAMPUS_VISITORS.map(p => p.uid));
   const cards = new Map();
   let context, previousRoom, lastRoomTime, lastIncoming;
-  const tones = {join:[392,523.25], dm:[493.88,659.25], chat:[440]};
-  const cooldown = {join:2500, dm:1800, chat:4500};
-  const lastTone = {join:-Infinity, dm:-Infinity, chat:-Infinity};
+  const tones = {join:[392,523.25], dm:[493.88,659.25], chat:[440], timer:[523.25,783.99]};
+  const cooldown = {join:2500, dm:1800, chat:4500, timer:1000};
+  const lastTone = {join:-Infinity, dm:-Infinity, chat:-Infinity, timer:-Infinity};
 
   // A user gesture unlocks a separate, quiet audio channel even when music is off.
   function unlock() {
@@ -27,18 +27,18 @@
   function chime(type, preview = false) {
     if (!prefs.volume || !context || context.state !== "running") return;
     const now = performance.now();
-    if (!preview && (now-lastTone[type] < cooldown[type] || now-Math.max(...Object.values(lastTone)) < 650)) return;
+    if (!preview && (now-lastTone[type] < cooldown[type] || (type!=='timer' && now-Math.max(...Object.values(lastTone)) < 650))) return;
     if (!preview) lastTone[type] = now;
     // Smooth attack and release, with the public-chat note shorter and quieter.
     const start = context.currentTime + .012;
-    const peak = (type === "chat" ? .052 : .084) * prefs.volume / 100;
-    const length = type === "chat" ? .32 : .57;
+    const peak = (type === "timer" ? .068 : type === "chat" ? .052 : .084) * prefs.volume / 100;
+    const length = type === "timer" ? 1.12 : type === "chat" ? .32 : .57;
     tones[type].forEach((frequency,i) => {
-      const at = start + i*.135, wave = context.createOscillator(), envelope = context.createGain();
+      const at = start + i*(type==='timer' ? .22 : .135), wave = context.createOscillator(), envelope = context.createGain();
       wave.type = "sine";
       wave.frequency.value = frequency;
       envelope.gain.setValueAtTime(0,at);
-      envelope.gain.linearRampToValueAtTime(peak*(i ? .73 : 1),at+.036);
+      envelope.gain.linearRampToValueAtTime(peak*(i ? .73 : 1),at+(type==='timer' ? .055 : .036));
       envelope.gain.exponentialRampToValueAtTime(.0001,at+length);
       envelope.gain.linearRampToValueAtTime(0,at+length+.03);
       wave.connect(envelope).connect(context.destination);
@@ -46,6 +46,21 @@
       wave.stop(at+length+.04);
     });
   }
+  // Do not let a simultaneous chat notification swallow a completed timer.
+  // Only a tab that has an unlocked audio context should claim this sound.
+  document.addEventListener("palm-timer-ended",({detail:{owner,stamp}})=>{
+    const key="palm.timerSound."+owner;
+    function play(){
+      if(account?.id!==owner||!prefs.timer||!prefs.volume||context?.state!=="running")return;
+      try{
+        if(localStorage.getItem(key)===stamp)return;
+        localStorage.setItem(key,stamp);
+      }catch{}
+      chime("timer");
+    }
+    if(navigator.locks)navigator.locks.request(key,play).catch(play);
+    else play();
+  });
   function remove(type) {
     const card = cards.get(type);
     if (!card) return;
@@ -173,7 +188,7 @@
   $("testAlert").onclick = async () => {
     unlock();
     try { await context?.resume(); } catch {}
-    if (context?.state === "running") chime("dm",true);
+    if (context?.state === "running") chime(prefs.timer?"timer":"dm",true);
     else $("alertHelp").textContent = "소리를 재생할 수 없어요. 브라우저의 소리 설정을 확인해 주세요.";
   };
   document.addEventListener("palm-room",room);

@@ -230,7 +230,7 @@ const companions=(()=>{
     for(const event of events)noteAction(event);
     for(const [k,event] of actions)if(now-event.started>=4800)actions.delete(k);
     if(sentOwner===me.account_id){
-      me.follower=self?.follower||null;me.petName=self?.petName||null;
+      me.petCrown=!!self?.petCrown;me.follower=self?.follower||null;me.petName=self?.petName||null;
       if(self?.account_id&&self.account_id===sentOwner)claim=false;
     }
     drift=now-Date.now();
@@ -314,16 +314,21 @@ const companions=(()=>{
         else if(!blocked(pet.x,ty)&&Math.abs(ty-pet.y)>.15)pet.y=ty;
         else if((pet.stuck=(pet.stuck||0)+elapsed)>360){pet.x=a;pet.y=b;pet.stuck=0;}
       }
-      positions.push({care:actions.get(key+"/"+user.follower),breed:user.follower,nickname:user.petName,x:pet.x,y:pet.y,dir:pet.dir||1,walking,mine:user===me});
+      positions.push({crown:user.petCrown,care:actions.get(key+"/"+user.follower),breed:user.follower,nickname:user.petName,x:pet.x,y:pet.y,dir:pet.dir||1,walking,mine:user===me});
     }
     for(const k of followers.keys())if(!visible.has(k))followers.delete(k);
     const now=Date.now()+drift;
-    for(const pet of positions.sort((a,b)=>a.y-b.y))petArt.reaction(pet,t+pet.y*5,now-pet.care?.started);
+    for(const pet of positions.sort((a,b)=>a.y-b.y)){
+      if(pet.mine&&plannerUI.celebrating()){
+        const wave=t/142+pet.x;
+        petArt.reaction({...pet,x:pet.x+Math.round(Math.sin(wave)*5),y:pet.y-Math.round(Math.abs(Math.sin(wave))*6),walking:true,care:{action:"pet"}},t,Math.floor(t%1350));
+      }else petArt.reaction(pet,t+pet.y*5,now-pet.care?.started);
+    }
     if(dialog.open&&selection&&!$("petCare").hidden){
       const care=actions.get(me.account_id+"/"+selection),canvas=$("petPortrait");
       if(care){
         canvas.dataset.playing="yes";
-        paintPixelCanvas(canvas,()=>at(72,106,()=>petArt.reaction({breed:selection,care,x:0,y:0,dir:1},t,now-care.started),2.5));
+        paintPixelCanvas(canvas,()=>at(72,106,()=>petArt.reaction({breed:selection,crown:me.petCrown,care,x:0,y:0,dir:1},t,now-care.started),2.5));
       }else if(canvas.dataset.playing){delete canvas.dataset.playing;petArt.icon(canvas,selection);}
     }
   }

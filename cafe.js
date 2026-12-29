@@ -169,7 +169,7 @@ function showCafeMeetings(seat = -1, preferBar = false) {
   const coho = hasSharedScreen(me.location);
   $("cafeStudyBtn").hidden = !currentShop().study;
   cafeMeetingTitle.textContent = currentShop().study ? "어디에 앉을까요?" : "앉아서 얘기할까?";
-  cafeMeetingMenu.querySelector("p").textContent = coho ? "공부하면서 같이 봐요. 할 일에서 25분 타이머도 시작할 수 있어요." :
+  cafeMeetingMenu.querySelector("p").textContent = coho ? "공부하면서 같이 봐요. 할 일에서 10분, 25분, 45분 타이머를 시작할 수 있어요." :
     me.location === "ralph" ? "각 자리에서 공부하거나 친구와 미팅할 수 있어요." :
     me.location === "starbucks" ? "3번과 4번 테이블은 네 명이 함께 앉을 수 있어요." : "같은 테이블의 빈자리에 앉아 함께 미팅해요.";
   cafeMeetingMenu.querySelector(".cafe-eyebrow").textContent = currentShop().title + " · TABLES";

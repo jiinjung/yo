@@ -1,6 +1,10 @@
 import { balanceSQL } from './shop.mjs';
 import releases from './releases.json' with { type: 'json' };
 
+// Old deposits have a fixed $250 constraint. Keep them immutable and readable in the same feed.
+const offset=4294967296;
+const deposits=`(SELECT id,account_id,amount,earned_at,title,seen,'focus' AS kind FROM bank_entries
+  UNION ALL SELECT id+${offset},account_id,amount,earned_at,title,seen,kind FROM plan_credits)`;
 const latest = releases[0].id;
 const query = (db, sql, ...params) => db.prepare(sql).bind(...params);
 async function rows(db, sql, ...params) {
@@ -11,8 +15,9 @@ async function rows(db, sql, ...params) {
 export function inboxStatus(db, id) {
   return query(db, `SELECT
     (${balanceSQL}) AS balanceCents,
-    (SELECT count(*) FROM bank_entries WHERE account_id=? AND seen=0) AS bankUnread,
-    (SELECT max(id) FROM bank_entries WHERE account_id=?) AS bankLast,
+    (SELECT count(*) FROM ${deposits} WHERE account_id=? AND seen=0) AS bankUnread,
+    (SELECT max(id) FROM ${deposits} WHERE account_id=?) AS bankLast,
+    (SELECT json_object('kind',kind,'title',title,'amount',amount) FROM ${deposits} WHERE account_id=? ORDER BY id DESC LIMIT 1) AS deposit,
     (SELECT max(day) FROM workout_rewards WHERE account_id=?) AS lastWorkout,
     (SELECT count(*) FROM accounts) AS directorySize,
     (SELECT release_id FROM update_receipts WHERE account_id=?) AS mailRead,
@@ -20,12 +25,12 @@ export function inboxStatus(db, id) {
     (SELECT max(id) FROM direct_messages WHERE sender_id=?) AS sentId,
     (SELECT json_object('id',m.id,'name',a.name,'kind',a.kind,'seen',m.seen)
       FROM direct_messages m JOIN accounts a ON a.id=m.sender_id
-      WHERE m.recipient_id=? ORDER BY m.id DESC LIMIT 1) AS incoming`, id, id, id, id, id, id, id, id, id);
+      WHERE m.recipient_id=? ORDER BY m.id DESC LIMIT 1) AS incoming`, id, id, id, id, id, id, id, id, id, id);
 }
 export function inboxSummary(status) {
-  const {sentId, incoming, ...badges} = status || {};
+  const {sentId, incoming, deposit, ...badges} = status || {};
   const received = incoming ? JSON.parse(incoming) : null;
-  return { release:latest, ...badges, balance:(badges.balanceCents || 0)/100,
+  return { deposit:deposit?JSON.parse(deposit):null,release:latest, ...badges, balance:(badges.balanceCents || 0)/100,
     received, lastId:Math.max(sentId || 0, received?.id || 0) };
 }
 
@@ -40,7 +45,7 @@ export async function inboxRoute(db, account, data, reply, error) {
     if (!Number.isSafeInteger(before.time) || !Number.isSafeInteger(before.id)) return error('거래 위치를 확인해 주세요.');
     // Keep deposit IDs for read receipts. Purchases and workouts get distinct negative pagination IDs.
     const [page, totals] = await db.batch([query(db, `SELECT * FROM (
-      SELECT id,title,amount,earned_at FROM bank_entries WHERE account_id=?
+      SELECT id,title,amount,earned_at FROM ${deposits} WHERE account_id=?
       UNION ALL SELECT -2*id,title,-cost_cents/100.0,purchased_at FROM shop_orders WHERE account_id=?
       UNION ALL SELECT 1-2*id,'오늘 운동 완료',amount,earned_at FROM workout_rewards WHERE account_id=?
     ) WHERE (earned_at,id)<(?,?) ORDER BY earned_at DESC,id DESC LIMIT 21`, me,me,me,before.time,before.id),
@@ -50,7 +55,8 @@ export async function inboxRoute(db, account, data, reply, error) {
   }
   if (data.op === 'bankRead') {
     if (!Number.isSafeInteger(data.through) || data.through <= 0) return error('입금 내역을 확인해 주세요.');
-    await rows(db,'UPDATE bank_entries SET seen=1 WHERE account_id=? AND id<=? AND seen=0',me,data.through);
+    await db.batch([query(db,'UPDATE bank_entries SET seen=1 WHERE account_id=? AND id<=? AND seen=0',me,data.through),
+      query(db,'UPDATE plan_credits SET seen=1 WHERE account_id=? AND id<=? AND seen=0',me,data.through-offset)]);
     return reply({ok:true});
   }
   if (data.op === 'mail') {

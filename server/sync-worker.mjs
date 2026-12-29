@@ -105,6 +105,8 @@ export default {async fetch(req,{DB,BUCKET}){
  }
  const homeIndex=batch.length;
  if(inStudio)batch.push(q("SELECT breed,nickname FROM companions WHERE owner=? AND mode='home' ORDER BY breed",roomId));
+ const crownIndex=batch.length;
+ if(inStudio&&data.petCare===true)batch.push(q("SELECT 1 FROM plan_badges WHERE account_id=? AND badge='crown'",roomId));
  const careIndex=batch.length;
  if(data.petCare===true)batch.push(q(`SELECT a.owner,a.breed,a.action,a.sku,a.started FROM pet_actions a
    JOIN companions p ON p.owner=a.owner AND p.breed=a.breed
@@ -112,7 +114,7 @@ export default {async fetch(req,{DB,BUCKET}){
      SELECT 1 FROM guests g WHERE g.account_id=a.owner AND g.location=? AND g.studio_id IS ? AND g.away=0)))
    ORDER BY a.started`,t-4800,roomId,location,roomId));
  const guestIndex=batch.length+1
- batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,studio_id,(select breed from companions where owner=guests.account_id and mode='follow') as follower,(select nickname from companions where owner=guests.account_id and mode='follow') as petName,(select a.name from accounts a where a.id=guests.studio_id) as studio_name,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where studio_id IS ? and uid like 'p:%' order by id desc limit 40",roomId))
+ batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,studio_id,(select breed from companions where owner=guests.account_id and mode='follow') as follower,(select nickname from companions where owner=guests.account_id and mode='follow') as petName,exists(select 1 from plan_badges where account_id=guests.account_id and badge='crown') as petCrown,(select a.name from accounts a where a.id=guests.studio_id) as studio_name,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where studio_id IS ? and uid like 'p:%' order by id desc limit 40",roomId))
  const owner=typeof data.owner==='string'&&/^[a-f0-9-]{36}$/.test(data.owner)?data.owner:token
  const job=data.job
  batch.push(q('delete from tasks where account_id is null and t<?',t-86400000))
@@ -124,5 +126,5 @@ export default {async fetch(req,{DB,BUCKET}){
  batch.push(q('select id,name,body,done,owner=? as mine from tasks where account_id is null order by mine desc,t desc limit 100',owner))
  const results=await DB.batch(batch),[g,c]=results.slice(guestIndex),tasks=results.at(-1).results
  const ralph=location==='ralph'&&!away?await ralphSync(DB,id,account,data.ralph,t,seq):undefined
- return Response.json({petActions:data.petCare===true?results[careIndex].results:undefined,homePets:inStudio?results[homeIndex].results:undefined,ralph,studio:studio??undefined,screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
+ return Response.json({petActions:data.petCare===true?results[careIndex].results:undefined,homePets:inStudio?results[homeIndex].results.map(p=>data.petCare===true&&results[crownIndex].results.length?{...p,crown:true}:p):undefined,ralph,studio:studio??undefined,screen:screenIndex<0?undefined:results[screenIndex].results[0]??null,tasks,g:g.results.map(p=>({...p,outfit:JSON.parse(p.outfit)})),c:c.results.reverse(),t},{headers})
 }}

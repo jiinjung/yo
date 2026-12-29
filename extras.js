@@ -234,7 +234,8 @@ const phoneExtras = (() => {
     const {bankLast,bankUnread} = phoneStatus;
     if (!bankUnread || !bankLast || bankLast <= notified) return;
     notified = bankLast;
-    notice.textContent = "🍅 뽀모도로 완료 · $250 입금" + (bankUnread > 1 ? " · 미확인 " + bankUnread + "건" : "");
+    const gain=phoneStatus.deposit;
+    notice.textContent = (gain?.kind==="focus"?"🍅 뽀모도로 완료":gain?.title||"보상")+" · $"+(gain?.amount||250).toLocaleString()+" 입금" + (bankUnread > 1 ? " · 미확인 " + bankUnread + "건" : "");
     notice.hidden = false;
     notice.showPopover?.();
     clearTimeout(noticeTimer);

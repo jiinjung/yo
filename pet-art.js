@@ -167,6 +167,11 @@ const petArt=(()=>{
   function reaction(pet,t,age){
     const {breed,x,y,dir,care}=pet;
     const now=care&&age>=0&&age<4600,side=dir>0?1:-1;
+    if(pet.crown)at(x,y-22-(care?.action==="play"&&now?Math.round(Math.abs(Math.sin(age/164))*5):0),()=>{
+      r(-5,-3,11,5,ink);r(-4,-3,9,4,sun);
+      for(const d of [-4,0,4])r(d-1,-5,3,3,sun);
+      r(-1,-2,3,2,red);r(-4,0,8,1,cream);
+    });
     if(!now){draw(breed,x,y,t,pet.walking,28,dir);return;}
     const eating=care.action==="feed"||care.action==="treat";
     const hit=Math.sin(age/164),pulse=Math.abs(hit);

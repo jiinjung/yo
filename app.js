@@ -1594,7 +1594,7 @@ function drawWorldText(background, labels, now) {
     const chat = Boolean(p.said && p.until > now && !p.away);
     const focus = typeof focusFor === "function" && focusFor(p);
     const text = chat ? p.said : p.name + (p.away ? " · 다른 탭에 가 있는 중이에요" : "")
-      + (focus ? " · 🍅 " + clockText(timeLeft(focus)) : "");
+      + (focus ? " · 🍅 " + clockText(timeLeft(focus)) + " · " + (focus.body.length>14?focus.body.slice(0,13)+"…":focus.body) : "");
     bubbles.push({ x, y, chat, text });
   }
   if (me.location === "starbucks" && starbucksPickup?.called != null) {
@@ -1684,7 +1684,7 @@ onkeydown = (ev) => {
     log.hidden = true;
     return;
   }
-  if (document.activeElement === message || ev.target.closest?.("#watchDock, #watchSetup")) return;
+  if (document.activeElement === message || ev.target.closest?.("#watchDock, #watchSetup, #planner, #weekPin")) return;
   if (ev.key === "Enter") {
     ev.preventDefault();
     message.focus();

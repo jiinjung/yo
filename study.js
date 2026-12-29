@@ -1,4 +1,4 @@
-// 계정별 공유 할 일과 서버 시각을 기준으로 하는 25분 뽀모도로.
+// 계정별 공유 할 일과 서버 시각을 기준으로 하는 10·25·45분 뽀모도로.
 const studyAPI = new URL(ENDPOINT, location.href).origin;
 let account = null, studyTasks = [], studyMembers = [], studyClockOffset = 0;
 let studySignature = '', studyBusy = false, studyReadBusy = false, studyRevision = 0, authMode = 'login';
@@ -44,7 +44,7 @@ function setAccount(value, restoreProfile = false) {
     studySignature = ''; sync();
   }
 }
-let phoneStatus;
+let phoneStatus, planState;
 function receiveStudy(data) {
   studyClockOffset = data.t - Date.now();
   setAccount(data.account);
@@ -53,6 +53,9 @@ function receiveStudy(data) {
   phoneStatus.owned = data.owned || [];
   document.dispatchEvent(new Event("palm-inbox"));
   studyTasks = data.tasks; studyMembers = data.members;
+  planState=data.plan;
+  receiveTimers(data.t);
+  document.dispatchEvent(new Event("palm-planner"));
   renderStudy(); tickStudy();
 }
 async function refreshStudy() {
@@ -71,8 +74,10 @@ async function refreshStudy() {
 }
 function showBoard() {
   keys = {}; log.hidden = true;
-  board.showModal();
-  if (account) taskInput.focus(); else $('boardLogin').focus();
+  board.showModal();tickStudy();
+  if (restTimer) $('boardRest').querySelector('button')?.focus();
+  else if (account) taskInput.focus();
+  else $('boardLogin').focus();
   refreshStudy();
 }
 taskBtn.onclick = showBoard;
@@ -132,7 +137,7 @@ async function saveAccountProfile() {
   try { const data = await api('/auth/profile', { name: me.name, kind: me.kind }); setAccount(data.account); await refreshStudy(); }
   catch (error) { toast('계정 프로필을 저장하지 못했어요. ' + error.message); }
 }
-async function sendTask(op, id, body) {
+async function sendTask(op, id, body, extra={}) {
   if (!account) return openAccount();
   if (studyBusy) return;
   studyBusy = true; ++studyRevision;
@@ -140,12 +145,16 @@ async function sendTask(op, id, body) {
   taskStatus.textContent = '저장 중…'; delete taskStatus.dataset.network;
   for (const button of taskList.querySelectorAll('button')) button.disabled = true;
   try {
-    const data = await api('/study', { op, id, body });
+    const owner=account.id;
+    const data=await api('/study',{...extra,op,id,body,owner,today:phoneStatus?.today});
+    if(owner!==account?.id)return;
     receiveStudy(data);
     if (op === 'add') taskInput.value = '';
     taskStatus.textContent = op === 'start' ? '🍅 집중 시작! 친구들에게도 타이머가 보여요.' : '';
+    return data;
   } catch (error) {
     taskStatus.textContent = error.message;
+    if(!board.open&&!$('goalEditor').open)toast(error.message);
     if (error.status === 401) setAccount(null);
   } finally {
     studyBusy = false; postTask.disabled = !account; taskInput.readOnly = false;
@@ -172,6 +181,99 @@ function focusLabel(person) {
   const task = focusFor(person);
   return task ? '🍅 ' + clockText(timeLeft(task)) + ' · ' + task.body : '';
 }
+function updateDial(timer,task) {
+  const total=task.minutes*60000;
+  const left=timeLeft(task),active=task.timer_state==='running',paused=task.timer_state==='paused';
+  const progress=Math.max(0,Math.min(1,1-left/total));
+  timer.style.setProperty('--angle',progress*360+'deg');
+  timer.style.setProperty('--second',((total-left)/60000)*360+'deg');
+  timer.classList.toggle('ticking',active);
+  const label=active?clockText(left):paused?'정지 · '+clockText(left):
+    task.timer_state==='finished'?task.minutes+'분 완료!':clockText(total);
+  if(timer.lastElementChild.textContent!==label)timer.lastElementChild.textContent=label;
+  timer.title=task.isBreak?'5분 휴식':task.minutes+'분 집중 · $'+task.minutes*10+(task.sessions?' · 누적 '+task.sessions+'회':'');
+}
+function makeDial(task) {
+  const timer=document.createElement('span');timer.className='study-timer';timer.dataset.timer=task.id;
+  const dial=document.createElement('span');dial.className='focus-clock';dial.setAttribute('aria-hidden','true');
+  dial.append(document.createElement('i'),document.createElement('b'));
+  timer.append(dial,document.createElement('span'));updateDial(timer,task);return timer;
+}
+function addTimerControls(controls,task) {
+  controls.append(makeDial(task));
+  if(!task.mine||task.done)return;
+  function button(text,op,minutes){
+    const b=document.createElement('button');b.textContent=text;b.dataset.op=op;b.disabled=studyBusy&&controls.classList.contains('study-timer-row');
+    if(minutes){b.dataset.minutes=minutes;b.title=minutes+'분 시작 · $'+minutes*10;}
+    b.onclick=()=>sendTask(op,task.id,undefined,{minutes});
+    controls.append(b);
+  }
+  if(['paused','running'].includes(task.timer_state)){
+    if(task.timer_state==='running')button('일시정지','pause');
+    else button('이어하기','start');
+    button('초기화','reset');
+  }else for(const m of [10,25,45])button(m+'분','start',m);
+}
+// The server settles focus sessions and stores breaks separately. Sound is based
+// on a newly completed personal deadline, never on an old bank notification.
+let restTimer=null, timerSnapshot=null, timerWake, finishPrompt=null;
+function manageBreak(action){
+  if(studyBusy)return;
+  const id=action==='start'?crypto.randomUUID():restTimer?.id;
+  if(id)sendTask('break',id,undefined,{action});
+}
+$('planBreak').onclick=$('boardBreak').onclick=()=>manageBreak('start');
+function restControls(container){
+  const row=document.createElement('div');
+  row.className='plan-choose break-controls';
+  const control=(label,action)=>{
+    const button=document.createElement('button');
+    button.textContent=label;button.dataset.op=action;
+    button.onclick=()=>manageBreak(action);
+    row.append(button);
+  };
+  row.append(makeDial(restTimer));
+  if(restTimer.timer_state==='paused')control('이어하기','resume');
+  else control('일시정지','pause');
+  control('종료','stop');
+  const label=document.createElement('b');label.textContent='5분 휴식';
+  container.replaceChildren(label,row);
+}
+function receiveTimers(now){
+  clearTimeout(timerWake);
+  const owner=account?.id, rest=planState?.rest;
+  const focus=studyTasks.find(t=>t.mine&&t.timer_state==='running');
+  const focusEnd=planState?.lastFocusAt||0;
+  const restEnd=rest?.ends_at&&rest.ends_at<=now?rest.ends_at:0;
+  restTimer=rest&&!restEnd?{...rest,isBreak:true,minutes:5,timer_state:rest.ends_at?'running':'paused'}:null;
+  if(timerSnapshot&&timerSnapshot.owner===owner&&owner){
+    const ended=restEnd>timerSnapshot.restEnd?restEnd:focusEnd>timerSnapshot.focusEnd?focusEnd:0;
+    if(ended&&now-ended<90000){
+      const kind=ended===restEnd?'rest':'focus';
+      finishPrompt={kind,until:ended+60000};
+      $('timerMessage').textContent=kind==='rest'?'5분 휴식이 끝났어요.':'집중 완료! 5분 쉬어 갈까요?';
+      document.dispatchEvent(new CustomEvent('palm-timer-ended',{detail:{owner,stamp:kind+':'+ended}}));
+    }
+  }
+  timerSnapshot={owner,focusEnd,restEnd};
+  if(!owner||focus||restTimer||(finishPrompt&&now>=finishPrompt.until))finishPrompt=null;
+  $('boardBreak').hidden=$('planBreak').hidden=!owner||!!focus||!!restTimer;
+  const bar=$('boardRest');
+  bar.hidden=!restTimer;
+  const key=restTimer?[restTimer.id,restTimer.ends_at,restTimer.remaining_ms].join(':'):'';
+  if(bar.dataset.key!==key){
+    bar.dataset.key=key;bar.replaceChildren();
+    if(restTimer)restControls(bar);
+  }
+  const end=focus?.ends_at||restTimer?.ends_at;
+  if(end>now)timerWake=setTimeout(refreshStudy,end-now+60);
+}
+document.addEventListener('palm-account-change',()=>{
+  clearTimeout(timerWake);
+  restTimer=timerSnapshot=finishPrompt=null;
+  $('timerMessage').textContent='';
+  $('boardBreak').hidden=$('planBreak').hidden=$('boardRest').hidden=true;
+});
 function renderStudy() {
   const signature = JSON.stringify([account?.id, studyTasks, studyMembers]);
   if (signature === studySignature) return;
@@ -208,17 +310,20 @@ function renderStudy() {
       const line = document.createElement('div'); line.className = 'study-task-line';
       const check = document.createElement('button'); check.className = 'study-check'; check.textContent = task.done ? '✓' : ''; check.disabled = !task.mine || studyBusy;
       check.setAttribute('aria-label', (task.done ? '완료 취소: ' : '완료: ') + task.body); check.setAttribute('aria-pressed', String(!!task.done));
-      check.onclick = () => sendTask(task.done ? 'undo' : 'done', task.id);
+      check.onclick = () => {
+        if(!task.done&&['running','paused'].includes(task.timer_state)&&!confirm('집중을 종료하고 완료할까요? 미완료 세션은 입금되지 않아요.'))return;
+        sendTask(task.done ? 'undo' : 'done', task.id);
+      };
       const body = document.createElement('span'); body.className = 'study-task-body'; body.textContent = task.body;
-      line.append(check, body); row.append(line);
+      if(task.scope){
+        const tag=document.createElement('b');tag.className='plan-chip';
+        tag.textContent=({day:'오늘',week:'이번 주',month:'이번 달'})[task.scope];
+        line.append(check,tag,body);
+      }else line.append(check,body);
+      row.append(line);
       if (!group.legacy) {
         const controls = document.createElement('div'); controls.className = 'study-timer-row';
-        const timer = document.createElement('span'); timer.className = 'study-timer'; timer.dataset.timer = task.id; controls.append(timer);
-        if (task.mine && !task.done) {
-          const toggle = document.createElement('button'); toggle.textContent = task.timer_state === 'running' ? '일시정지' : task.timer_state === 'paused' ? '이어하기' : '25분 시작'; toggle.dataset.op = task.timer_state === 'running' ? 'pause' : 'start';
-          toggle.disabled = studyBusy; toggle.onclick = () => sendTask(toggle.dataset.op, task.id); controls.append(toggle);
-          if (task.timer_state !== 'idle') { const reset = document.createElement('button'); reset.textContent = '초기화'; reset.disabled = studyBusy; reset.onclick = () => sendTask('reset', task.id); controls.append(reset); }
-        }
+        addTimerControls(controls,task);
         if (task.mine) { const remove = document.createElement('button'); remove.textContent = '삭제'; remove.className = 'study-delete'; remove.disabled = studyBusy; remove.onclick = () => { if (confirm('목록에서 뺄까요? 완료 기록과 지난 날짜의 기록은 달력에 남아요.')) sendTask('remove', task.id); }; controls.append(remove); }
         row.append(controls);
       }
@@ -229,22 +334,47 @@ function renderStudy() {
   tickStudy();
 }
 function tickStudy() {
-  for (const element of taskList.querySelectorAll('[data-timer]')) {
-    const task = studyTasks.find(t => t.id === element.dataset.timer);
-    if (!task) continue;
-    const text = task.timer_state === 'running' ? '🍅 집중 중 ' + clockText(timeLeft(task)) : task.timer_state === 'paused' ? '⏸ ' + clockText(timeLeft(task)) : task.timer_state === 'finished' ? '🍅 25분 완료!' : '🍅 25:00';
-    element.textContent = text + (task.sessions ? ' · ' + task.sessions + '회 완료' : '');
+  const clocks = board.open ? document.querySelectorAll('[data-timer]') :
+    document.querySelectorAll('#focusPill [data-timer],#planner:not([hidden]) [data-timer]');
+  for (const element of clocks) {
+    const task=restTimer&&element.dataset.timer===restTimer.id?restTimer:
+      studyTasks.find(t=>t.id===element.dataset.timer&&t.timer_state==='running');
+    if(task)updateDial(element,task);
   }
   const running = studyTasks.filter(t => t.timer_state === 'running' && timeLeft(t) > 0);
   const mine = running.find(t => t.account_id === account?.id);
   const pill = $('focusPill');
-  pill.hidden = !running.length || !joined;
-  pill.textContent = mine ? '🍅 ' + clockText(timeLeft(mine)) + ' · ' + mine.body : '🍅 ' + running.map(t => t.name + ' ' + clockText(timeLeft(t))).slice(0, 3).join(' · ') + (running.length > 3 ? ' 외 ' + (running.length - 3) + '명' : '');
-  taskBtn.textContent = mine ? '🍅 ' + clockText(timeLeft(mine)) : '할 일';
+  const current=mine||restTimer||running[0];
+  pill.hidden=(!current&&!finishPrompt)||!joined;
+  pill.classList.toggle('break-mode',!!restTimer);
+  pill.classList.toggle('timer-finished',!!finishPrompt);
+  if(finishPrompt){
+    const focusDone=finishPrompt.kind==='focus';
+    const action=focusDone?'집중 완료 · 5분 쉬기':'휴식 완료 · 할 일 열기';
+    if(pill.textContent!==action)pill.textContent=action;
+    pill.setAttribute('aria-label',action);
+    taskBtn.textContent='할 일';
+    return;
+  }
+  pill.setAttribute('aria-label',restTimer?'5분 휴식 · 타이머 조절':'진행 중인 뽀모도로 · 할 일 열기');
+  if(current){
+    if(pill.firstElementChild?.dataset.timer!==current.id){
+      const clock=makeDial(current);pill.replaceChildren(clock,document.createElement('span'));
+    }
+    const body=restTimer?'5분 휴식':mine ? mine.body : running.map(t => t.name + (t===current?'':' '+clockText(timeLeft(t)))).slice(0, 3).join(' · ') + (running.length > 3 ? ' 외 ' + (running.length - 3) + '명' : '');
+    if(pill.lastElementChild.textContent!==body)pill.lastElementChild.textContent=body;
+  }else pill.replaceChildren();
+  const title=mine?'🍅 '+clockText(timeLeft(mine)):restTimer?'☕ '+clockText(timeLeft(restTimer)):'할 일';
+  if(taskBtn.textContent!==title)taskBtn.textContent=title;
 
 }
-$('focusPill').onclick = showBoard;
-setInterval(tickStudy, 1000);
+$('focusPill').onclick = ()=>{
+  if(finishPrompt?.kind==='focus')return manageBreak('start');
+  finishPrompt=null;
+  showBoard();
+};
+// Match the second hand to the same deadline as the in-world name tag.
+setInterval(()=>{if(!document.hidden&&(restTimer?.ends_at||studyTasks.some(t=>t.timer_state==='running')))tickStudy();},250);
 setInterval(refreshStudy, 3000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickStudy(); refreshStudy(); } });
 refreshStudy();

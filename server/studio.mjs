@@ -6,7 +6,9 @@ function inventoryQuery(db,owner,gifts){
   const items="SELECT item,COUNT(*) AS qty,MAX(id) AS recent FROM shop_orders WHERE account_id=? AND store='ikea' GROUP BY item";
   if(!gifts)return db.prepare(items+" ORDER BY recent DESC").bind(owner);
   return db.prepare(`SELECT item,qty FROM (SELECT 'bouquet' AS item,COUNT(*) AS qty,0 AS recent
-    FROM studio_bouquets WHERE recipient=? HAVING COUNT(*)>0 UNION ALL ${items}) ORDER BY item='bouquet' DESC,recent DESC`).bind(owner,owner);
+    FROM studio_bouquets WHERE recipient=? HAVING COUNT(*)>0
+    UNION ALL SELECT 'starLamp',1,0 FROM plan_badges WHERE account_id=? AND badge='starLamp'
+    UNION ALL ${items}) ORDER BY item='bouquet' DESC,recent DESC`).bind(owner,owner,owner);
 }
 
 // IKEA orders are both debit entries and permanent furniture receipts.

@@ -1158,3 +1158,206 @@ test('Pet supplies: correct species, pack sizes, one debit per order, repeatable
   assert.equal((await pets('list')).data.bag.chicken,5);
   assert.equal((await bank()).balance,169);
 });
+
+test('10 / 25 / 45 minutes survive pause, resume and midnight, pay once and total actual minutes',async t=>{
+  const {db,call,signup}=fixture(t);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-03-14T07:55:00Z')});
+  const a=await signup('timer_lengths'),b=await signup('timer_peer'),owner=a.data.account.id,id=crypto.randomUUID();
+  const run=(op,minutes)=>call('/study',{op,id,minutes,body:'독서'},a.cookie);
+  const poll=async user=>(await call('/study',undefined,user.cookie)).data;
+  await run('add');
+  for(const bad of [0,1,'10',20,60,1000,null])assert.equal((await run('start',bad)).status,400);
+  let total=0;
+  for(const n of [10,25,45]){
+    const start=await run('start',n),end=Date.now()+n*60000;
+    assert.equal(start.data.tasks[0].ends_at,end);
+    assert.equal((await run('start',n===10?45:10)).data.tasks[0].minutes,n);
+    t.mock.timers.tick(60000);
+    const paused=await run('pause');assert.equal(paused.data.tasks[0].remaining_ms,(n-1)*60000);
+    t.mock.timers.tick(60000);
+    const resumed=(await run('start',45)).data.tasks[0];
+    assert.equal(resumed.ends_at,end+60000);assert.equal(resumed.minutes,n);
+    assert.equal((await poll(b)).tasks[0].ends_at,resumed.ends_at);
+    t.mock.timers.tick((n-1)*60000);
+    await Promise.all([poll(a),poll(b),poll(a)]);
+    total+=n*10;
+    const state=await poll(a);
+    assert.equal(state.inbox.balance,total);assert.equal(state.inbox.deposit.amount,n*10);
+    assert.equal(state.plan.minutes,total/10);
+    await run('reset');
+  }
+  const bank=await call('/inbox',{op:'bank',owner},a.cookie);
+  assert.deepEqual(bank.data.history.map(e=>e.amount),[450,250,100]);
+  assert.equal((await poll(b)).inbox.balance,0);
+  const cal=(await call('/calendar',{op:'month',month:'2027-03',owner},a.cookie)).data;
+  assert.deepEqual(cal.days['2027-03-14'].filter(e=>e.type==='focus').map(e=>e.minutes),[10,25,45]);
+  assert.equal(db.prepare('SELECT sum(amount) amount FROM plan_credits').get().amount,800);
+});
+
+test('planner goals pay exactly once per campus period, keep history and roll over without overwriting',async t=>{
+  const {call,signup}=fixture(t);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-01-31T12:15:00Z')});
+  const a=await signup('planner_1'),b=await signup('planner_2'),owner=a.data.account.id,today='2027-01-31';
+  const op=(type,data={},cookie=a.cookie)=>call('/study',{op:type,today,owner,...data},cookie);
+  const goal=(scope,slot,extra={})=>op('goal',{scope,slot,id:crypto.randomUUID(),body:scope+slot,...extra});
+  assert.equal((await goal('day',4)).status,400);
+  assert.equal((await goal('day',1,{today:'2027-01-30'})).status,409);
+  let total=0,parent=null;
+  for(const [scope,bonus] of [['month',5000],['week',2000],['day',500]]){
+    for(let slot=1;slot<=3;slot++){
+      const {data,status}=await goal(scope,slot,{parent});
+      assert.equal(status,200);assert.equal(data.inbox.balance,total);
+      assert.equal((await goal(scope,slot)).status,409);
+      const item=data.tasks.find(g=>g.scope===scope&&g.slot===slot);
+      assert.equal(item.parent_goal,parent);
+      assert.equal((await op('done',{id:item.id},b.cookie)).status,409);
+      if(scope==='day'&&slot===3){
+        assert.equal((await op('carry')).data.result.copied,1);
+        assert.equal((await op('carry')).data.result.copied,0);
+      }
+      await Promise.all([op('done',{id:item.id}),op('done',{id:item.id})]);
+      await op('undo',{id:item.id});
+      if(slot===3){total+=bonus;parent=item.id;}
+      assert.equal((await op('done',{id:item.id})).data.inbox.balance,total);
+    }
+  }
+  assert.equal(total,7500);
+  t.mock.timers.tick(86400000);
+  const board=(await call('/study',undefined,a.cookie)).data;
+  assert.equal(board.plan.current.week,'2027-02-01');assert.equal(board.plan.current.month,'2027-02');
+  assert.equal(board.plan.streak,1);assert.deepEqual(board.plan.paid,[]);
+  assert.equal(board.tasks.length,1);assert.equal(board.tasks[0].body,'day3');
+  const cal=await call('/calendar',{op:'month',owner,month:'2027-01'},b.cookie);
+  assert.equal(cal.data.days[today].filter(e=>e.type==='reward').length,3);
+  assert.equal((await call('/study',undefined,b.cookie)).data.inbox.balance,0);
+});
+
+test('mutual 25 minute session, paid coffee pickup, cheering and a single paired bonus',async t=>{
+  const {db,call,signup}=fixture(t);
+  const [a,b,c]=await Promise.all(['mate_one','mate_two','mate_three'].map(signup));
+  const today=(await call('/study',undefined,a.cookie)).data.today;
+  const id=u=>u.data.account.id;
+  const act=async(u,op,fields={})=>call('/study',{op,id:crypto.randomUUID(),owner:id(u),today,...fields},u.cookie);
+  const first=crypto.randomUUID(),second=crypto.randomUUID(),invite=crypto.randomUUID();
+  await act(a,'add',{body:'발표',id:first});await act(b,'add',{body:'논문',id:second});
+  assert.equal((await act(a,'invite',{peer:id(b),id:invite,task:first})).status,200);
+  const accept={peer:id(a),id:invite,task:second};
+  assert.equal((await act(c,'accept',accept)).status,409);
+  assert.equal(db.prepare("SELECT count(*) n FROM tasks WHERE timer_state='running'").get().n,0);
+  assert.equal((await act(b,'accept',accept)).status,200);
+  const running=db.prepare("SELECT ends_at,minutes FROM tasks WHERE timer_state='running'").all();
+  assert.equal(running.length,2);assert.equal(running[0].ends_at,running[1].ends_at);assert.equal(running[0].minutes,25);
+  assert.equal((await act(b,'accept',accept)).status,409);
+  for(const u of [a,b]){
+    for(const slot of [1,2,3]){
+      const key=crypto.randomUUID();
+      await act(u,'goal',{scope:'day',slot,body:'목표'+slot,id:key});
+      await act(u,'done',{id:key});await act(u,'done',{id:key});
+    }
+  }
+  const read=async u=>(await call('/study',undefined,u.cookie)).data;
+  assert.equal((await read(a)).inbox.balance,750);assert.equal((await read(b)).inbox.balance,750);
+  assert.equal((await act(a,'encourage',{peer:id(b)})).status,200);
+  assert.equal((await act(a,'coffee',{peer:id(b)})).status,200);
+  assert.equal((await act(a,'coffee',{peer:id(b)})).status,409);
+  const state=await read(b);
+  assert.equal(state.inbox.unread,2);assert.equal(state.plan.coffee.length,1);
+  assert.equal((await read(a)).inbox.balance,745);
+  const key=state.plan.coffee[0].receipt;
+  assert.equal((await act(c,'pickup',{id:key})).status,409);
+  assert.equal((await act(b,'pickup',{id:key})).data.result.receipt,key);
+  assert.equal((await act(b,'pickup',{id:key})).status,409);
+  assert.equal((await read(b)).plan.coffee.length,0);
+});
+
+test('streak entitlements unlock the Studio lamp and companion crown and survive a missed day',async t=>{
+  const {call,signup}=fixture(t);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-02-20T21:00:00Z')});
+  const u=await signup('lamp_crown'),owner=u.data.account.id;
+  for(let n=1;n<=30;n++){
+    const today=(await call('/study',undefined,u.cookie)).data.today;
+    let state;
+    for(const slot of [1,2,3]){
+      const fields={id:crypto.randomUUID(),today,owner,slot,scope:'day',body:'목표 '+slot};
+      await call('/study',{op:'goal',...fields},u.cookie);
+      state=(await call('/study',{op:'done',...fields},u.cookie)).data;
+    }
+    assert.equal(state.plan.streak,n);
+    assert.equal(state.plan.badges.includes('starLamp'),n>=7);
+    assert.equal(state.plan.badges.includes('crown'),n===30);
+    t.mock.timers.tick(86400000);
+  }
+  // Thirty days have elapsed. Sign back in after the original cookie expires.
+  const login=await call('/auth/login',{username:'lamp_crown',password:'a test passphrase 123'});
+  assert.equal(login.status,200);u.cookie=login.cookie;
+  const inventory=await call('/studio',{op:'inventory',roomFormat:4,id:owner},u.cookie);
+  assert.equal(inventory.status,200);
+  assert.equal(inventory.data.counts.starLamp,1);
+  const layout=studioPlan.arrange(studioPlan.initial,'starLamp');
+  assert.equal(layout.decor.starLamp[0],'desk');
+  assert.equal((await call('/studio',{op:'save',layout,version:0,id:owner,roomFormat:4},u.cookie)).status,200);
+  const visit=await call('/sync',{id:crypto.randomUUID(),seq:1,name:'lamp',kind:0,x:320,y:260,location:'studio',studio_id:owner,
+    seat:-1,activity:'',roomFormat:4,petCare:true},u.cookie);
+  assert.equal(visit.data.g.find(p=>p.self).petCrown,1);
+  t.mock.timers.tick(86400000);
+  const state=(await call('/study',undefined,u.cookie)).data;
+  assert.equal(state.plan.streak,0);assert.equal(state.plan.badges.length,2);
+});
+
+test('5 minute breaks are personal, resumable, never paid, and use the server clock',async t=>{
+  const {call,signup}=fixture(t);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-06-05T06:58:00Z')});
+  const a=await signup('rest_own'),b=await signup('rest_friend'),owner=a.data.account.id;
+  const id=crypto.randomUUID(),key=crypto.randomUUID();
+  const run=(action,other=id,user=a)=>call('/study',{op:'break',action,id:other,owner,minutes:999,amount:999},user.cookie);
+  const read=async(user=a)=>(await call('/study',undefined,user.cookie)).data;
+  assert.equal((await run('start',id,b)).status,409);
+  const end=Date.now()+300000;
+  assert.equal((await run('start')).data.plan.rest.ends_at,end);
+  assert.equal((await read(b)).plan.rest,null);
+  assert.equal((await run('start',key)).status,409);
+  t.mock.timers.tick(88500);
+  assert.equal((await run('start')).data.plan.rest.ends_at,end);
+  assert.equal((await run('pause')).data.plan.rest.remaining_ms,211500);
+  t.mock.timers.tick(120000);
+  assert.equal((await run('pause')).data.plan.rest.remaining_ms,211500);
+  const resumed=(await run('resume')).data.plan.rest;
+  assert.equal(resumed.ends_at,end+120000);
+  t.mock.timers.tick(211501);
+  const after=await read();
+  assert.equal(after.plan.rest.ends_at,resumed.ends_at);
+  assert.equal(after.inbox.balance,0);assert.equal(after.inbox.bankUnread,0);
+  assert.equal(after.plan.minutes,0);assert.equal(after.plan.sessions,0);
+  assert.equal(after.tasks.length,0);
+  const calendar=await call('/calendar',{op:'month',month:'2027-06',owner},a.cookie);
+  assert.deepEqual(calendar.data.days,{});
+  assert.equal((await run('start',key)).data.plan.rest.id,key);
+  assert.equal((await run('stop',id)).data.plan.rest.id,key);
+  assert.equal((await run('stop',key)).data.plan.rest,null);
+});
+
+test('switching from focus to a break never overlaps another session or changes focus payouts',async t=>{
+  const {call,signup}=fixture(t);
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-05-17T12:10:00Z')});
+  const a=await signup('switch_timer'),b=await signup('buddy_timer');
+  const owner=a.data.account.id,today='2027-05-17',id=crypto.randomUUID(),rest=crypto.randomUUID();
+  const act=(op,extra={})=>call('/study',{op,id,owner,body:'과제',today,...extra},a.cookie);
+  const startBreak=()=>act('break',{id:rest,action:'start'});
+  await act('add');await act('start',{minutes:10});
+  assert.equal((await startBreak()).status,409);
+  t.mock.timers.tick(600000);
+  let state=(await startBreak()).data;
+  assert.equal(state.inbox.balance,100);
+  assert.equal(state.plan.lastFocusAt,Date.now());
+  assert.equal(state.plan.rest.ends_at,Date.now()+300000);
+  assert.equal((await act('invite',{task:id,peer:b.data.account.id})).status,409);
+  t.mock.timers.tick(1000);
+  state=(await act('start',{minutes:45})).data;
+  assert.equal(state.plan.rest,null);assert.equal(state.tasks[0].minutes,45);
+  await act('pause');await startBreak();
+  t.mock.timers.tick(300000);
+  state=(await act('start')).data;
+  assert.equal(state.plan.rest,null);
+  assert.equal(state.tasks[0].ends_at,Date.now()+45*60000);
+  assert.equal(state.plan.minutes,10);assert.equal(state.inbox.balance,100);
+});

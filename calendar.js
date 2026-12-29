@@ -13,7 +13,7 @@ function showPlayerCalendar(player) {
 const openCalendar = (() => {
   const dialog = $("calendarDialog"), grid = $("calendarGrid"), status = $("calendarStatus");
   const nudge = $("exerciseNudge"), question = $("exerciseQuestion");
-  const labels = {plan:"등록",done:"완료",legacy:"이전 완료",focus:"집중",workout:"운동"};
+  const labels = {plan:"등록",done:"완료",legacy:"이전 완료",focus:"집중",workout:"운동",reward:"달성"};
   const weekdays = ["일","월","화","수","목","금","토"];
   const two = n => String(n).padStart(2,"0");
   const dateOf = key => new Date(key + "T12:00:00Z");
@@ -50,7 +50,7 @@ const openCalendar = (() => {
       button.textContent = n;
       const marks = document.createElement("span"), signs = [];
       const types = new Set((days?.[day] || []).map(e => e.type === "legacy" ? "done" : e.type));
-      for (const type of ["plan","done","focus","workout"]) {
+      for (const type of ["plan","done","focus","workout","reward"]) {
         if (!types.has(type)) continue;
         signs.push(labels[type]);
         const dot = document.createElement("span");
@@ -96,10 +96,13 @@ const openCalendar = (() => {
     if (workout) row("workout","운동 완료","+$500");
     const focus = new Map();
     for (const entry of entries) {
-      if (entry.type === "focus") focus.set(entry.title,(focus.get(entry.title)||0)+1);
+      if (entry.type === "focus") {
+        const total=focus.get(entry.title)||{n:0,minutes:0};
+        total.n++;total.minutes+=entry.minutes||25;focus.set(entry.title,total);
+      } else if(entry.type==="reward") row(entry.type,entry.title,"+$"+entry.amount.toLocaleString());
       else if (entry.type !== "workout") row(entry.type,entry.title,entry.type === "legacy" ? "등록일 기준" : "");
     }
-    for (const [title,n] of focus) row("focus",title,25*n+"분 · "+n+"회");
+    for (const [title,total] of focus) row("focus",title,total.minutes+"분 · "+total.n+"회");
     if (!entries.length) status.textContent = selected > today ? "아직 오지 않은 날이에요." : "이날은 기록이 없어요.";
   }
   async function load(background = false) {
@@ -142,7 +145,7 @@ const openCalendar = (() => {
     const next = new Date(Date.UTC(year,m-1+delta,1)).toISOString().slice(0,7);
     navigate(next === today.slice(0,7) ? today : next+"-01");
   }
-  function open(id) {
+  function open(id,day) {
     if (!id) return openAccount();
     keys = {}; message.blur(); log.hidden = true;
     today = phoneStatus?.today || new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Los_Angeles"}).format(Date.now()+studyClockOffset);
@@ -155,7 +158,7 @@ const openCalendar = (() => {
     $("calendarFace").getContext("2d").clearRect(0,0,36,36);
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    navigate(today);
+    navigate(day||today);
   }
   $("calendarPrev").onclick = () => shift(-1);
   $("calendarNext").onclick = () => shift(1);
