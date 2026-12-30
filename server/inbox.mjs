@@ -23,13 +23,13 @@ export function inboxStatus(db, id) {
     (SELECT release_id FROM update_receipts WHERE account_id=?) AS mailRead,
     (SELECT count(*) FROM direct_messages WHERE recipient_id=? AND seen=0) AS unread,
     (SELECT max(id) FROM direct_messages WHERE sender_id=?) AS sentId,
-    (SELECT json_object('id',m.id,'name',a.name,'kind',a.kind,'seen',m.seen)
+    (SELECT json_object('id',m.id,'name',a.name,'kind',a.kind,'seen',m.seen,'human',a.human)
       FROM direct_messages m JOIN accounts a ON a.id=m.sender_id
       WHERE m.recipient_id=? ORDER BY m.id DESC LIMIT 1) AS incoming`, id, id, id, id, id, id, id, id, id, id);
 }
 export function inboxSummary(status) {
   const {sentId, incoming, deposit, ...badges} = status || {};
-  const received = incoming ? JSON.parse(incoming) : null;
+  const received = incoming ? palmHuman.profile(JSON.parse(incoming)) : null;
   return { deposit:deposit?JSON.parse(deposit):null,release:latest, ...badges, balance:(badges.balanceCents || 0)/100,
     received, lastId:Math.max(sentId || 0, received?.id || 0) };
 }
@@ -71,12 +71,12 @@ export async function inboxRoute(db, account, data, reply, error) {
         sum(CASE WHEN recipient_id=? AND seen=0 THEN 1 ELSE 0 END) AS unread
       FROM direct_messages WHERE sender_id=? OR recipient_id=? GROUP BY peer
     )
-    SELECT a.id,a.username,a.name,a.kind,a.outfit,CASE WHEN m.photo_id IS NOT NULL THEN '📷 사진' ELSE m.body END AS preview,m.sent_at,
+    SELECT a.id,a.username,a.name,a.kind,a.outfit,a.human,CASE WHEN m.photo_id IS NOT NULL THEN '📷 사진' ELSE m.body END AS preview,m.sent_at,
       m.sender_id=? AS mine,coalesce(r.unread,0) AS unread
     FROM accounts a LEFT JOIN recent r ON r.peer=a.id
     LEFT JOIN direct_messages m ON m.id=r.last_id
     WHERE a.id<>? ORDER BY r.last_id DESC,a.name,a.username`, me, me, me, me, me, me);
-    return reply({ contacts: contacts.map(p => ({ ...p, outfit: JSON.parse(p.outfit) })) });
+    return reply({ contacts: contacts.map(p => palmHuman.profile({ ...p, outfit: JSON.parse(p.outfit) })) });
   }
   const peer = data.peer;
   const validId = id => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id);

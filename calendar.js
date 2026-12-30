@@ -122,7 +122,7 @@ const openCalendar = (() => {
       lastUpdate = Date.now();
       const person = data.person;
       $("calendarTitle").textContent = person.name + "의 달력";
-      icon($("calendarFace"),person.kind,person.outfit);
+      icon($("calendarFace"),person.kind,person.outfit,person.human);
       if (background && today === data.today && JSON.stringify(days) === JSON.stringify(data.days)) return;
       today = data.today;
       days = data.days;
@@ -187,6 +187,7 @@ const openCalendar = (() => {
     try {
       const result = await api("/calendar",{op:"workout",owner:id,day});
       if (id !== me.account_id) return;
+      if(result.credited)await humanUI.train("daily");
       dismiss();
       if (dialog.open && owner === id && days && month === day.slice(0,7)) {
         if (!days[day]?.some(e => e.type === "workout")) (days[day] ??= []).push({type:"workout"});

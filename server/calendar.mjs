@@ -29,7 +29,7 @@ export async function calendarRoute(db, account, data, reply, error) {
   const [year,number] = month.split('-').map(Number);
   const start = Date.UTC(year,number-1,1), end = Date.UTC(year,number,1)+86400000;
   const [profile,tasks,focus,workouts,credits] = await db.batch([
-    q('SELECT id,name,kind,outfit FROM accounts WHERE id=?',owner),
+    q('SELECT id,name,kind,outfit,human FROM accounts WHERE id=?',owner),
     q(`SELECT body,t,done,completed_on,scope,period FROM tasks WHERE account_id=? AND
         ((t>=? AND t<?) OR completed_on BETWEEN ? AND ? OR (scope='day' AND period BETWEEN ? AND ?)) ORDER BY t`,
       owner,start,end,month+'-01',month+'-31',month+'-01',month+'-31'),
@@ -55,5 +55,5 @@ export async function calendarRoute(db, account, data, reply, error) {
   for (const item of credits.results) add(campusDay(item.earned_at),item.kind==='focus'?
     {type:'focus',title:item.title,minutes:item.amount/10}:{type:'reward',title:item.title,amount:item.amount});
   for (const record of workouts.results) add(record.day,{type:'workout'});
-  return reply({person,month,today,days});
+  return reply({person:palmHuman.profile(person),month,today,days});
 }

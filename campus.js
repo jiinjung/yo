@@ -86,7 +86,7 @@ function updateSceneFriends() {
     return;
   }
   const present = [me, ...others].filter(sameScene);
-  const signature = JSON.stringify([scene, me.studio_id, me.studio_name, present.map((p) => [friendKey(p), p.account_id, p.name, p.kind, p.outfit, p.away])]);
+  const signature = JSON.stringify([scene, me.studio_id, me.studio_name, present.map((p) => [friendKey(p), p.account_id, p.name, p.kind, p.outfit, p.human, p.away])]);
   sceneFriends.hidden = false;
   if (signature === sceneFriendsJSON) return;
   sceneFriendsJSON = signature;
@@ -99,7 +99,7 @@ function updateSceneFriends() {
     badge.type = "button";
     badge.onclick = () => showPlayerCalendar(p);
     face.width = face.height = 36;
-    icon(face, appearanceOf(p), p.outfit);
+    icon(face, appearanceOf(p), p.outfit,p.human);
     badge.append(face, document.createTextNode(p === me ? p.name + " (나)" : p.name + (p.away ? " · 다른 탭에 가 있는 중이에요" : "")));
     sceneFriends.append(badge);
   }
@@ -140,7 +140,7 @@ function activityLabel(p) {
 }
 function renderCampusMap() {
   const players = joined ? [me, ...others] : [];
-  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.account_id, p.name, p.kind, p.outfit, locationOf(p), p.studio_id, p.studio_name, p.activity, p.cafeItem, p.away, activityLabel(p)])]);
+  const signature = JSON.stringify([selectedPlace, failures, campusSyncReady, players.map(p => [p === me ? "self" : friendKey(p), p.account_id, p.name, p.kind, p.outfit, p.human, locationOf(p), p.studio_id, p.studio_name, p.activity, p.cafeItem, p.away, activityLabel(p)])]);
   if (signature === campusMapJSON) return;
   campusMapJSON = signature;
   for (const button of document.querySelectorAll(".map-place")) {
@@ -158,7 +158,7 @@ function renderCampusMap() {
       cv.width = cv.height = 36;
       cv.title = p === me ? p.name + " (나)" : p.name + (p.away ? " · 다른 탭에 가 있는 중이에요" : "");
       cv.setAttribute("aria-label", cv.title);
-      icon(cv, appearanceOf(p), p.outfit);
+      icon(cv, appearanceOf(p), p.outfit,p.human);
       faces.append(cv);
     }
   }
@@ -173,7 +173,7 @@ function renderCampusMap() {
   }
   for (const p of present) {
     const row = document.createElement("button"), cv = document.createElement("canvas"), text = document.createElement("span"), state = document.createElement("small");
-    cv.width = cv.height = 36; icon(cv, appearanceOf(p), p.outfit);
+    cv.width = cv.height = 36; icon(cv, appearanceOf(p), p.outfit,p.human);
     text.textContent = p.name + (p === me ? " (나)" : "");
     state.textContent = (p.location==="studio"?studioUI.name(p)+" · ":"")+activityLabel(p); text.append(document.createElement("br"), state);
     row.append(cv, text);

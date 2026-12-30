@@ -2,6 +2,7 @@ import { scryptAsync } from '@noble/hashes/scrypt.js';
 
 import { petRoute } from './pets.mjs';
 import { studioRoute } from './studio.mjs';
+import '../human-model.js';
 import { agendaRoute } from './agenda.mjs';
 import { calendarRoute, campusDay } from './calendar.mjs';
 import { shopRoute, variants, ownedFor } from './shop.mjs';
@@ -31,7 +32,7 @@ export function validOutfit(outfit) {
     oneOf(['top','tube','hoodie','bowDress','slipDress']) &&
     oneOf(['trench','shortCoat','hoodie']);
 }
-const publicAccount = a => a ? { id: a.id, username: a.username, name: a.name, kind: a.kind, outfit: JSON.parse(a.outfit) } : null;
+const publicAccount = a => a ? palmHuman.profile({ id:a.id, username:a.username, name:a.name, kind:a.kind, outfit:JSON.parse(a.outfit), human:a.human }) : null;
 function rawSession(req) {
   const token = req.headers.get('cookie')?.split(';').map(s => s.trim()).find(s => s.startsWith('quadSession='))?.slice(12);
   return /^[a-f0-9]{64}$/.test(token || '') ? token : '';
@@ -40,7 +41,7 @@ async function digest(token) { return hex(new Uint8Array(await crypto.subtle.dig
 export async function currentAccount(req, DB) {
   const token = rawSession(req);
   if (!token) return null;
-  const found = await rows(DB, 'SELECT a.id,a.username,a.name,a.kind,a.outfit,a.closet FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?', await digest(token), Date.now());
+  const found = await rows(DB, 'SELECT a.id,a.username,a.name,a.kind,a.outfit,a.human,a.closet FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?', await digest(token), Date.now());
   return found[0] || null;
 }
 function sessionCookie(value, age = SESSION_AGE) {
@@ -108,7 +109,7 @@ export async function studyBoard(DB, account) {
       COALESCE(a.name,t.name) AS name,COALESCE(a.kind,0) AS kind,a.username,
       CASE WHEN t.account_id=? THEN 1 ELSE 0 END AS mine
       FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id WHERE ${onBoard(today)} ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || '', today),
-    query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM workout_rewards w WHERE w.account_id=a.id) OR EXISTS(SELECT 1 FROM bank_entries b WHERE b.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
+    query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit,a.human FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM workout_rewards w WHERE w.account_id=a.id) OR EXISTS(SELECT 1 FROM bank_entries b WHERE b.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
     ...(account ? [inboxStatus(DB, account.id),...plannerQueries(DB,account.id,today,now)] : []),
   ]);
   return { today, plan:account?plannerState(plan,today):null, owned: account ? ownedFor(account) : [], inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
@@ -157,9 +158,10 @@ export async function studyRoute(req, DB, bucket) {
       if (data.outfit && Object.keys(data.outfit).length) return error('옷은 가입한 후 매장에서 구매해 주세요.',403);
       const salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = hex(await hashPassword(password, salt));
       const accountId = crypto.randomUUID(), name = typeof data.name === 'string' ? data.name.trim().slice(0, 16) || username : username;
-      const kind = Number.isInteger(data.kind) && data.kind >= 0 && data.kind <= 4 ? data.kind : 0;
-      await rows(DB, 'INSERT OR IGNORE INTO accounts(id,username,name,kind,password_salt,password_hash,created_at,outfit) VALUES(?,?,?,?,?,?,?,?)', accountId, username, name, kind, salt, hash, Date.now(), JSON.stringify(data.outfit || {}));
-      account = (await rows(DB, 'SELECT id,username,name,kind,outfit FROM accounts WHERE id=?', accountId))[0];
+      const kind = palmHuman.validKind(data.kind) ? data.kind : 0;
+      if(data.human!==undefined&&!palmHuman.valid(data.human))return error('캐릭터 설정을 확인해 주세요.');
+      await rows(DB, 'INSERT OR IGNORE INTO accounts(id,username,name,kind,password_salt,password_hash,created_at,outfit,human) VALUES(?,?,?,?,?,?,?,?,?)', accountId, username, name, kind, salt, hash, Date.now(), JSON.stringify(data.outfit || {}),kind===7?palmHuman.encoded(data.human):null);
+      account = (await rows(DB, 'SELECT id,username,name,kind,outfit,human FROM accounts WHERE id=?', accountId))[0];
       if (!account) return error('이미 사용 중인 아이디예요.', 409);
     } else {
       const hash = await hashPassword(password, account?.password_salt || '00000000000000000000000000000000');
@@ -198,17 +200,20 @@ export async function studyRoute(req, DB, bucket) {
   }
   if (path === '/auth/profile') {
     if (data.owner !== undefined && data.owner !== account.id) return error('계정이 바뀌었어요. 옷장을 다시 열어 주세요.',409);
-    if (typeof data.name !== 'string' || !data.name.trim() || !Number.isInteger(data.kind) || data.kind < 0 || data.kind > 4) return error('이름과 캐릭터를 확인해 주세요.');
+    if (typeof data.name !== 'string' || !data.name.trim() || !palmHuman.validKind(data.kind)) return error('이름과 캐릭터를 확인해 주세요.');
     account.name = data.name.trim().slice(0, 16); account.kind = data.kind;
+    if(data.human!==undefined&&!palmHuman.valid(data.human))return error('캐릭터 설정을 확인해 주세요.');
+    const human=account.kind===7&&data.human!==undefined?palmHuman.encoded(data.human):null;
+    if(human)account.human=human;
     if (data.outfit !== undefined && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');
     if (data.outfit !== undefined) {
       const owned = ownedFor(account);
       if (!variants(data.outfit).every(key => owned.includes(key))) return error('먼저 이 색상을 구매해 주세요.',403);
       account.outfit = JSON.stringify(data.outfit);
-      await rows(DB, 'UPDATE accounts SET name=?,kind=?,closet=coalesce(closet,?),outfit=? WHERE id=?',
-        account.name, account.kind, JSON.stringify(owned), account.outfit, account.id);
+      await rows(DB, 'UPDATE accounts SET name=?,kind=?,human=coalesce(?,human),closet=coalesce(closet,?),outfit=? WHERE id=?',
+        account.name, account.kind, human, JSON.stringify(owned), account.outfit, account.id);
     } else {
-      await rows(DB, 'UPDATE accounts SET name=?,kind=? WHERE id=?', account.name, account.kind, account.id);
+      await rows(DB, 'UPDATE accounts SET name=?,kind=?,human=coalesce(?,human) WHERE id=?', account.name, account.kind, human, account.id);
     }
     return reply({ account: publicAccount(account) });
   }

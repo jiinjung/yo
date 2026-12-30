@@ -12,7 +12,7 @@ const studioUI = (() => {
     const people=[me,...others].filter(p=>p.location==="studio"&&p.studio_id===user.id);
     const face=document.createElement("canvas"), info=document.createElement("span"), sub=document.createElement("small"),
       enter=document.createElement("b");
-    face.width=face.height=36; icon(face,user.kind,user.outfit);
+    face.width=face.height=36; icon(face,user.kind,user.outfit,user.human);
     info.append(self?"내 방":user.name+"의 방");
     sub.textContent="@"+user.username+" · "+(people.length ? people.length+"명"+(people.some(p=>p.account_id===user.id&&!p.away)?" · 주인 있음":"") : "빈 방");
     info.append(sub);
@@ -149,7 +149,7 @@ const studioUI = (() => {
   function seated(p,x,y,t) {
     if(!["sleep","sit","study"].includes(p.activity))return false;
     const sleeping=p.activity==="sleep";
-    at(x,y,()=>sprite(appearanceOf(p),0,sleeping,true,false,p.outfit));
+    at(x,y,()=>sprite(appearanceOf(p),0,sleeping,true,false,p.outfit,p.human));
     if(sleeping){
       box(x-16,y-7,33,14,"#8bbba6","#315978");r(x-15,y-6,31,3,"#ceebca");
       label(x+17,y-24,"Zz",dark,10);

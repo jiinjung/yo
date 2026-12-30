@@ -325,7 +325,7 @@ const ralphArt=(()=>{
       c.imageSmoothingEnabled=false;r(0,0,192,144,"#fff3d8");c.save();c.beginPath();c.rect(7,6,178,119);c.clip();
       c.drawImage(makeCampusBackground("ralph"),615,158,178,119,7,6,178,119);
       for(let [who,x] of [[first,62],[second,126]]){
-        shadow(x,114,28,6);paintPixelCanvas(mini,()=>at(20,51,()=>sprite(appearanceOf(who),0,false,false,false,who.outfit)));
+        shadow(x,114,28,6);paintPixelCanvas(mini,()=>at(20,51,()=>sprite(appearanceOf(who),0,false,false,false,who.outfit,who.human)));
         c.drawImage(mini,x-36,21,72,101);
       }
       r(7,6,178,119,"#ffb06230");

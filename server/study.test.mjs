@@ -1431,3 +1431,55 @@ test('personal habits, local-day reports and a single seven-day studio prize',as
   assert.equal(report.cash.total,500);assert.equal(report.stay.place,'coho');assert.equal(report.stay.seconds,60);
   assert.equal((await req('retire',{id})).status,200);
 });
+
+test('a human design persists per account, even after switching characters, and syncs with friends', async t => {
+  const {call,signup}=fixture(t);
+  const a=await signup('avatar_owner'),b=await signup('avatar_friend');
+  const human={iris:'#369ACE',skin:'#ad6647',style:4,fringe:0,eye:9,glasses:2,train:false,slim:0};
+  const profile={kind:7,name:'캠퍼스',human,owner:a.data.account.id};
+  const saved=await call('/auth/profile',profile,a.cookie);
+  assert.equal(saved.status,200);
+  const expected={...palmHuman.defaults,...human};
+  assert.deepEqual(saved.data.account.human,expected);
+  assert.equal((await call('/auth/profile',profile,b.cookie)).status,409);
+  await call('/auth/profile',{kind:2,name:'친구'},a.cookie);
+  const restored=await call('/auth/profile',{kind:7,name:'캠퍼스',outfit:{}},a.cookie);
+  assert.deepEqual(restored.data.account.human,expected);
+  assert.deepEqual((await call('/auth/me',undefined,a.cookie)).data.account.human,expected);
+  const player={kind:7,id:crypto.randomUUID(),name:'캠퍼스',seat:-1,x:320,y:270,location:'oval'};
+  const sent=await call('/sync',{...player,human:{eye:1}},a.cookie);
+  assert.equal(sent.status,200);
+  const guest={...player,id:crypto.randomUUID(),human:{muscle:8}};
+  const room=await call('/sync',guest);
+  assert.deepEqual(room.data.g.find(p=>!p.self).human,expected);
+  assert.equal(room.data.g.find(p=>p.self).human.muscle,8);
+  const study=await call('/study',undefined,b.cookie);
+  assert.deepEqual(study.data.members.find(p=>p.id===profile.owner).human,expected);
+});
+
+test('human choices validate on signup, profile updates and guest requests', async t=>{
+  const {call}=fixture(t);
+  const profile={kind:7,name:'새친구',human:{hair:'#c26581',length:10}};
+  const a=await call('/auth/signup',{...profile,username:'human_user',password:'a test passphrase 123'});
+  assert.equal(a.data.account.human.length,10);
+  const player={id:crypto.randomUUID(),seat:-1,x:320,y:270,location:'main'};
+  for(const invalid of [{kind:5},{kind:6},{kind:8},...[{train:1},{eye:11},{style:6},{muscle:-1},{slim:1.5},{skin:'bad'},{id:3},null,[]].map(human=>({human}))]){
+    assert.equal((await call('/auth/profile',{...profile,...invalid},a.cookie)).status,400);
+    assert.equal((await call('/sync',{...player,...profile,...invalid})).status,400);
+  }
+  assert.equal((await call('/auth/me',undefined,a.cookie)).data.account.human.hair,'#c26581');
+});
+
+test('gym and calendar changes respect manual height, limits and opting out',()=>{
+  const h=palmHuman.normalize({muscle:8,slim:8,height:4});
+  assert.deepEqual(palmHuman.exercise(h,'upper'),{...h,muscle:9});
+  assert.deepEqual(palmHuman.exercise(h,'pullup'),{...h,muscle:9});
+  const grow={...h,grow:true};
+  assert.deepEqual(palmHuman.exercise(grow,'pullup'),{...grow,height:5,muscle:9});
+  assert.deepEqual(palmHuman.exercise(grow,'daily'),{...grow,muscle:9,slim:9});
+  assert.deepEqual(palmHuman.exercise({...grow,height:10},'pullup'),{...grow,height:10,muscle:9});
+  assert.deepEqual(palmHuman.exercise(h,'lower'),{...h,slim:9});
+  assert.deepEqual(palmHuman.exercise(h,'daily'),{...h,muscle:9,slim:9});
+  assert.deepEqual(palmHuman.exercise({...h,train:false},'daily'),{...h,train:false});
+  assert.deepEqual(palmHuman.exercise({...h,muscle:10,slim:10},'daily'),{...h,muscle:10,slim:10});
+});

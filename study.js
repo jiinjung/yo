@@ -25,6 +25,11 @@ function setAccount(value, restoreProfile = false) {
   profile.title = account ? '내 달력 · 연필을 누르면 캐릭터 변경' : '캐릭터 변경';
   postTask.disabled = !account || studyBusy;
   taskInput.disabled = !account;
+  if (!changed && account && !edit.open && !humanUI.saving() &&
+      (account.kind!==me.kind || (account.kind===7 && JSON.stringify(account.human)!==JSON.stringify(me.human)))) {
+    me.kind=account.kind;me.human=palmHuman.normalize(account.human);
+    rememberCharacter();profileView();
+  }
   if (!changed && account && JSON.stringify(me.outfit) !== JSON.stringify(account.outfit)) {
     me.outfit = account.outfit;
     profileView();
@@ -34,8 +39,10 @@ function setAccount(value, restoreProfile = false) {
     me.outfit = account ? account.outfit || {} : guestOutfit();
     if (account) {
       me.name = account.name; me.kind = account.kind; pick = me.kind;
+      me.human=palmHuman.normalize(account.human);
+      humanDraft={...me.human};humanUI.list();
       nick.value = me.name; highlight();
-      try { localStorage.palm = JSON.stringify({ name: me.name, kind: me.kind }); } catch {}
+      rememberCharacter();
     }
     profileView();
   }
@@ -114,7 +121,7 @@ $('authForm').onsubmit = async event => {
   $('authStatus').textContent = authMode === 'signup' ? '계정을 만들고 있어요…' : '로그인 중…';
   ++studyRevision;
   try {
-    const data = await api('/auth/' + authMode, { username: $('loginId').value, password, name: nick.value.trim() || me.name, kind: pick });
+    const data = await api('/auth/' + authMode, { username: $('loginId').value, password, name: nick.value.trim() || me.name, kind: pick, human:pick===7?humanDraft:undefined });
     setAccount(data.account, true);
     $('loginPassword').value = $('passwordConfirm').value = '';
     $('authDialog').close();
@@ -131,11 +138,21 @@ $('logoutAccount').onclick = async () => {
   } catch (error) { $('authStatus').textContent = error.message; }
   finally { $('logoutAccount').disabled = false; }
 };
-async function saveAccountProfile() {
-  if (!account) return;
+async function saveAccountProfile(profile) {
+  const owner=account?.id;
+  if(!owner)return false;
   ++studyRevision;
-  try { const data = await api('/auth/profile', { name: me.name, kind: me.kind }); setAccount(data.account); await refreshStudy(); }
-  catch (error) { toast('계정 프로필을 저장하지 못했어요. ' + error.message); }
+  try {
+    const data=await api('/auth/profile',{owner,name:profile.name,kind:profile.kind,human:profile.kind===7?profile.human:undefined});
+    if(owner!==account?.id)return false;
+    ++studyRevision;
+    setAccount(data.account);
+    return true;
+  } catch(error) {
+    if(edit.open)$('humanError').textContent=error.message;
+    else toast('계정 프로필을 저장하지 못했어요. '+error.message);
+    return false;
+  }
 }
 async function sendTask(op, id, body, extra={}) {
   if (!account) return openAccount();
@@ -304,7 +321,7 @@ function renderStudy() {
   for (const group of sorted) {
     const section = document.createElement('section'); section.className = 'study-person'; section.dataset.account = group.id;
     const heading = document.createElement('div'); heading.className = 'study-person-heading';
-    const avatar = document.createElement('canvas'); avatar.width = avatar.height = 36; icon(avatar, group.kind, group.outfit);
+    const avatar = document.createElement('canvas'); avatar.width = avatar.height = 36; icon(avatar, group.kind, group.outfit,group.human);
     const title = document.createElement('h3'); title.textContent = group.name + '의 할 일' + (group.id === account?.id ? ' · 나' : '');
     const detail = document.createElement('small'); detail.textContent = group.legacy ? '이전 게시판 · 24시간 후 만료' : '@' + group.username + ' · ' + group.tasks.filter(t => t.done).length + '/' + group.tasks.length + ' 완료';
     const text = document.createElement('div'); text.append(title, detail); heading.append(avatar, text); section.append(heading);

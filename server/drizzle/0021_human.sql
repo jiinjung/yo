@@ -1,0 +1,2 @@
+ALTER TABLE accounts ADD COLUMN human TEXT;
+ALTER TABLE guests ADD COLUMN human TEXT;

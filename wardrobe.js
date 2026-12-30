@@ -151,7 +151,7 @@ function renderFitting() {
   paintPixelCanvas($("fitPreview"), () => {
     if (me.location === "aritzia") drawAritziaMirror();
     else drawAloMirror();
-    at(fittingLook.tote ? 65 : 59,43,() => sprite(me.kind,0,false,false,true,fittingLook));
+    at(fittingLook.tote ? 65 : 59,43,() => sprite(me.kind,0,false,false,true,fittingLook,me.human));
   });
 }
 function drawAloMirror() {
@@ -234,7 +234,7 @@ const studioCloset = (() => {
       }
       oval(52,56,34,8,"#fef3d4","#98603f");e(52,56,31,6,"#7eaca0");
       shadow(52,56,17,3);
-      at(look.tote?58:52,54,()=>sprite(me.kind,0,false,false,true,look));
+      at(look.tote?58:52,54,()=>sprite(me.kind,0,false,false,true,look,me.human));
     });
     wearing.replaceChildren();
     for(const [item,color] of Object.entries(look)) {

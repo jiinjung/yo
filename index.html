@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="companions.css" />
     <link rel="stylesheet" href="planner.css" />
     <link rel="stylesheet" href="agenda.css" />
+    <link rel="stylesheet" href="human.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -874,8 +875,28 @@
       <button id="editAccount" class="account-link">로그인 / 회원가입</button>
       <p id="intro">캐릭터와 닉네임을 골라 주세요.</p>
       <div id="choices"></div>
-      <input id="nick" placeholder="닉네임" maxlength="12" />
+      <button id="humanOpen" type="button" hidden>사람 꾸미기</button>
+      <section id="humanStudio" hidden aria-labelledby="humanTitle">
+        <div class="hs-top"><button type="button" id="humanBack">캐릭터 목록</button>
+          <h2 id="humanTitle">사람 꾸미기</h2><button id="humanUndo" type="button">되돌리기</button></div>
+        <div class="hs-main">
+          <div class="hs-stage">
+            <canvas id="humanCanvas" width="152" height="164" aria-label="사람 캐릭터 실시간 미리보기"></canvas>
+            <div class="hs-camera">
+              <button id="humanZoom" type="button" aria-pressed="false">얼굴 확대</button>
+              <button id="humanClothes" type="button" hidden>의상 보기</button>
+              <button id="humanRandom" type="button">랜덤</button>
+            </div>
+          </div>
+          <div class="hs-inspector">
+            <div id="humanTabs"><button data-part="face" type="button">얼굴</button><button data-part="hair" type="button">헤어</button><button data-part="colors" type="button">색상</button><button data-part="body" type="button">체형</button></div>
+            <div id="humanTools"></div>
+          </div>
+        </div>
+      </section>
+      <input id="nick" aria-label="닉네임" placeholder="닉네임" maxlength="12" />
       <button class="panel red" id="save">입장하기</button>
+      <div id="humanError" role="alert"></div>
     </dialog>
 
     <dialog id="authDialog" aria-labelledby="authTitle">
@@ -925,6 +946,8 @@
       <button class="panel red" id="closeRoster">닫기</button>
     </dialog>
 
+    <script defer src="human-model.js"></script>
+    <script defer src="human-art.js"></script>
     <script defer src="app.js"></script>
     <script defer src="coho.js"></script>
     <script defer src="blue-bottle.js"></script>
@@ -934,6 +957,7 @@
     <script defer src="alo.js"></script>
     <script defer src="aritzia.js"></script>
     <script defer src="wardrobe.js"></script>
+    <script defer src="human-editor.js"></script>
     <script defer src="ikea-catalog.js"></script>
     <script defer src="ikea-art.js"></script>
     <script defer src="ikea.js"></script>

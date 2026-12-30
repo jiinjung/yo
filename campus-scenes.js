@@ -790,15 +790,15 @@ function drawCafeSeatedGuest(p, x, y, t) {
   const shop = cafeShops[p.location];
   const chair = shop.zones && shop.seats.find(s=>s.id===p.seat);
   const inward = chair?.zone === "sofa" ? (chair.x > 488 ? -1 : 1) : p.seat % 2 === 0 ? 1 : -1;
-  const kind = appearanceOf(p), color = characterColors[kind];
+  const kind = appearanceOf(p), color = kind===7?humanArt.skin(p.human):characterColors[kind];
   const bob = casual ? Math.round(Math.sin(t / 175)) : serious && Math.sin(t / 700) > 0.7 ? 1 : 0;
   at(x, y, () => {
     // The lifted body and forward feet distinguish sitting from standing beside a chair.
     const bodyY = chair && p.activity === "sit" ? -1 : -5;
-    at(0, bodyY + bob, () => sprite(kind, 0, false, true, false, p.outfit));
+    at(0, bodyY + bob, () => sprite(kind, 0, false, true, false, p.outfit,p.human));
     for (const side of [-1, 1]) {
       const footY = chair ? bodyY - 1 + bob : 1 + (casual && side === -inward ? bob : 0);
-      oval(side * 5, footY, 4, 2, color);
+      oval(side * 5, footY, 4, 2, kind===7?"#fff9ea":color);
     }
     if(p.location==="ralph"&&p.activity==="novel")ralphArt.book(t);
     else if (p.activity==="study"&&p.location==="bluebottle"&&chair.zone==="steps"){
@@ -826,7 +826,7 @@ function drawCafeSeatedGuest(p, x, y, t) {
       r(-inward * 13 - 1, handY + 2, 3, 10, color);
       oval(-inward * 14, handY, 3, 3, color);
       // Laughing mouth and light motion marks accompany an enthusiastic raised hand.
-      oval(kind === 2 ? -1 : 0, characterFaceY(kind) - outfitLift(kind, p.outfit) - 5 + bob, 3, 2, "#82404c", dark);
+      if(kind!==7)oval(kind === 2 ? -1 : 0, characterFaceY(kind) - outfitLift(kind, p.outfit) - 5 + bob, 3, 2, "#82404c", dark);
       r(-inward * 20, handY - 5, 2, 4, "#ffec9e");
       r(-inward * 24, handY, 3, 1, "#ffec9e");
     }

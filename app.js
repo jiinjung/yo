@@ -444,14 +444,14 @@ function dumbbell(x, y) {
   }
 }
 // NPC appearance follows its stable ID, so server bots and public visitors match.
-// Player kinds 0–4 are shared with /sync; the two NPC appearances use 5–6.
-const characterColors = ["#ffa9c8", "#c8e779", "#77d4ed", "#f5c0db", "#c8a8e6", "#d9ac7e", "#efc28f"];
+// Kinds 5–6 belong to campus NPCs. The customizable player uses 7.
+const characterColors = ["#ffa9c8", "#c8e779", "#77d4ed", "#f5c0db", "#c8a8e6", "#d9ac7e", "#efc28f", "#f4bc92"];
 function appearanceOf(p) {
   const uid = p.uid || p.id?.slice(0, 10);
   return uid === "22222222-2" ? 5 : uid === "11111111-1" ? 6 : p.kind;
 }
-function characterName(p) { return ["푸린", "치코리타", "꼬부기", "뮤", "메타몽", "이브이", "오박사"][appearanceOf(p)]; }
-function characterLabelHeight(p) { return 40 + (p.outfit?.cap ? 6 : 0); }
+function characterName(p) { return ["푸린", "치코리타", "꼬부기", "뮤", "메타몽", "이브이", "오박사", "사람"][appearanceOf(p)]; }
+function characterLabelHeight(p) { return (p.kind===7 ? 44+Math.ceil((p.human?.height??5)*.8) : 40) + (p.outfit?.cap ? 6 : 0); }
 function pixelShape(points, color) {
   // Scan each row rather than smoothing polygon edges on the pixel canvas.
   const top = Math.min(...points.map(p => p[1])), bottom = Math.max(...points.map(p => p[1]));
@@ -679,7 +679,8 @@ function spriteSize(k) {
   }
   return spriteSizes.get(k);
 }
-function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true, outfit) {
+function sprite(k, b = 0, sleep = false, hideFeet = false, holdingProps = true, outfit, human) {
+  if(k===7)return humanArt.draw(human,outfit,b,sleep,hideFeet);
   if (outfit && k < 5 && Object.keys(outfit).length) {
     drawDressedSprite(k, Math.round(b), sleep, hideFeet, outfit);
     return;
@@ -879,7 +880,8 @@ let id =
     Array.from(crypto.getRandomValues(new Uint8Array(18)), (v) =>
       v.toString(16).padStart(2, "0"),
     ).join(""),
-  names = ["푸린", "치코리타", "꼬부기", "뮤", "메타몽"],
+  names = {0:"푸린",1:"치코리타",2:"꼬부기",3:"뮤",4:"메타몽",7:"사람"},
+  humanDraft = palmHuman.normalize(),
   me = {
     id,
     x: 320,
@@ -889,6 +891,7 @@ let id =
     cafeItem: "",
     outfit: {},
     kind: 0,
+    human:palmHuman.normalize(),
     name: "푸린" + (10 + Math.floor(Math.random() * 90)),
   },
   pick,
@@ -904,7 +907,8 @@ let id =
   timer;
 try {
   const saved = JSON.parse(localStorage.palm || "{}");
-  if (Number.isInteger(saved.kind) && saved.kind >= 0 && saved.kind < names.length) me.kind = saved.kind;
+  if (palmHuman.validKind(saved.kind)) me.kind = saved.kind;
+  me.human = palmHuman.normalize(saved.human);
   if (typeof saved.name === "string") me.name = saved.name.slice(0, 16);
 } catch {}
 // 버튼, 캐릭터 선택, 소리, 안내 문구를 연결합니다.
@@ -914,7 +918,16 @@ function toast(t) {
   clearTimeout(timer);
   timer = setTimeout(() => (hint.hidden = true), 2800);
 }
-function icon(el, k, outfit) {
+function rememberCharacter(){
+  try {localStorage.palm=JSON.stringify({name:me.name,kind:me.kind,human:me.human});} catch {}
+}
+function icon(el, k, outfit, human) {
+  if(k===7){
+    const ctx=el.getContext("2d");
+    ctx.clearRect(0,0,el.width,el.height);
+    humanArt.icon(ctx,human,outfit);
+    return;
+  }
   let old = c;
   c = el.getContext("2d");
   c.clearRect(0, 0, 36, 36);
@@ -933,25 +946,30 @@ for (let j = 0; j < 17; j++) {
 }
 c = world.getContext("2d");
 function profileView() {
-  icon(face, me.kind, me.outfit);
+  icon(face, me.kind, me.outfit,me.human);
   who.textContent = me.name;
 }
 profileView();
-names.forEach((n, i) => {
+Object.entries(names).forEach(([id,n]) => {
+  const i=Number(id);
   let b = document.createElement("button");
   b.type = "button";
   b.setAttribute("aria-label", n + " 선택");
   b.innerHTML = "<canvas width=36 height=36></canvas>" + n;
-  choices.append(b);
+  b.dataset.kind=i;choices.append(b);
   icon(b.firstChild, i);
   b.onclick = () => {
     if (nick.value.startsWith(names[pick])) nick.value = n + nick.value.slice(names[pick].length);
     pick = i;
     highlight();
+    if(i===7)humanUI.open();
   };
 });
 function highlight() {
-  [...choices.children].forEach((b, i) => {
+  $('humanOpen').hidden=pick!==7;
+  [...choices.children].forEach(b => {
+    const i=Number(b.dataset.kind);
+    if(i===7)icon(b.firstChild,7,{},humanDraft);
     b.classList.toggle("on", pick === i);
     b.setAttribute("aria-pressed", String(pick === i));
   });
@@ -964,22 +982,28 @@ function editCharacter() {
   keys = {};
   editTitle.textContent = joined ? "캐릭터 선택" : "Palm Quad";
   save.textContent = joined ? "변경하기" : "입장하기";
+  humanDraft=palmHuman.normalize(me.human);
+  humanUI.list();
   pick = me.kind;
   nick.value = me.name;
   highlight();
   edit.showModal();
 };
-save.onclick = () => {
-  me.kind = pick;
-  me.name = nick.value.trim() || names[pick];
-  try {
-    localStorage.palm = JSON.stringify({ name: me.name, kind: pick });
-  } catch {}
+save.onclick = async () => {
+  if(save.disabled)return;
+  const profile={kind:pick,name:nick.value.trim()||names[pick],human:palmHuman.normalize(humanDraft)};
+  if(account){
+    save.disabled=true;
+    const ok=await saveAccountProfile(profile);
+    save.disabled=false;
+    if(!ok)return;
+  }
+  Object.assign(me,profile);
+  rememberCharacter();
   joined = active = true;
   document.body.classList.remove("waiting");
   profileView();
   edit.close();
-  saveAccountProfile();
   sync();
 };
 nick.onkeydown = (e) => {
@@ -1076,10 +1100,11 @@ function showActions(bed = -1) {
     b.hidden = bed >= 10 ? !["sleep", "work", "reels"].includes(b.dataset.mode) : !actionAtPlace(b.dataset.mode);
   act.showModal();
 }
-function workout(kind, mode, t, outfit) {
+function workout(kind, mode, t, outfit, human) {
   const lower = mode === "lower",
     phase = t / (workoutDuration[mode] || workoutDuration.upper),
     amount = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+  if(kind===7)return humanArt.draw(human,outfit,0,false,false,mode,amount);
   const skin = characterColors[kind];
   const body = (hideFeet = false) => sprite(kind, 0, false, hideFeet, false, outfit);
   function limb(x0, y0, x1, y1) {
@@ -1142,7 +1167,7 @@ function gymPreview(t) {
     at(28, 47, () => {
       if (mode === "pullup") c.scale(0.6, 0.6);
       if (mode === "pullup") pullupRig(0, 0);
-      workout(me.kind, mode, t, me.outfit);
+      workout(me.kind, mode, t, me.outfit,me.human);
     });
   }
   c = old;
@@ -1412,6 +1437,7 @@ for (let [i, mode] of ["study", "todo", "gym", "sleep", "work", "reels", "play",
   actOptions.append(btn);
 }
 edit.oncancel = (e) => {
+  if(!$('humanStudio').hidden){e.preventDefault();humanUI.list();return;}
   if (!joined) e.preventDefault();
 };
 
@@ -1807,7 +1833,7 @@ function frame(t) {
       }
       if (p.seat >= 15 && p.seat <= 16) {
         let elapsed = Math.max(0, t - (p.startedAt || 0));
-        at(x, y, () => workout(appearanceOf(p), p.activity, elapsed, p.outfit));
+        at(x, y, () => workout(appearanceOf(p), p.activity, elapsed, p.outfit,p.human));
         if (p === me) {
           let reps = Math.floor(elapsed / (workoutDuration[p.activity] || workoutDuration.upper));
           box(x - 13, y + 4, 27, 10, "#214640");
@@ -1818,7 +1844,7 @@ function frame(t) {
           bodyHeight + (p.activity === "pullup" ? 35 : p.activity === "lower" ? 12 : 0)), p]);
         continue;
       }
-      at(x, y - Math.abs(b), () => sprite(appearanceOf(p), b, sleeping, false, !p.activity, p.outfit));
+      at(x, y - Math.abs(b), () => sprite(appearanceOf(p), b, sleeping, false, !p.activity, p.outfit,p.human));
       if(p.location==="ralph"&&ralphArt.pair(p,x,y,t)){
         labels.push([x,y-characterLabelHeight(p),p]);continue;
       }
@@ -1890,7 +1916,7 @@ async function sync() {
       method: "POST",
       credentials: "include",
       keepalive: true,
-      body: JSON.stringify({ ...me, roomFormat:4, petCare:true, claimGifts:companions.claim(), ralph:ralphCommand, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
+      body: JSON.stringify({ ...me, human:me.kind===7 ? me.human:undefined, roomFormat:4, petCare:true, claimGifts:companions.claim(), ralph:ralphCommand, screen: screenCommand, seq: ++presenceSequence, away: sentAway, x: Math.round(me.x), y: Math.round(me.y), msg }),
       signal: AbortSignal.timeout(6000),
     });
     if (res.status===401 && sentStudio && sentStudio===me.studio_id) {
@@ -1928,6 +1954,7 @@ async function sync() {
         return {
           ...prev,
           ...p,
+          startedAt:prev?.activity===p.activity?prev.startedAt:performance.now(),
           ...(movedScene?{said:"",until:0}:{}),
           visitor: false,
           seat: p.seat ?? -1,
@@ -2031,7 +2058,7 @@ document.querySelector("#chatbox form").onsubmit = (ev) => {
 onpagehide = () => {
   if (!joined) return;
   active = false;
-  navigator.sendBeacon(ENDPOINT, JSON.stringify({ ...me, seq: ++presenceSequence, x: 0, y: 150, leave: true }));
+  navigator.sendBeacon(ENDPOINT, JSON.stringify({ ...me, human:me.kind===7?me.human:undefined, seq: ++presenceSequence, x: 0, y: 150, leave: true }));
 };
 onpageshow = () => {
   active = joined;
@@ -2043,7 +2070,7 @@ setInterval(sync, 650);
 document.addEventListener("visibilitychange", () => {
   if (joined && active && document.hidden) {
     leaveSeat();
-    navigator.sendBeacon(ENDPOINT, JSON.stringify({ ...me, seq: ++presenceSequence, away: true, x: Math.round(me.x), y: Math.round(me.y) }));
+    navigator.sendBeacon(ENDPOINT, JSON.stringify({ ...me, human:me.kind===7?me.human:undefined, seq: ++presenceSequence, away: true, x: Math.round(me.x), y: Math.round(me.y) }));
   }
   sync();
 });

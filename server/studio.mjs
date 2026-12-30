@@ -90,11 +90,11 @@ export async function studioRoute(db, account, data, reply, error) {
   if(op==='buy'||op==='inventory')return furnitureOrder(db,account.id,data,reply,error);
   if (op==='list') {
     const search = typeof data.search==='string' ? data.search.trim().toLowerCase().slice(0,32) : '';
-    const [result] = await db.batch([db.prepare(`SELECT id,name,username,kind,outfit FROM accounts
+    const [result] = await db.batch([db.prepare(`SELECT id,name,username,kind,outfit,human FROM accounts
       WHERE id=? OR instr(lower(name),?) OR instr(username,?)
       ORDER BY id=? DESC, EXISTS (SELECT 1 FROM guests WHERE account_id=accounts.id AND t>?) DESC, name,username LIMIT 81`)
       .bind(account.id,search,search,account.id,Date.now()-18000)]);
-    return reply({rooms:result.results.slice(0,80).map(p=>({...p,outfit:JSON.parse(p.outfit)})),more:result.results.length>80});
+    return reply({rooms:result.results.slice(0,80).map(p=>palmHuman.profile({...p,outfit:JSON.parse(p.outfit)})),more:result.results.length>80});
   }
   if (op==='visit') {
     const room = await readStudio(db,id,data.roomFormat);

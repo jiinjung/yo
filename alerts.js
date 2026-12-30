@@ -90,7 +90,7 @@
     const title = document.createElement("strong"), line = document.createElement("span");
     avatar.width = avatar.height = 36;
     avatar.setAttribute("aria-hidden","true");
-    icon(avatar,player.kind,player.outfit);
+    icon(avatar,player.kind,player.outfit,player.human);
     node.className = "social-card " + type;
     title.textContent = heading;
     line.textContent = text;
@@ -126,7 +126,7 @@
         !bots.has(m.uid) && m.uid !== me.id.slice(0,10) && !players.some(p => p.uid === m.uid && own(p)));
       if (fresh.length) {
         const msg = fresh.at(-1);
-        notify("chat",msg,(me.studio_id?"방 채팅 · ":"공개 채팅 · ") + msg.name,msg.msg);
+        notify("chat",players.find(p=>p.uid===msg.uid)||msg,(me.studio_id?"방 채팅 · ":"공개 채팅 · ") + msg.name,msg.msg);
       }
     }
     previousRoom = {places,accounts};

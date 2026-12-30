@@ -182,7 +182,7 @@ const phoneInbox = (() => {
       const button = element("button", undefined, "dm-person");
       const avatar = element("canvas");
       avatar.width = avatar.height = 36;
-      icon(avatar, p.kind, p.outfit);
+      icon(avatar, p.kind, p.outfit,p.human);
       const info = element("span", undefined, "dm-person-info");
       info.append(element("strong",p.name), element("small","@" + p.username));
       if (p.preview) info.append(element("span",(p.mine ? "나 · " : "") + p.preview,"dm-preview"));
@@ -213,7 +213,7 @@ const phoneInbox = (() => {
   function select(person) {
     peer = person;
     switchView("thread");
-    icon($("chatAvatar"), peer.kind, peer.outfit);
+    icon($("chatAvatar"), peer.kind, peer.outfit,peer.human);
     input.value = drafts.get(peer.id) || "";
     setPhoto(pendingShare);
     pendingShare = null;
