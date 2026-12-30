@@ -8,7 +8,8 @@ function inventoryQuery(db,owner,gifts){
   return db.prepare(`SELECT item,qty FROM (SELECT 'bouquet' AS item,COUNT(*) AS qty,0 AS recent
     FROM studio_bouquets WHERE recipient=? HAVING COUNT(*)>0
     UNION ALL SELECT 'starLamp',1,0 FROM plan_badges WHERE account_id=? AND badge='starLamp'
-    UNION ALL ${items}) ORDER BY item='bouquet' DESC,recent DESC`).bind(owner,owner,owner);
+    UNION ALL SELECT 'sproutLamp',1,0 FROM agenda_prizes WHERE owner=?
+    UNION ALL ${items}) ORDER BY item='bouquet' DESC,recent DESC`).bind(owner,owner,owner,owner);
 }
 
 // IKEA orders are both debit entries and permanent furniture receipts.

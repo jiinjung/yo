@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="ralph.css" />
     <link rel="stylesheet" href="companions.css" />
     <link rel="stylesheet" href="planner.css" />
+    <link rel="stylesheet" href="agenda.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -43,6 +44,9 @@
             <canvas id="phoneWallpaper" width="100" height="192" aria-hidden="true"></canvas>
             <div class="phone-date"><span id="phoneDay"></span><time id="phoneClock"></time></div>
             <div class="phone-apps phone-tools">
+              <button id="agendaApp" aria-label="캘린더">
+                <span class="app-icon"><small>오늘</small><b id="agendaToday"></b><b class="phone-badge" id="agendaBadge" hidden></b></span>캘린더
+              </button>
               <button id="cameraApp">
                 <span class="app-icon"><svg viewBox="0 0 40 40" aria-hidden="true">
                   <path d="M4 11h8l3-5h10l3 5h8a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3Z" fill="#292733" stroke="none"/>
@@ -265,6 +269,7 @@
       <button class="panel" id="weekPin" aria-expanded="false" aria-controls="planner">
         <span class="pin-head"><canvas id="tree" width="17" height="21"></canvas>이번 주 목표 <b id="pinCount">0/3</b><strong>플래너</strong><i id="mateDot" hidden></i></span>
         <span id="pinGoals">이번 주 목표를 적어 보세요</span>
+        <span id="nextEvent" hidden></span>
         <span id="pinStats">오늘 0/3 · 집중 0회 · 연속 0일</span>
       </button>
       <div class="location-controls" aria-label="현재 장소">
@@ -302,15 +307,23 @@
 
     <span id="timerMessage" class="timer-message" role="status"></span>
     <button class="panel" id="focusPill" hidden aria-label="진행 중인 뽀모도로 · 할 일 열기"></button>
+    <button id="agendaTab" class="panel" aria-controls="planner" aria-expanded="false" aria-label="하루 타임라인 펼치기">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h1m3 0h1M7 17h2"/></svg>일정<i hidden></i>
+    </button>
+    <dialog id="agenda" class="aq" aria-label="나의 일정"></dialog>
+    <dialog id="agendaSheet" class="aq" aria-labelledby="aqTitle"></dialog>
+    <button id="agendaNotice" class="aq" popover="manual" role="status"></button>
     <aside id="planner" class="panel" hidden aria-label="목표 플래너">
       <div class="plan-title"><div><small id="planDate">STANFORD</small><h2>나의 플래너</h2></div>
         <button id="planFold" aria-label="플래너 접기">접기</button></div>
       <div id="planStrip" aria-label="이번 주 달력"></div>
       <div id="planTabs">
+        <button data-tab="timeline">일정</button>
         <button data-tab="goals" aria-pressed="true">목표</button>
         <button data-tab="mates">메이트</button>
         <button data-tab="recap">하루 정리</button>
       </div>
+      <section id="agendaSide" class="aq" hidden aria-label="하루 타임라인"></section>
       <div id="planScroll">
         <div id="planContent"></div>
       </div>
@@ -761,6 +774,7 @@
       <div class="calendar-head">
         <canvas id="calendarFace" width="36" height="36" aria-hidden="true"></canvas>
         <div><h2 id="calendarTitle">나의 달력</h2><small>스탠포드 시간 · 게임에 공개</small></div>
+        <button id="calendarAgenda">내 일정</button>
         <button id="calendarClose" aria-label="달력 닫기">×</button>
       </div>
       <div class="calendar-nav">
@@ -930,6 +944,7 @@
     <script defer src="watch.js"></script>
     <script defer src="study.js"></script>
     <script defer src="planner.js"></script>
+    <script defer src="agenda.js"></script>
     <script defer src="calendar.js"></script>
     <script defer src="alerts.js"></script>
     <script defer src="shop.js"></script>

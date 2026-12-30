@@ -29,11 +29,13 @@ const plannerUI=(()=>{
   function open(tab='goals'){
     keys={};message.blur();log.hidden=true;
     panel.hidden=false;pin.setAttribute('aria-expanded','true');
-    view=tab;render(true);$('planScroll').scrollTop=0;
+    view=tab;
+    $('agendaTab').setAttribute('aria-expanded',String(tab==='timeline'));
+    render(true);$('planScroll').scrollTop=0;
     if(!planState)refreshStudy();
   }
   function fold(){
-    panel.hidden=true;pin.setAttribute('aria-expanded','false');
+    panel.hidden=true;$('agendaTab').setAttribute('aria-expanded','false');pin.setAttribute('aria-expanded','false');
     panel.querySelector(':focus')?.blur();
   }
   pin.onclick=()=>panel.hidden?open():fold();
@@ -42,7 +44,7 @@ const plannerUI=(()=>{
     if(ev.key==='Escape'&&!panel.hidden&&!document.querySelector('dialog[open]'))fold();
   });
   $('planTabs').onclick=e=>{if(e.target.dataset.tab)open(e.target.dataset.tab);};
-  $('planCalendar').onclick=()=>account?openCalendar(account.id):openAccount();
+  $('planCalendar').onclick=()=>view==='timeline'?agendaUI.open('month'):account?openCalendar(account.id):openAccount();
   $('planBoard').onclick=showBoard;
   $('goalCancel').onclick=()=>editor.close();
   $('goalRemove').onclick=async()=>{
@@ -250,6 +252,9 @@ const plannerUI=(()=>{
     const live=$('planLive');live.replaceChildren();live.hidden=true;
     for(const b of $('planTabs').children)b.setAttribute('aria-pressed',String(view===b.dataset.tab));
     $('planTabs').hidden=!p;
+    const timeline=view==='timeline'&&!!account&&!!p;
+    $('agendaSide').hidden=!timeline;
+    scroll.hidden=timeline;
     if(!account||!p){
       $('planDate').textContent='STANFORD';
       content.append(tag('h3','오늘 마치고 싶은 세 가지'),tag('p','오늘, 이번 주, 이번 달 목표를 세우고 세 개씩 달성할 때마다 게임 머니를 모아요.','plan-hint'),
@@ -257,7 +262,10 @@ const plannerUI=(()=>{
       return;
     }
     dates();
-    if(view==='goals')goals();else if(view==='mates')mates();else recap();
+    if(timeline){
+      $('planStrip').hidden=true;
+      document.dispatchEvent(new Event('palm-timeline'));
+    }else if(view==='goals')goals();else if(view==='mates')mates();else recap();
     const running=studyTasks.find(t=>t.mine&&t.timer_state==='running');
     if(restTimer){
       live.hidden=false;restControls(live);
@@ -296,5 +304,5 @@ const plannerUI=(()=>{
     render();
   });
   render(true);
-  return {celebrating:()=>performance.now()<celebrateUntil};
+  return {open,fold,celebrating:()=>performance.now()<celebrateUntil};
 })();

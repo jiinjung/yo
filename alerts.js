@@ -81,6 +81,7 @@
       card.timer = setTimeout(() => remove(type),type === "dm" ? 4800 : 3500);
     }
   }
+  document.addEventListener('palm-agenda-alert',()=>{if(prefs.timer)chime('timer');});
   function notify(type, player, heading, text) {
     if (!joined || !active || !prefs[type]) return;
     const old = cards.get(type);

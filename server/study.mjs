@@ -2,6 +2,7 @@ import { scryptAsync } from '@noble/hashes/scrypt.js';
 
 import { petRoute } from './pets.mjs';
 import { studioRoute } from './studio.mjs';
+import { agendaRoute } from './agenda.mjs';
 import { calendarRoute, campusDay } from './calendar.mjs';
 import { shopRoute, variants, ownedFor } from './shop.mjs';
 import { photosRoute, photoLimit } from './photos.mjs';
@@ -173,6 +174,11 @@ export async function studyRoute(req, DB, bucket) {
   }
   const account = await currentAccount(req, DB);
   if (path === '/calendar') {
+    if (data.op === 'agenda') {
+      if (!account || data.owner !== account.id) return error('계정을 다시 확인해 주세요.',401);
+      if (data.action === 'report') await DB.batch(settleTimers(DB,Date.now()));
+      return agendaRoute(DB,account.id,data,reply,error);
+    }
     if (data.op === 'month') await DB.batch(settleTimers(DB, Date.now()));
     return calendarRoute(DB, account, data, reply, error);
   }

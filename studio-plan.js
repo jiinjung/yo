@@ -10,8 +10,9 @@ globalThis.studioPlan = (() => {
   const sku=key=>typeof key==="string"?key.split("~")[0]:"";
   const bouquet={id:"bouquet",mode:"small",kind:"flowers",name:"랄프스 장미 꽃다발",model:"Ralph’s Coffee",group:"받은 선물"};
   const lamp={id:"starLamp",mode:"small",kind:"lamp",name:"별빛 스탠드",model:"7일 연속 달성",group:"받은 선물"};
-  const product=key=>sku(key)==="starLamp"?lamp:sku(key)==="bouquet"?bouquet:ikeaCatalog.byId[sku(key)];
-  const instanceKey=key=>/^(?:starLamp|bouquet|i\d{8}(?:-[oh])?)(?:~[1-9]\d{0,2})?$/.test(key)&&!!product(key);
+  const sprout={id:"sproutLamp",mode:"small",kind:"lamp",name:"새싹 무드등",model:"습관 7일 연속",group:"받은 선물"};
+  const product=key=>sku(key)==="sproutLamp"?sprout:sku(key)==="starLamp"?lamp:sku(key)==="bouquet"?bouquet:ikeaCatalog.byId[sku(key)];
+  const instanceKey=key=>/^(?:sproutLamp|starLamp|bouquet|i\d{8}(?:-[oh])?)(?:~[1-9]\d{0,2})?$/.test(key)&&!!product(key);
   const fixed=["bed","desk","sofa","cover","rug"];
   const smallSlots=["d0","d1","s0","s1","s2","s3","s4","s5"];
   const keys=layout=>Object.keys(layout).filter(k=>k!=="fittings"&&k!=="decor"&&k!=="layers"&&!(items.includes(k)&&layout[k]===null));

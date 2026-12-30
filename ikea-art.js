@@ -525,6 +525,17 @@ const ikeaArt=(()=>{
     c.drawImage(cv,x-w/2,y-h);
   }
   function draw(id,x,y,size,height=size){
+    if(id==="sproutLamp"){
+      const cv=cached(id,32,32,()=>{
+        e(16,15,16,15,"#e3ff7a77");b(8,25,16,6,"#a95747");b(14,8,4,18,"#549960");
+        for(const side of [-1,1]){
+          const pts=[[16,17],[16+side*12,12],[16+side*14,3],[16+side*5,5],[16,11]];
+          pixelShape(pts,ink);pixelShape(pts.map(([x,y])=>[16+(x-16)*.88,10+(y-10)*.8]),side===1?"#a5d955":"#def985");
+        }
+        b(9,15,14,11,"#ffdf74");r(12,17,3,3,cream);r(11,27,10,1,cream);
+      });
+      c.drawImage(cv,Math.round(x-size/2),Math.round(y-height),size,height);return;
+    }
     if(id==="starLamp"){
       const cv=cached(id,32,32,()=>{
         e(16,13,15,13,"#ffc73b55");b(8,26,16,5,"#30776c");b(14,14,4,13,"#e9a843");
