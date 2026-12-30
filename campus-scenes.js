@@ -12,7 +12,8 @@ function makeCampusBackground(place) {
   c.translate(180, 120);
   seed = place === "oval" ? 918 : 1547;
   try {
-    if (place === "petshop") petArt.background();
+    if (place === "salon") salon.background();
+    else if (place === "petshop") petArt.background();
     else if (place === "ikea") ikeaArt.showroom();
     else if (place === "studio") studioArt.background();
     else if (isBoutique(place)) boutiques[place].draw();

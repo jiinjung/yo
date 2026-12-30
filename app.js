@@ -881,7 +881,7 @@ let id =
       v.toString(16).padStart(2, "0"),
     ).join(""),
   names = {0:"푸린",1:"치코리타",2:"꼬부기",3:"뮤",4:"메타몽",7:"사람"},
-  humanDraft = palmHuman.normalize(),
+  hairSet = false, humanDraft = palmHuman.normalize(),
   me = {
     id,
     x: 320,
@@ -909,6 +909,7 @@ try {
   const saved = JSON.parse(localStorage.palm || "{}");
   if (palmHuman.validKind(saved.kind)) me.kind = saved.kind;
   me.human = palmHuman.normalize(saved.human);
+  hairSet = saved.hairSet ?? (saved.kind===7);
   if (typeof saved.name === "string") me.name = saved.name.slice(0, 16);
 } catch {}
 // 버튼, 캐릭터 선택, 소리, 안내 문구를 연결합니다.
@@ -919,7 +920,7 @@ function toast(t) {
   timer = setTimeout(() => (hint.hidden = true), 2800);
 }
 function rememberCharacter(){
-  try {localStorage.palm=JSON.stringify({name:me.name,kind:me.kind,human:me.human});} catch {}
+  try {localStorage.palm=JSON.stringify({name:me.name,kind:me.kind,human:me.human,hairSet});} catch {}
 }
 function icon(el, k, outfit, human) {
   if(k===7){
@@ -990,7 +991,7 @@ function editCharacter() {
   edit.showModal();
 };
 save.onclick = async () => {
-  if(save.disabled)return;
+  if(save.disabled||salon.active())return;
   const profile={kind:pick,name:nick.value.trim()||names[pick],human:palmHuman.normalize(humanDraft)};
   if(account){
     save.disabled=true;
@@ -998,6 +999,7 @@ save.onclick = async () => {
     save.disabled=false;
     if(!ok)return;
   }
+  if(profile.kind===7)hairSet=true;
   Object.assign(me,profile);
   rememberCharacter();
   joined = active = true;
@@ -1437,6 +1439,7 @@ for (let [i, mode] of ["study", "todo", "gym", "sleep", "work", "reels", "play",
   actOptions.append(btn);
 }
 edit.oncancel = (e) => {
+  if(salon.active()){e.preventDefault();salon.close();return;}
   if(!$('humanStudio').hidden){e.preventDefault();humanUI.list();return;}
   if (!joined) e.preventDefault();
 };
@@ -1454,6 +1457,7 @@ function go(x, y, forced = -1, mode = "") {
       y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8
     ).sort((a,b) => dist(x,y,a.x,a.y-13) - dist(x,y,b.x,b.y-13))[0];
     if (target) { showPlayerCalendar(target); return; }
+    if(me.location==='salon'&&salon.hit(x,y)){salon.open(x);return;}
     if(companions.displayHit(x,y))return;
     if(me.location==="ikea"){
       const zone=ikeaArt.zone(x,y);
@@ -1521,6 +1525,8 @@ function go(x, y, forced = -1, mode = "") {
     if (isCafe(sceneOf(me)) && currentShop().seats.some((seat) => seat.id === goal)) {
       const seat = currentShop().seats.find((seat) => seat.id === goal);
       [x, y] = [seat.x, seat.y];
+    } else if (me.location==='salon'&&palmHuman.isSalonSeat(goal)) {
+      x=palmHuman.salonSeats[goal-80];y=233;
     } else if (goal >= 15 && goal <= 16) {
       [x, y] = gymSpots[goal - 15];
     } else if (goal !== 14) [x, y] = seats[goal];
@@ -1599,8 +1605,10 @@ function go(x, y, forced = -1, mode = "") {
     }
   }
   if (goal >= 0 || ((me.location==="studio"||me.location==="ralph") && mode) || isFeeding(mode) || mode === "photo" || mode === "coffee") route.push([x, y]);
+  if(me.location==='salon'&&palmHuman.isSalonSeat(goal))route.push([x,202]);
 }
 function leaveSeat() {
+  if(me.location==="salon"&&palmHuman.isSalonSeat(me.seat))salon.stand();
   if(me.location==="ralph")ralphArt.stand(me);
   if(me.location==="bluebottle")blueBottle.stand(me);
   if(me.location==="studio")studioUI.unstick();
@@ -1688,7 +1696,7 @@ function isBoutique(place) { return place === "alo" || place === "aritzia"; }
 function resize() {
   let ratio = innerWidth / innerHeight;
   world.width =
-    ratio < 1 ? Math.round(((isBoutique(me.location)||me.location==="petshop"||me.location==="studio"||me.location==="ikea") ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
+    ratio < 1 ? Math.round(((isBoutique(me.location)||me.location==="salon"||me.location==="petshop"||me.location==="studio"||me.location==="ikea") ? 530 : 410) * ratio) : Math.min(940, Math.max(570, Math.round(360 * ratio)));
   world.height = Math.round(world.width / ratio);
   world.style.width = innerWidth + "px";
   world.style.height = innerHeight + "px";
@@ -1789,7 +1797,8 @@ function frame(t) {
   c.translate(ox, oy);
   const background = sceneOf(me) === "main" ? bg : makeCampusBackground(sceneOf(me));
   c.drawImage(background, -180, -120);
-  if(me.location==="petshop")petArt.animate(t);
+  if(me.location==="salon")salon.animate(t);
+  else if(me.location==="petshop")petArt.animate(t);
   else if (me.location === "studio") studioUI.draw();
   else if(me.location==="ralph")ralphArt.animate(t);
   else if (me.location === "bluebottle") blueBottle.animate(t);
@@ -1824,6 +1833,9 @@ function frame(t) {
         x = Math.round(p.x),
         y = Math.round(p.y) - (p.seat >= 0 && p.seat < 14 ? 4 : 0),
         b = p.walk ? Math.round(Math.sin(t / 60) * 1.6) : 0;
+      if(p.location==='salon'&&salon.seated(p,t)){
+        labels.push([palmHuman.salonSeats[p.seat-80],141,p]);continue;
+      }
       shadow(x, y, 13, 3);
       if (p.location==="studio" && studioUI.seated(p,x,y,t)) {labels.push([x,y-characterLabelHeight(p),p]);continue;}
       if (isCafeSeat(p)) {
@@ -1946,6 +1958,7 @@ async function sync() {
             : "다른 사람이 먼저 앉았어요",
       );
     }
+    if(sentLocation==='salon'&&me.location==='salon'&&me.seat===s&&sentAction==='salonWait')salon.confirm(s);
     others = g
       .filter((p) => !p.self)
       .map((p) => {
@@ -1954,7 +1967,8 @@ async function sync() {
         return {
           ...prev,
           ...p,
-          startedAt:prev?.activity===p.activity?prev.startedAt:performance.now(),
+          treatment:p.treatment?salon.playback(p.treatment,t,prev?.treatment):null,
+          startedAt:prev?.activity===p.activity&&prev?.seat===p.seat?prev.startedAt:performance.now(),
           ...(movedScene?{said:"",until:0}:{}),
           visitor: false,
           seat: p.seat ?? -1,

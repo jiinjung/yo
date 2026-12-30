@@ -1463,7 +1463,7 @@ test('human choices validate on signup, profile updates and guest requests', asy
   const a=await call('/auth/signup',{...profile,username:'human_user',password:'a test passphrase 123'});
   assert.equal(a.data.account.human.length,10);
   const player={id:crypto.randomUUID(),seat:-1,x:320,y:270,location:'main'};
-  for(const invalid of [{kind:5},{kind:6},{kind:8},...[{train:1},{eye:11},{style:6},{muscle:-1},{slim:1.5},{skin:'bad'},{id:3},null,[]].map(human=>({human}))]){
+  for(const invalid of [{kind:5},{kind:6},{kind:8},...[{train:1},{eye:11},{style:80},{perm:4},{muscle:-1},{slim:1.5},{skin:'bad'},{id:3},null,[]].map(human=>({human}))]){
     assert.equal((await call('/auth/profile',{...profile,...invalid},a.cookie)).status,400);
     assert.equal((await call('/sync',{...player,...profile,...invalid})).status,400);
   }
@@ -1482,4 +1482,107 @@ test('gym and calendar changes respect manual height, limits and opting out',()=
   assert.deepEqual(palmHuman.exercise(h,'daily'),{...h,muscle:9,slim:9});
   assert.deepEqual(palmHuman.exercise({...h,train:false},'daily'),{...h,train:false});
   assert.deepEqual(palmHuman.exercise({...h,muscle:10,slim:10},'daily'),{...h,muscle:10,slim:10});
+});
+
+test('80 named salon cuts, editable at creation only, cannot be changed by switching characters',async t=>{
+  const {db,call,signup}=fixture(t);
+  const a=await signup('first_style'),b=await signup('other_style');
+  const owned=a.data.account.id;
+  assert.equal(palmHuman.cuts.length,80);
+  assert.equal(new Set(palmHuman.cuts.map(c=>c.name)).size,80);
+  for(const {id:style,length,fringe} of palmHuman.cuts)assert.ok(palmHuman.valid({style,length,fringe}));
+  const draft={name:'솜',kind:7,human:{style:79,fringe:1,hair:'#abc123',length:8,perm:2}};
+  const save=extra=>call('/auth/profile',{...draft,...extra},a.cookie);
+  const first=await save({});
+  assert.equal(first.status,200);
+  const original=first.data.account.human;
+  assert.equal(original.style,79);
+  assert.equal(db.prepare('SELECT count(*) n FROM shop_orders WHERE account_id=?').get(owned).n,0);
+  assert.equal((await save({human:{eye:1,muscle:7}})).data.account.human.style,79);
+  for(const patch of [{style:0},{fringe:3},{length:0},{perm:0},{hair:'#ee3399'}]){
+    assert.equal((await save({human:patch})).status,403);
+    assert.equal((await save({outfit:{},human:patch})).status,403);
+  }
+  assert.equal((await save({kind:2})).status,200);
+  assert.equal((await save({human:{style:3}})).status,403);
+  assert.equal((await save({human:undefined})).data.account.human.perm,2);
+  const profile={name:'두 번째',kind:7,human:{style:4}};
+  assert.equal((await call('/auth/profile',profile,b.cookie)).status,200);
+  assert.equal((await call('/auth/me',undefined,a.cookie)).data.account.human.style,79);
+});
+
+test('salon checks location and prices, debits once and shares the saved hair without changing the face',async t=>{
+  const {call,db}=fixture(t);
+  const a=await call('/auth/signup',{username:'salon_guest',password:'a test passphrase 123',name:'별',kind:7,human:{style:4,eye:8}});
+  const {credit,buy,bank}=wallet(db,call,a);
+  const before=palmHuman.hairOf(a.data.account.human);
+  const hair={...before,style:68,fringe:19,length:4,hair:'#995588',perm:3};
+  const player={id:crypto.randomUUID(),name:'별',kind:7,seat:-1,location:'salon',x:320,y:225,human:before};
+  const order={visitor:player.id,requestId:crypto.randomUUID(),store:'salon',before,hair,expectedCents:24500};
+  assert.equal((await buy(order)).status,409);
+  credit();
+  assert.equal((await buy(order)).status,409);
+  assert.equal((await call('/sync',player,a.cookie)).status,200);
+  assert.equal((await buy(order)).status,409);
+  Object.assign(player,{seat:80,activity:'salonWait',x:113,y:202});
+  const seated=await call('/sync',player,a.cookie);
+  assert.equal(seated.data.g.find(p=>p.self).seat,80);
+  assert.equal((await buy({...order,hair:{...hair,eye:2}})).status,400);
+  assert.equal((await buy({...order,expectedCents:1})).status,409);
+  assert.equal((await buy({...order,owner:'other'})).status,409);
+  assert.equal((await bank()).balance,250);
+  const [a1,a2]=await Promise.all([buy(order),buy(order)]);
+  assert.equal(a1.status,200);assert.equal(a2.status,200);
+  assert.equal(a1.data.receipt,a2.data.receipt);
+  assert.equal(a1.data.human.eye,8);
+  assert.deepEqual(palmHuman.hairOf(a1.data.human),hair);
+  assert.equal((await bank()).balance,5);
+  const entries=(await bank()).history.filter(row=>row.amount===-245);
+  assert.equal(entries.length,1);
+  assert.match(entries[0].title,/미용실/);
+  const same=await call('/sync',player,a.cookie);
+  assert.equal(same.data.g.find(p=>p.self).human.style,68);
+  await call('/sync',{...player,activity:'salonService'},a.cookie);
+  const guest=await call('/sync',{...player,id:crypto.randomUUID(),seat:-1,activity:''});
+  const other=guest.data.g.find(p=>!p.self);
+  assert.equal(other.human.perm,3);
+  assert.deepEqual(JSON.parse(other.treatment).pair,[before,hair]);
+  assert.equal(other.activity,'salonService');
+  await call('/sync',player,a.cookie);
+  const revert={store:'salon',visitor:player.id,before:hair,hair:{...hair,perm:0},expectedCents:12000};
+  assert.equal((await buy(revert)).status,409);
+  credit();
+  assert.equal((await buy(revert)).data.balanceCents,13500);
+  assert.equal((await buy({...order,requestId:crypto.randomUUID()})).status,409);
+  assert.equal((await buy(order)).data.human.perm,0);
+  assert.equal((await bank()).balance,135);
+  assert.equal(palmHuman.bill(before,{...before,length:1,fringe:3}).cents,4500);
+  assert.equal(palmHuman.bill(before,{...before,hair:'#654321'}).cents,8000);
+  assert.equal(palmHuman.bill(before,before).cents,0);
+});
+
+test('salon seats are exclusive and released on standing up, with 20 valid fringes',async t=>{
+  const {call,signup}=fixture(t);
+  assert.equal(new Set(palmHuman.fringes).size,20);
+  for(let fringe=0;fringe<20;fringe++)assert.ok(palmHuman.valid({fringe}));
+  assert.equal(palmHuman.valid({fringe:20}),false);
+  const h=palmHuman.defaults;
+  assert.equal(palmHuman.bill(h,{...h,fringe:19}).cents,4500);
+  const a=await signup('chair_first'),b=await signup('chair_second');
+  for(const visitor of [a,b]){
+    assert.equal((await call('/auth/profile',{name:'손님',kind:7,human:h},visitor.cookie)).status,200);
+  }
+  const first={id:crypto.randomUUID(),name:'별',kind:7,seat:83,location:'salon',x:527,y:202,activity:'salonWait'};
+  const second={...first,id:crypto.randomUUID(),name:'달'};
+  async function sit(p,owner){
+    const r=await call('/sync',p,owner.cookie);
+    assert.equal(r.status,200);
+    const guest=r.data.g.find(p=>p.self);
+    return [guest.seat,guest.activity];
+  }
+  assert.deepEqual(await sit(first,a),[83,'salonWait']);
+  assert.deepEqual(await sit(second,b),[null,'']);
+  assert.deepEqual(await sit({...second,seat:84},b),[null,'']);
+  assert.deepEqual(await sit({...first,seat:-1,activity:''},a),[null,'']);
+  assert.deepEqual(await sit(second,b),[83,'salonWait']);
 });

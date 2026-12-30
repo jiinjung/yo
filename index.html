@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="planner.css" />
     <link rel="stylesheet" href="agenda.css" />
     <link rel="stylesheet" href="human.css" />
+    <link rel="stylesheet" href="salon.css" />
   </head>
   <body class="waiting">
     <!-- 게임 화면. 배경과 캐릭터는 app.js가 이 캔버스에 그립니다. -->
@@ -402,7 +403,7 @@
       <p class="map-intro">장소를 선택하고 이동해요. 친구 위치도 실시간으로 볼 수 있어요.</p>
       <div class="map-layout">
         <div id="campusMapStage" aria-label="스탠퍼드 캠퍼스의 이동할 장소">
-          <img src="campus-map.svg" alt="Stanford Shopping Center의 Alo, Aritzia, IKEA, Ralph’s Coffee, 펫 스토어, Blue Bottle, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
+          <img src="campus-map.svg" alt="Stanford Shopping Center의 미용실, Alo, Aritzia, IKEA, Ralph’s Coffee, 펫 스토어, Blue Bottle, Main Quad, Gym, Oval, Coupa, CoHo, 북스토어, Starbucks와 Studio가 있는 캠퍼스 약도" />
           <button class="map-place" data-place="alo" style="--map-x:30%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">Alo</span>
             <span class="map-count">0명</span>
@@ -420,6 +421,9 @@
           </button>
           <button class="map-place" data-place="petshop" style="--map-x:89%;--map-y:16%" aria-pressed="false">
             <span class="map-place-name">펫 스토어</span><span class="map-count">0명</span>
+          </button>
+          <button class="map-place" data-place="salon" style="--map-x:91%;--map-y:16%" aria-pressed="false">
+            <span class="map-place-name">미용실</span><span class="map-count">0명</span>
           </button>
           <span class="shopping-label">Stanford Shopping Center</span>
           <button class="map-place" data-place="main" style="--map-x:31%;--map-y:61.5%" aria-pressed="true">
@@ -870,6 +874,28 @@
       <button class="panel red" id="closeAct">닫기</button>
     </dialog>
 
+    <dialog id="serviceView" aria-labelledby="serviceTitle">
+      <div class="service-bar"><span>PALM SALON</span><span id="serviceStation"></span></div>
+      <canvas id="serviceScene" width="248" height="164" aria-label="의자에 앉아 헤어 시술을 받는 모습"></canvas>
+      <div class="service-footer">
+        <div><h2 id="serviceTitle" aria-live="polite"></h2><span id="serviceSteps"></span></div>
+        <button type="button" id="serviceSkip">건너뛰기</button>
+      </div>
+      <progress id="serviceProgress" max="1" value="0" aria-label="시술 진행률"></progress>
+    </dialog>
+    <dialog id="salonGate" class="studio-pop" aria-labelledby="gateTitle">
+      <button class="studio-close" aria-label="닫기" onclick="this.closest('dialog').close()">×</button>
+      <div class="studio-mark">✂ &nbsp; PALM SALON</div><h2 id="gateTitle">헤어 스튜디오</h2>
+      <p id="gateInfo"></p><button id="gateGo" class="panel red"></button>
+    </dialog>
+    <dialog id="portraitCard" class="studio-pop" aria-labelledby="portraitName">
+      <button class="studio-close" aria-label="닫기" id="portraitClose">×</button>
+      <div class="studio-mark">PALM QUAD &nbsp; · &nbsp; PROFILE</div>
+      <div class="portrait-frame"><canvas id="portraitFace" width="88" height="88" aria-label="친구의 확대된 얼굴"></canvas></div>
+      <h2 id="portraitName"></h2><p id="portraitPlace"></p><p id="portraitLook"></p>
+      <div class="portrait-buttons"><button class="panel" id="portraitCalendar">달력 보기</button>
+        <button class="panel red" id="portraitActions">친구와 놀기</button></div>
+    </dialog>
     <dialog id="edit">
       <h2 id="editTitle">Palm Quad</h2>
       <button id="editAccount" class="account-link">로그인 / 회원가입</button>
@@ -890,8 +916,13 @@
           </div>
           <div class="hs-inspector">
             <div id="humanTabs"><button data-part="face" type="button">얼굴</button><button data-part="hair" type="button">헤어</button><button data-part="colors" type="button">색상</button><button data-part="body" type="button">체형</button></div>
+            <div id="hairNav" hidden></div>
             <div id="humanTools"></div>
           </div>
+        </div>
+        <div id="salonBill" hidden>
+          <div><b id="salonLines"></b><span id="salonFunds"></span></div>
+          <button type="button" id="salonPay"></button>
         </div>
       </section>
       <input id="nick" aria-label="닉네임" placeholder="닉네임" maxlength="12" />
@@ -957,6 +988,8 @@
     <script defer src="alo.js"></script>
     <script defer src="aritzia.js"></script>
     <script defer src="wardrobe.js"></script>
+    <script defer src="salon-motion.js"></script>
+    <script defer src="salon.js"></script>
     <script defer src="human-editor.js"></script>
     <script defer src="ikea-catalog.js"></script>
     <script defer src="ikea-art.js"></script>

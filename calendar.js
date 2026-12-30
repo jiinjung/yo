@@ -1,5 +1,6 @@
 // A calendar belongs to an account, even if two players share a nickname.
 function showPlayerCalendar(player) {
+  if(player!==me)return salon.portrait(player);
   if (player === me && !account) {
     $("authDialog").addEventListener("close",() => {
       if (account) openCalendar(account.id);

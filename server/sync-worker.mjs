@@ -26,7 +26,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const cafeActivities=['','coffee','reels','sit','meetingSerious','meetingCasual']
  const studyCafeActivities=[...cafeActivities,'study']
  const ralphActivities=[...studyCafeActivities,'paper','novel','hearth','chess','tea','film','flowers']
- const allowed={petshop:['','reels'],ralph:ralphActivities,ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,bluebottle:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
+ const allowed={salon:['','reels','salonWait','salonService'],petshop:['','reels'],ralph:ralphActivities,ikea:['','reels'],studio:['','sleep','study','sit','reels'],main:['','gym','upper','lower','pullup','study','play','reels','work','sleep','feedLuna','feedKuni'],oval:['','photo','reels'],coho:studyCafeActivities,bluebottle:studyCafeActivities,coupa:cafeActivities,starbucks:studyCafeActivities,alo:['','reels'],aritzia:['','reels']}
  const requestedActivity=data.activity===undefined?'':data.activity
  if(typeof location!=='string'||!Object.hasOwn(allowed,location)||typeof requestedActivity!=='string'||!allowed[location].includes(requestedActivity))return bad()
  if(data.away!==undefined&&typeof data.away!=='boolean')return bad()
@@ -46,10 +46,11 @@ export default {async fetch(req,{DB,BUCKET}){
  let cafeItem=isCafe?requestedCafeItem:''
  // Starbucks has a second row on each four-top. CoHo occupies IDs 40–51.
  const extraChair=location==='starbucks'&&seat>=52&&seat<=55
- const validSeat=location==='main'?seat>=0&&seat<=16:isCafe&&((seat>=firstSeat&&seat<firstSeat+seatCount)||extraChair)
+ const atSalon=location==='salon'&&kind===7&&['salonWait','salonService'].includes(requestedActivity)
+ const validSeat=atSalon?palmHuman.isSalonSeat(seat):location==='main'?seat>=0&&seat<=16:isCafe&&((seat>=firstSeat&&seat<firstSeat+seatCount)||extraChair)
  const assignedSeat=!away&&validSeat?seat:null
  const seatedCafeActivities=['novel','hearth','study','sit','meetingSerious','meetingCasual']
- let activity=away?'':isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):(location==='oval'||location==='studio')?requestedActivity:
+ let activity=away?'':atSalon?(assignedSeat===null?'':requestedActivity):isCafe?(seatedCafeActivities.includes(requestedActivity)&&assignedSeat===null?'':requestedActivity):(location==='oval'||location==='studio')?requestedActivity:
   assignedSeat>=15?(['upper','lower','pullup'].includes(requestedActivity)?requestedActivity:'gym'):
   assignedSeat!==null&&assignedSeat<10&&requestedActivity==='study'?'study':
   assignedSeat===14?'play':requestedActivity==='reels'?'reels':
@@ -64,7 +65,8 @@ export default {async fetch(req,{DB,BUCKET}){
  if(inStudio&&[3,4].includes(data.roomFormat)&&['study','sleep','sit'].includes(activity)&&
     !studioPlan.occupiedKey(studio.layout,activity,x,y))activity='';
  if(kind===7 && data.human!==undefined && !palmHuman.valid(data.human))return bad()
- const human=kind===7 ? (account?.human||palmHuman.encoded(data.human)) : null
+ const human=kind===7 ? (account?(account.human||palmHuman.encoded()):palmHuman.encoded(data.human)) : null
+ if(atSalon&&!leave&&!away&&(account?.kind!==7||!account.human))return bad()
  const outfit=account?.outfit || '{}'
  if(isCafe && (cafeItem || activity==='coffee'||activity==='hearth') && !await paidCafeItem(DB,account,location,cafeItem,data.cafeReceipt)){
   cafeItem=''
@@ -84,7 +86,7 @@ export default {async fetch(req,{DB,BUCKET}){
  let batch=[q('delete from guests where (away=0 and t<?) or (away=1 and t<?)',t-18000,t-3600000),q('insert or replace into guests (id,name,kind,x,y,seat,t,activity,location,cafeItem,away,account_id,outfit,human,studio_id) select ?,?,?,?,?,case when exists(select 1 from guests where seat=? and id<>?) then null else ? end,?,?,?,?,?,?,?,?,? WHERE (? IS NULL OR '+fresh+')',id,n,kind,x,y,assignedSeat,id,assignedSeat,t,activity,location,cafeItem,away,account?.id||null,outfit,human,roomId,seq,id,seq),
   // A requested seat may belong to someone else. Never broadcast a seated
   // activity until this same transaction has successfully reserved its seat.
-  q("update guests set activity='' where id=? and studio_id is null and seat is null and activity in ('gym','upper','lower','pullup','study','play','work','sleep','sit','novel','hearth','meetingSerious','meetingCasual')",id)]
+  q("update guests set activity='' where id=? and studio_id is null and seat is null and activity in ('salonWait','salonService','gym','upper','lower','pullup','study','play','work','sleep','sit','novel','hearth','meetingSerious','meetingCasual')",id)]
  if(inStudio && ['study','sleep','sit'].includes(activity)) {
   batch.push(q("UPDATE guests SET activity='' WHERE id=? AND studio_id=? AND EXISTS (SELECT 1 FROM guests WHERE studio_id=? AND id<>? AND activity=? AND x=? AND y=?)",id,roomId,roomId,id,activity,x,y))
  }
@@ -115,8 +117,14 @@ export default {async fetch(req,{DB,BUCKET}){
    WHERE a.started>? AND ((p.mode='home' AND a.owner=?) OR (p.mode='follow' AND EXISTS(
      SELECT 1 FROM guests g WHERE g.account_id=a.owner AND g.location=? AND g.studio_id IS ? AND g.away=0)))
    ORDER BY a.started`,t-4800,roomId,location,roomId));
+ // Derive recent treatment frames from paid orders. No receipt, balance or
+ // player-supplied costume data is shared with the salon audience.
+ const salonView=location==='salon' ? `CASE WHEN activity='salonService' AND location='salon' THEN
+   (SELECT json_object('time',purchased_at,'pair',json(item)) FROM shop_orders o
+    WHERE o.store='salon' AND o.account_id=guests.account_id AND o.purchased_at>?
+    ORDER BY o.id DESC LIMIT 1) END AS treatment,` : ''
  const guestIndex=batch.length+1
- batch.push(q('delete from chat where t<?',t-1800000),q("select name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,human,studio_id,(select breed from companions where owner=guests.account_id and mode='follow') as follower,(select nickname from companions where owner=guests.account_id and mode='follow') as petName,exists(select 1 from plan_badges where account_id=guests.account_id and badge='crown') as petCrown,(select a.name from accounts a where a.id=guests.studio_id) as studio_name,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where studio_id IS ? and uid like 'p:%' order by id desc limit 40",roomId))
+ batch.push(q('delete from chat where t<?',t-1800000),q("select "+salonView+"name,kind,x,y,seat,activity,location,cafeItem,away,account_id,outfit,human,studio_id,(select breed from companions where owner=guests.account_id and mode='follow') as follower,(select nickname from companions where owner=guests.account_id and mode='follow') as petName,exists(select 1 from plan_badges where account_id=guests.account_id and badge='crown') as petCrown,(select a.name from accounts a where a.id=guests.studio_id) as studio_name,id=? as self,substr(id,5,10) as uid from guests where id like 'pub:%'",...(salonView?[t-24000]:[]),id),q("select id,substr(uid,3) as uid,name,kind,msg,t from chat where studio_id IS ? and uid like 'p:%' order by id desc limit 40",roomId))
  const owner=typeof data.owner==='string'&&/^[a-f0-9-]{36}$/.test(data.owner)?data.owner:token
  const job=data.job
  batch.push(q('delete from tasks where account_id is null and t<?',t-86400000))

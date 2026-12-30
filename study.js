@@ -17,6 +17,7 @@ function setAccount(value, restoreProfile = false) {
   const changed = account?.id !== value?.id;
   account = value;
   me.account_id = account?.id || null;
+  if(account)hairSet=!!account.human;
   $('accountBtn').textContent = account ? account.name + ' · 계정' : '로그인';
   $('editAccount').textContent = account ? account.username + ' · 계정' : '로그인 / 회원가입';
   $('boardAccount').textContent = account ? account.name + '의 할 일 · 모두에게 공유 중' : '로그인하면 내 할 일을 저장하고 뽀모도로를 시작할 수 있어요.';
@@ -35,6 +36,7 @@ function setAccount(value, restoreProfile = false) {
     profileView();
   }
   if (changed || restoreProfile) {
+    if(salon.active())salon.close(true);
     if ($("fitting").open) $("fitting").close();
     me.outfit = account ? account.outfit || {} : guestOutfit();
     if (account) {

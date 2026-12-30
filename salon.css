@@ -1,0 +1,107 @@
+/* Stanford Shopping Center */
+#campusMapStage .map-place[data-place=alo]{left:8%}
+#campusMapStage .map-place[data-place=aritzia]{left:24%}
+#campusMapStage .map-place[data-place=ikea]{left:40%}
+#campusMapStage .map-place[data-place=ralph]{left:57%}
+#campusMapStage .map-place[data-place=petshop]{left:74%}
+#campusMapStage .map-place[data-place=salon]{left:91%}
+#campusMapStage .map-place[data-place=salon],body[data-place=salon] :is(#placeAction,#locationLabel){
+  color:#fff7d6;background:#78354d;border-color:#502438;box-shadow:inset 0 0 0 2px #dd9f79,0 3px #512439
+}
+#campusMapStage .map-place[data-place=salon][aria-pressed=true],#campusMap:has([data-place=salon][aria-pressed=true]) #travelBtn{background:#ffcec2;color:#5b243c}
+body[data-place=salon] #exerciseNudge{display:none}
+@media(max-width:760px){
+  #campusMapStage .map-place:is([data-place=alo],[data-place=aritzia],[data-place=ikea],[data-place=ralph],[data-place=petshop],[data-place=salon]){
+    max-width:16%;min-width:0;padding:4px 1px;font-size:11px;top:16%;display:flex;flex-direction:column;gap:1px;white-space:nowrap;align-items:center;line-height:1.1
+  }
+  #campusMapStage .map-place:is([data-place=alo],[data-place=aritzia],[data-place=ikea],[data-place=ralph],[data-place=petshop],[data-place=salon]) .map-avatars{display:none}
+}
+.studio-pop{width:min(370px,94vw);max-height:92dvh;padding:25px 24px 22px;text-align:center;position:fixed}
+.studio-pop .studio-close{position:absolute;top:9px;right:10px;border:none;background:none;font-size:26px;color:#5c2a3b;padding:0 7px}
+.studio-mark{font-size:13px;font-weight:850;letter-spacing:2px;color:#854557}
+.studio-pop h2{margin:14px 0 4px;font-size:25px;overflow-wrap:anywhere}
+.studio-pop p{font-size:16px;line-height:1.55;margin:8px 0 14px;word-break:keep-all}
+.portrait-frame{isolation:isolate;position:relative;width:min(218px,60vw,36dvh);aspect-ratio:1;margin:26px auto 20px;border:4px solid #fff4d8;box-shadow:0 0 0 3px #764354,0 0 0 7px #e8b583;border-radius:50% 50% 15% 15%;overflow:hidden;background:repeating-linear-gradient(90deg,#ad6b7c18 0 3px,transparent 3px 19px),linear-gradient(#f4c0b4,#fff4cf)}
+.portrait-frame canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#portraitLook{display:inline-block;border-radius:8px;background:#f3dfba;color:#70364a;font-weight:750;padding:4px 13px;font-size:14px;margin:0 0 18px}
+.portrait-buttons{display:flex;gap:10px}
+.portrait-buttons .panel,#salonGate .panel{flex:1;min-width:0;font-size:16px;padding:11px 7px;margin:0}
+#portraitCard [hidden],#edit.is-salon :is(#nick,#save,#humanTabs,#humanRandom){display:none!important}
+#edit.is-salon{--pine:#7c324d;--edge:#dcaf9d;--paper:#fff8ed;background:#fff1e1;border-color:#572539}
+#edit.is-salon .hs-stage{background:repeating-linear-gradient(90deg,#a95162 0 7px,#923f56 7px 11px)}
+#edit.is-salon .hs-stage:before{box-shadow:0 0 0 4px #693347,0 0 0 10px #ffd280,0 0 0 12px #753e35,inset 0 0 0 3px #fff3cd}
+#edit.is-salon .hs-stage:after{background:repeating-linear-gradient(90deg,#783348 0 9px,#8b4053 9px 12px);border-top:8px solid #ffda94}
+#edit.is-salon :is(.hs-inspector,.hs-stage){height:clamp(328px,60dvh,560px)}
+#hairNav{background:var(--paper);border-bottom:1px solid var(--edge);padding:9px 11px}
+#hairNav :is(.hair-services,.hair-group){display:flex;align-items:center;gap:5px}
+#humanStudio #hairNav button{font-size:14px;padding:6px 4px;white-space:nowrap}
+.hair-services button{flex:auto}
+.hair-group{margin-top:8px}
+#humanStudio .hair-group button{min-width:70px;min-height:30px;border-radius:16px}
+.hair-group b{margin-left:auto;font-size:14px;color:var(--pine)}
+#hairNav:not([hidden])+#humanTools{padding:9px 10px 12px;min-height:0;scrollbar-gutter:stable}
+#humanTools .hair-grid{padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;border:0}
+#humanTools .hair-grid button,#humanTools .hs-set button[data-pick=perm]{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.3;gap:3px;padding:5px 0 7px;letter-spacing:-.5px;word-break:keep-all;background:#fae8cd;
+  min-width:0;overflow:hidden;border:2px solid transparent
+}
+#humanTools :is(.hair-grid,.hs-set) button:is([data-pick=style],[data-pick=perm])[aria-pressed=true]{background:var(--pine);color:white;border-color:var(--pine)}
+#humanTools :is(.hair-grid,.hs-set) canvas{width:min(100%,78px);image-rendering:pixelated;aspect-ratio:1;pointer-events:none}
+#humanTools .hs-set:has([data-pick=perm]){display:block}
+#humanTools .hs-set>div:has([data-pick=perm]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+#humanTools .hair-hint{margin:3px 0 7px}
+#humanTools .hair-hint b{color:var(--pine)}
+#humanTools .hair-lock{padding:10% 8px;text-align:center;border:none}
+.hair-lock span{display:block;font-size:40px;color:#8d4057}
+.hair-lock h3{margin:9px 0 0}
+#humanStudio #goSalon,#humanStudio #salonPay{background:#842f4c;border:2px solid #562339;color:white;box-shadow:0 3px #562339;font-size:16px;padding:12px 18px;margin-top:15px}
+#salonBill{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+#salonBill b,#salonBill span{display:block;font-size:16px;color:#582537;word-break:keep-all}
+#salonBill span{font-size:14px;color:#735246;margin-top:4px}
+#salonBill span.short{color:#ad222b;font-weight:750}
+#humanStudio #salonPay{min-width:30%;margin:0}
+#humanStudio #salonPay:disabled{opacity:.65;cursor:default}
+@media(max-width:720px){
+  #edit.is-salon .hs-stage{height:clamp(135px,30dvh,260px)}
+  #edit.is-salon .hs-inspector{height:clamp(201px,calc(63dvh - 140px),520px)}
+  #humanTools .hair-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  #humanTools .hair-grid canvas{width:min(100%,63px)}
+  #hairNav{padding:5px 6px}
+  #humanStudio #hairNav button{font-size:13px;min-height:29px;padding:4px}
+  .hair-group{margin-top:5px}
+  #salonBill{margin-top:8px}
+  #salonBill b,#salonBill span{font-size:13px}
+  #humanStudio #salonPay{font-size:14px;flex-shrink:0;padding:10px 7px}
+}
+@media(max-height:570px) and (min-width:721px){
+  #edit.is-salon :is(.hs-inspector,.hs-stage){height:max(210px,calc(94dvh - 160px))}
+}
+
+/* In-chair close-up. */
+#serviceView{width:min(615px,94vw,100dvh);padding:0;overflow:hidden;background:#fff4df;border:3px solid #482339;box-shadow:0 6px #49233a,0 18px 45px #3c173547}
+#serviceView::backdrop{background:#25102280}
+.service-bar,.service-footer{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px;padding:15px 20px}
+.service-bar{background:#682c46;color:#ffe1ae;font:bold 17px Georgia,serif;letter-spacing:2px;border-bottom:3px solid #e8b970}
+#serviceStation{font:700 14px system-ui;letter-spacing:0}
+#serviceScene{display:block;width:100%;image-rendering:pixelated;background:#efc4ab}
+.service-footer{border-top:2px solid #76374d}
+#serviceTitle{font-size:21px;margin:0 0 6px;color:#62293f}
+#serviceSteps{display:flex;gap:9px;color:#84605a;font-size:14px}
+#serviceSteps .current{color:#822b49;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+#serviceSkip{font-size:15px;border:2px solid #9d6265;border-radius:7px;color:#59223a;font-weight:750;background:#fffbef;padding:10px 14px}
+#serviceProgress{width:100%;height:7px;display:block;border:0;appearance:none;accent-color:#a13659}
+#serviceProgress::-webkit-progress-bar{background:#f1d5b4}
+#serviceProgress::-webkit-progress-value{background:#a13659}
+@media(max-width:500px),(max-height:530px){
+  #serviceView{width:min(95vw,calc((96dvh - 120px)*1.5))}
+  .service-bar,.service-footer{padding:9px 12px}
+  #serviceTitle{font-size:17px}
+  #serviceSkip{padding:7px 9px;font-size:14px}
+}
+
+#humanTools .hs-set.salon-fringes{display:block}
+#humanTools .salon-fringes>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+#humanTools .salon-fringes button{display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.35;font-size:13px;min-width:0;letter-spacing:-.4px;padding:5px 1px 8px;background:#f8e7d0}
+#humanTools .salon-fringes button[aria-pressed=true]{background:var(--pine)}
+#humanTools .salon-fringes canvas{width:min(100%,82px);aspect-ratio:56/48;height:auto;pointer-events:none}
+@media(max-width:420px){#humanTools .salon-fringes>div{grid-template-columns:repeat(3,minmax(0,1fr))}}

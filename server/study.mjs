@@ -203,18 +203,32 @@ export async function studyRoute(req, DB, bucket) {
     if (typeof data.name !== 'string' || !data.name.trim() || !palmHuman.validKind(data.kind)) return error('이름과 캐릭터를 확인해 주세요.');
     account.name = data.name.trim().slice(0, 16); account.kind = data.kind;
     if(data.human!==undefined&&!palmHuman.valid(data.human))return error('캐릭터 설정을 확인해 주세요.');
-    const human=account.kind===7&&data.human!==undefined?palmHuman.encoded(data.human):null;
-    if(human)account.human=human;
+    // A non-null human profile permanently marks the one free initial hairstyle.
+    const previous=account.human;
+    let human=null;
+    if(account.kind===7){
+      const old=palmHuman.profile(account).human;
+      const next={...old,...data.human};
+      if(previous&&palmHuman.bill(old,next).cents)return error('헤어 변경은 쇼핑센터 미용실에서 결제해 주세요.',403);
+      human=palmHuman.encoded(next);
+    }
+    const guardedUpdate=async(sql,...params)=>{
+      const updated=await rows(DB,sql+' AND human IS ? RETURNING id',...params,previous);
+      return updated.length>0;
+    };
+    let saved;
     if (data.outfit !== undefined && !validOutfit(data.outfit)) return error('의상과 색상을 확인해 주세요.');
     if (data.outfit !== undefined) {
       const owned = ownedFor(account);
       if (!variants(data.outfit).every(key => owned.includes(key))) return error('먼저 이 색상을 구매해 주세요.',403);
       account.outfit = JSON.stringify(data.outfit);
-      await rows(DB, 'UPDATE accounts SET name=?,kind=?,human=coalesce(?,human),closet=coalesce(closet,?),outfit=? WHERE id=?',
+      saved=await guardedUpdate('UPDATE accounts SET name=?,kind=?,human=coalesce(?,human),closet=coalesce(closet,?),outfit=? WHERE id=?',
         account.name, account.kind, human, JSON.stringify(owned), account.outfit, account.id);
     } else {
-      await rows(DB, 'UPDATE accounts SET name=?,kind=?,human=coalesce(?,human) WHERE id=?', account.name, account.kind, human, account.id);
+      saved=await guardedUpdate('UPDATE accounts SET name=?,kind=?,human=coalesce(?,human) WHERE id=?', account.name, account.kind, human, account.id);
     }
+    if(!saved)return error('다른 창에서 캐릭터가 변경됐어요. 다시 열어 주세요.',409);
+    if(human)account.human=human;
     return reply({ account: publicAccount(account) });
   }
   if (path !== '/study') return error('찾을 수 없어요.', 404);
