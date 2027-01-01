@@ -1,4 +1,4 @@
-/* The private daybook shares Palm Quad's dark green, ink outlines and warm paper. */
+/* The daybook shares Palm Quad's dark green, ink outlines and warm paper. */
 #agendaTab{position:fixed;z-index:6;left:2%;top:clamp(210px,38%,410px);flex-direction:column;gap:4px;padding:10px;color:#185544;font-size:14px}
 #agendaTab i{position:absolute;right:-5px;top:-6px;width:14px;height:14px;background:#b62f40;border:2px solid #fff;border-radius:50%}
 body.waiting #agendaTab,body:has(#planner:not([hidden])) #agendaTab,.aq [hidden],#nextEvent[hidden],#agendaTab [hidden]{display:none!important}
@@ -204,3 +204,6 @@ body.waiting #agendaTab,body:has(#planner:not([hidden])) #agendaTab,.aq [hidden]
   #planner:has(#agendaSide:not([hidden])) #agendaSide{overflow:auto}
   #agendaSide .aq-scroll{min-height:120px}
 }
+.aq .aq-block.aq-focus,.aq .aq-mini.aq-focus,#planner .aq .aq-block.aq-focus {cursor:pointer;touch-action:auto;background:#ffe5dc;color:#7e2436}
+.aq .aq-block.aq-focus.thin small {display:none}
+#aqEditor select[name=visibility]{font-weight:750;color:#215446}

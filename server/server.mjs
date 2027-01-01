@@ -29,6 +29,7 @@ const staticFiles = new Map([
   ['/human.css', ['human.css', 'text/css; charset=utf-8']],
   ['/agenda.js', ['agenda.js', 'text/javascript; charset=utf-8']],
   ['/agenda.css', ['agenda.css', 'text/css; charset=utf-8']],
+  ['/sharing.js', ['sharing.js', 'text/javascript; charset=utf-8']],
   ['/planner.js', ['planner.js', 'text/javascript; charset=utf-8']],
   ['/planner.css', ['planner.css', 'text/css; charset=utf-8']],
   ['/study.js', ['study.js', 'text/javascript; charset=utf-8']],

@@ -55,7 +55,11 @@ const agendaUI=(()=>{
       signature=sig;loaded=from;state=next;
       const map=new Map(next.series.map(e=>[e.id,e]));
       const join=o=>({...map.get(o.id),...o});
-      events=next.items.map(join);upcoming=next.upcoming.map(join);byDay=new Map();
+      const sessions=(next.focus||[]).map((f,i)=>({
+        ...f,id:'session-'+i,original:f.day,focus:true,done:true,color:'#b33743',
+        title:'🍅 '+f.minutes+'분 완료 · '+f.title,start:Math.max(0,f.end-f.minutes),duration:Math.max(1,Math.min(f.end,f.minutes))
+      }));
+      events=[...next.items.map(join),...sessions].sort((a,b)=>a.start-b.start);upcoming=next.upcoming.map(join);byDay=new Map();
       for(const e of events){if(!byDay.has(e.day))byDay.set(e.day,[]);byDay.get(e.day).push(e);}
       const fresh=next.invites.filter(i=>!seenInvites?.has(i.id+':'+i.revision));
       seenInvites=new Set(next.invites.map(i=>i.id+':'+i.revision));
@@ -134,11 +138,11 @@ const agendaUI=(()=>{
       g.cols[lane]=end;g.end=Math.max(g.end,end);g.list.push({e,lane});
     }
     return groups.map(g=>g.list.map(({e,lane})=>{
-      const w=100/g.cols.length, desc=time(e.start)+' – '+time(e.start+e.duration);
+      const w=100/g.cols.length, desc=e.focus?time(e.end)+' 완료':time(e.start)+' – '+time(e.start+e.duration);
       const extra=e.place?' · '+nameOf(e.place):'';
-      return '<button class="aq-block '+(e.done?'done ':'')+(e.duration<46?'thin':'')+'" data-a="event" '+keyAttr(e)+
+      return '<button class="aq-block '+(e.focus?'aq-focus ':e.done?'done ':'')+(e.duration<46?'thin':'')+'" data-a="event" '+keyAttr(e)+
         ' title="'+esc(e.title+' · '+desc+extra)+'" style="--tone:'+e.color+';top:'+e.start/14.4+'%;height:'+e.duration/14.4+'%;left:'+w*lane+'%;width:calc('+w+'% - 4px)">'+
-        '<b>'+(e.done?'✓ ':'')+esc(e.title)+'</b><small>'+desc+esc(extra)+'</small></button>';
+        '<b>'+(e.done&&!e.focus?'✓ ':'')+esc(e.title)+'</b><small>'+desc+esc(extra)+'</small></button>';
     }).join('')).join('');
   }
   function timeline(week=false){
@@ -160,7 +164,7 @@ const agendaUI=(()=>{
       (list.map(t=>btn('task',(t.done?'✓ ':'＋ ')+esc(t.body),'',attr('id',t.id))).join('')||'<small>할 일을 선택하면 시간을 지정할 수 있어요.</small>')+'</div></details>';
   }
   function progress(){
-    const all=[...at(date),...untimed(date)],done=count(all);
+    const all=[...at(date).filter(e=>!e.focus),...untimed(date)],done=count(all);
     return '<div class="aq-progress"><span>완료 '+done+' / '+all.length+'</span><meter min="0" max="'+(all.length||1)+'" value="'+done+'"></meter>'+btn('new','＋ 일정','aq-main')+'</div>';
   }
   function monthGrid(){
@@ -171,7 +175,7 @@ const agendaUI=(()=>{
         const d=add(start,i),list=at(d),shown=innerWidth<=660||innerHeight<850||n===42?2:3;
         return '<div class="aq-cell '+(!d.startsWith(m)?'outside ':'')+(d===today()?'today ':'')+(d===date?'chosen':'')+'" data-a="date" data-day="'+d+'">'+
           btn('date',+d.slice(-2),'aq-num',attr('day',d)+' aria-label="'+titleDay(d)+'"')+
-          list.slice(0,shown).map(e=>'<button class="aq-mini '+(e.done?'done':'')+'" data-a="event" '+keyAttr(e)+' '+tint(e)+' title="'+esc(e.title)+'"><small>'+time(e.start)+'</small> '+esc(e.title)+'</button>').join('')+
+          list.slice(0,shown).map(e=>'<button class="aq-mini '+(e.focus?'aq-focus':e.done?'done':'')+'" data-a="event" '+keyAttr(e)+' '+tint(e)+' title="'+esc(e.title)+'"><small>'+time(e.focus?e.end:e.start)+'</small> '+esc(e.title)+'</button>').join('')+
           (list.length>shown?'<small>+'+(list.length-shown)+'</small>':'')+'</div>';
       })+'</div>';
   }
@@ -207,7 +211,7 @@ const agendaUI=(()=>{
   }
   function recap(){
     if(!report||report.day!==date)return '<section class="aq-page">하루를 정리하는 중…</section>';
-    const {cash,tasks,weekly,stay}=report, list=at(date),n=cash.minutes||0;
+    const {cash,tasks,weekly,stay}=report, list=at(date).filter(e=>!e.focus),n=cash.minutes||0;
     const stats=[['집중 시간',Math.floor(n/60)+'시간 '+n%60+'분'],['완료한 할 일',(tasks.finished||0)+' / '+tasks.total],
       ['획득한 돈','$'+(cash.total||0).toLocaleString()],['이번 주 목표',weekly+' / 3'],['완료한 일정',count(list)+' / '+list.length],
       ['가장 오래 머문 곳',stay?nameOf(stay.place)+' · '+Math.floor(stay.seconds/60)+'분':'기록 없음']];
@@ -281,9 +285,13 @@ const agendaUI=(()=>{
   const errorRow='<div id="aqError" role="alert"></div>';
   function describe(e){
     edit=e;
+    if(e.focus){
+      show(sheetTitle('뽀모도로 완료')+'<div class="aq-detail" '+tint(e)+'><small>집중 기록 · 자동 저장</small><h3>'+esc(e.title)+'</h3><p>'+titleDay(e.day)+' · '+time(e.end)+' 완료</p></div>');
+      return;
+    }
     const own=e.owner===account.id,seriesItem=e.cadence!=='once';
     const member=e.peer?' · '+esc(e.partner)+' ('+({accepted:'수락',pending:'초대 중',declined:'거절'}[e.status])+')':'';
-    show(sheetTitle('일정 보기')+'<div class="aq-detail" '+tint(e)+'><small>'+esc(e.category)+' · '+(e.busy?'시간대 공유':'비공개')+'</small><h3>'+esc(e.title)+'</h3>'+
+    show(sheetTitle('일정 보기')+'<div class="aq-detail" '+tint(e)+'><small>'+esc(e.category)+' · '+(e.shared?'공개':e.busy?'시간대 공유':'비공개')+'</small><h3>'+esc(e.title)+'</h3>'+
       '<p>'+titleDay(e.day)+'　'+time(e.start)+' – '+time(e.start+e.duration)+'</p><p>'+esc(nameOf(e.place))+member+'</p>'+
       '<p>'+(seriesItem?(e.cadence==='daily'?'매일':'매주')+' 반복 · ':'')+(e.reminder===-1?'알림 없음':(e.reminder?e.reminder+'분 전':'시작 시간')+' 알림')+'</p></div>'+
       '<div class="aq-actions">'+btn('check',e.done?'완료 취소':'✓ 완료','aq-main')+(e.place?btn('go',esc(nameOf(e.place))+'로 이동'):'')+
@@ -315,9 +323,11 @@ const agendaUI=(()=>{
       '<label>장소<select name="place">'+opt('','선택 안 함','')+Object.keys(campusPlaces).filter(p=>p!=='studio').map(k=>opt(k,nameOf(k),rule?.place)).join('')+'</select></label>'+
       '<label>친구 초대<select name="peer" '+(invite?'required':'')+'>'+opt('','혼자',peer)+people+'</select></label>'+
       '<div id="aqBusy" class="wide" hidden></div>'+
-      '<label class="wide">공유 할 일 연결<select name="task"><option value="">연결 안 함</option>'+mine().filter(t=>!t.done||t.id===linked).map(t=>opt(t.id,t.body,linked)).join('')+'</select></label>'+
-      '<label class="wide aq-check"><input type="checkbox" name="busy" '+(rule?.busy?'checked':'')+'>다른 사용자에게 바쁜 시간만 공유</label>'+
-      '<p class="wide aq-help">기본은 비공개예요. 초대한 친구에게는 일정 내용이 보여요.'+(rule?.peer?' 수정하면 다시 초대해요.':'')+(rule?.cadence&&rule.cadence!=='once'?' 반복 전체에 적용돼요.':'')+'</p>'+
+      '<label class="wide">공유 할 일 연결<select name="task"><option value="">연결 안 함</option>'+(linked&&!mine().some(t=>t.id===linked)?opt(linked,'기존 목표 연결 유지',linked):'')+mine().filter(t=>!t.done||t.id===linked).map(t=>opt(t.id,t.body,linked)).join('')+'</select></label>'+
+      '<label class="wide">프로필 공개 범위<select name="visibility">'+
+        [['public','공개 · 제목과 시간, 장소'],['busy','바쁜 시간만 공유'],['private','비공개']].map(([v,l])=>
+          opt(v,l,rule?(rule.shared?'public':rule.busy?'busy':'private'):'public')).join('')+'</select></label>'+
+      '<p class="wide aq-help">'+(planState?.sharing?.agenda===0?'플래너에서 일정 공개가 꺼져 있어요. ':'')+'비공개 목표와 연결한 일정은 프로필에 보이지 않아요. 초대한 친구에게는 내용이 보여요.'+(rule?.peer?' 수정하면 다시 초대해요.':'')+(rule?.cadence&&rule.cadence!=='once'?' 반복 전체에 적용돼요.':'')+'</p>'+
       '<div class="wide">'+errorRow+'</div><div class="wide aq-bottom">'+btn('dismiss','취소')+'<button class="aq-main">저장</button></div></form>');
     const f=$('aqEditor'),v=f.elements;
     v.title.focus();
@@ -362,7 +372,7 @@ const agendaUI=(()=>{
       values.category=label;
       v.category.add(new Option(label,label,true,true));$('aqCustom').hidden=true;
     }
-    const payload={...values,busy:v.busy.checked,start,duration:end-start,reminder:Number(values.reminder),
+    const payload={...values,busy:values.visibility==='busy',shared:values.visibility==='public',start,duration:end-start,reminder:Number(values.reminder),
       id:edit?.id||uuid(),revision:edit?.revision||0};
     if(payload.cadence==='once')payload.until='';
     await mutate('save',payload);
@@ -544,17 +554,21 @@ const agendaUI=(()=>{
     if(e){open('day',e.day);describe(e);}
   };
   $('agendaTab').onclick=()=>whenSigned(()=>{date=today();side.dataset.fresh='yes';plannerUI.open('timeline');});
-  $('calendarAgenda').onclick=()=>{$('calendarDialog').close();open('month',today());};
   document.addEventListener('palm-timeline',()=>navigate(date,mode,true));
   document.addEventListener('palm-account-change',()=>{
-    ++seq;++reportId;report=state=edit=seenInvites=null;signature=loaded='';date=lastDay=today();
+    ++seq;++reportId;lastSession=null;report=state=edit=seenInvites=null;signature=loaded='';date=lastDay=today();
     events=[];upcoming=[];alerts=[];sent.clear();byDay.clear();side.replaceChildren();
     sheet.close();full.close();notice.hidePopover();document.body.append(notice);
     sheet.replaceChildren();full.replaceChildren();notice.replaceChildren();updateClock();
     if(account){refresh(true);heartbeat();}
   });
-  let taskSig='';
+  let taskSig='',lastSession=null;
   document.addEventListener('palm-planner',()=>{
+    if(planState&&lastSession!==planState.lastFocusAt){
+      const first=lastSession===null;
+      lastSession=planState.lastFocusAt;
+      if(!first){report=null;refresh(true);}
+    }
     const sig=JSON.stringify(mine().map(t=>[t.id,t.done,t.body]));
     if(taskSig!==sig){taskSig=sig;report=null;if(activeSide()||full.open)draw();}
   });

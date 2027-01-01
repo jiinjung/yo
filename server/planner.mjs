@@ -1,3 +1,4 @@
+import { settingsSQL } from './sharing.mjs';
 import { campusDay } from './calendar.mjs';
 import { balanceSQL } from './shop.mjs';
 
@@ -25,14 +26,15 @@ export function plannerQueries(db,owner,today,now) {
     q(`SELECT badge FROM plan_badges WHERE account_id=?`,owner),
     q(`SELECT id,body,period,carried_from,slot FROM tasks WHERE account_id=? AND scope='day' AND archived=0 AND done=0
        AND period IN (?,?) ORDER BY slot`,owner,shift(today,-1),shift(today,1)),
-    q(`SELECT id,sender,peer,started,task FROM study_pairs WHERE day=? AND (sender=? OR peer=?) AND (started IS NOT NULL OR sent>?) ORDER BY sent DESC`,today,owner,owner,now-300000),
+    q(`SELECT id,sender,peer,started,CASE WHEN sender=? THEN task END AS task FROM study_pairs WHERE day=? AND (sender=? OR peer=?) AND (started IS NOT NULL OR sent>?) ORDER BY sent DESC`,owner,today,owner,owner,now-300000),
     q(`SELECT receipt,a.name FROM shop_orders s JOIN accounts a ON s.account_id=a.id
        WHERE s.item=? AND s.store='coffeeGift' AND NOT EXISTS(SELECT 1 FROM coffee_pickups WHERE receipt=s.receipt) ORDER BY s.id`,owner),
     q('SELECT id,ends_at,remaining_ms FROM study_breaks WHERE account_id=?',owner),
     q(`SELECT (SELECT COUNT(*) FROM tasks WHERE account_id=? AND done=1 AND completed_on=?) AS finished,
        (SELECT COUNT(*) FROM pet_actions WHERE owner=? AND started>=?) AS care,
        (SELECT nickname FROM companions WHERE owner=? AND mode!='rest' ORDER BY mode='follow' DESC,adopted LIMIT 1) AS pet`,
-       owner,today,owner,midnight(today),owner)
+       owner,today,owner,midnight(today),owner),
+    q(`SELECT ${settingsSQL} FROM accounts WHERE id=?`,owner)
   ];
 }
 // Narrow the Pacific midnight boundary using its two possible UTC offsets.
@@ -41,14 +43,14 @@ function midnight(day){
   return campusDay(seven)===day?seven:seven+3600000;
 }
 export function plannerState(results,today){
-  const [credits,badges,adjacent,pairs,coffee,breaks,stats]=results.map(r=>r.results);
+  const [credits,badges,adjacent,pairs,coffee,breaks,stats,sharing]=results.map(r=>r.results);
   const earnedDays=new Set(credits.filter(c=>c.kind==='day').map(c=>c.ref));
   let streak=0,day=earnedDays.has(today)?today:shift(today,-1);
   while(earnedDays.has(day)){streak++;day=shift(day,-1);}
   const current=periods(today),floor=midnight(today),entries=credits.filter(c=>c.earned_at>=floor);
   const focus=entries.filter(c=>c.kind==='focus');
   const lastFocusAt=credits.reduce((end,c)=>c.kind==='focus'?Math.max(c.earned_at,end):end,0);
-  return {current,streak,lastFocusAt,rest:breaks[0]||null,weekDays:Array.from({length:7},(_,i)=>shift(current.week,i)).filter(d=>earnedDays.has(d)),
+  return {sharing:sharing[0],current,streak,lastFocusAt,rest:breaks[0]||null,weekDays:Array.from({length:7},(_,i)=>shift(current.week,i)).filter(d=>earnedDays.has(d)),
     paid:credits.filter(c=>c.ref===(c.kind==='team'?today:current[c.kind])).map(c=>c.kind),
     badges:badges.map(b=>b.badge),adjacent,pairs,coffee,...stats[0],
     income:entries.reduce((sum,c)=>sum+c.amount,0),sessions:focus.length,minutes:focus.reduce((sum,c)=>sum+c.amount/10,0)};

@@ -317,7 +317,7 @@
     <button id="agendaNotice" class="aq" popover="manual" role="status"></button>
     <aside id="planner" class="panel" hidden aria-label="목표 플래너">
       <div class="plan-title"><div><small id="planDate">STANFORD</small><h2>나의 플래너</h2></div>
-        <button id="planFold" aria-label="플래너 접기">접기</button></div>
+        <button id="planPrivacy" hidden>공개 설정</button><button id="planFold" aria-label="플래너 접기">접기</button></div>
       <div id="planStrip" aria-label="이번 주 달력"></div>
       <div id="planTabs">
         <button data-tab="timeline">일정</button>
@@ -333,6 +333,17 @@
       <div id="plannerStatus" role="status"></div>
       <div class="plan-foot"><button id="planCalendar">내 달력</button><button id="planBreak" class="break-start" hidden>5분 휴식</button><button id="planBoard">공유 할 일</button></div>
     </aside>
+    <dialog id="shareSettings" aria-labelledby="shareTitle">
+      <form id="shareForm">
+        <h2 id="shareTitle">플래너 공개 설정</h2>
+        <p>공개한 내용은 로그인한 플레이어가 내 프로필에서 볼 수 있어요. 지난 기록에도 적용돼요.</p>
+        <div class="share-presets"><button type="button" id="shareAll">모두 공개</button><button type="button" id="hideAll">모두 비공개</button></div>
+        <div id="shareChoices"></div>
+        <p>일정별 비공개와 친구 초대는 그대로 유지돼요. 일반 할 일은 공유 게시판에 계속 보여요.</p>
+        <div id="shareError" role="alert"></div>
+        <div class="share-presets"><button id="shareCancel" type="button">취소</button><button id="shareSave">저장</button></div>
+      </form>
+    </dialog>
     <dialog id="goalEditor" aria-labelledby="goalTitle">
       <form id="goalForm">
         <h2 id="goalTitle"></h2>
@@ -778,7 +789,7 @@
     <dialog id="calendarDialog" aria-labelledby="calendarTitle">
       <div class="calendar-head">
         <canvas id="calendarFace" width="36" height="36" aria-hidden="true"></canvas>
-        <div><h2 id="calendarTitle">나의 달력</h2><small>스탠포드 시간 · 게임에 공개</small></div>
+        <div><h2 id="calendarTitle">나의 달력</h2><small>스탠포드 시간 · 활동 기록</small></div>
         <button id="calendarAgenda">내 일정</button>
         <button id="calendarClose" aria-label="달력 닫기">×</button>
       </div>
@@ -890,11 +901,24 @@
     </dialog>
     <dialog id="portraitCard" class="studio-pop" aria-labelledby="portraitName">
       <button class="studio-close" aria-label="닫기" id="portraitClose">×</button>
+      <div class="portrait-info">
       <div class="studio-mark">PALM QUAD &nbsp; · &nbsp; PROFILE</div>
       <div class="portrait-frame"><canvas id="portraitFace" width="88" height="88" aria-label="친구의 확대된 얼굴"></canvas></div>
       <h2 id="portraitName"></h2><p id="portraitPlace"></p><p id="portraitLook"></p>
       <div class="portrait-buttons"><button class="panel" id="portraitCalendar">달력 보기</button>
         <button class="panel red" id="portraitActions">친구와 놀기</button></div>
+      </div>
+      <section id="friendPlan" aria-label="친구 플래너" hidden>
+        <div class="fp-heading"><h3>플래너</h3><small>스탠포드 시간</small></div>
+        <div id="friendPeriods" aria-label="기간 선택">
+          <button data-period="day">일간</button><button data-period="week">주간</button><button data-period="month">월간</button>
+        </div>
+        <div class="fp-nav">
+          <button id="fpPrev" aria-label="이전 기간">‹</button><strong id="fpDates"></strong>
+          <button id="fpNext" aria-label="다음 기간">›</button><button id="fpNow">오늘</button>
+        </div>
+        <div id="fpBody"></div><div id="fpStatus" role="status"></div>
+      </section>
     </dialog>
     <dialog id="edit">
       <h2 id="editTitle">Palm Quad</h2>
@@ -965,7 +989,7 @@
         위쪽 종 버튼에서 친구 입장, 개인 메시지, 공개 채팅 알림을 고르고 소리 크기를 조절해요. 배경 음악은 옆의 스피커로 켜고 꺼요.
         휴대폰의 이메일에서 업데이트를 확인해요. 로그인하면 메시지에서 친구의 계정을 찾아 1:1 대화를 시작할 수 있어요.
         오른쪽 휴대폰에서 힌지를 열고 가상 캐릭터의 사진을 넘겨 보세요. 하트를 보내면 이 브라우저에 저장되고 X를 누르면 다음 캐릭터가 나와요.
-        내 캐릭터나 친구 캐릭터를 누르면 날짜별 할 일과 집중, 운동 기록이 보여요. 내 달력에서 오늘 운동했다고 답하면 하루에 한 번 $500를 받아요. 달력에서 캐릭터와 이름도 바꿀 수 있어요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
+        친구를 누르면 일간·주간·월간 목표를 응원하고 공개 일정과 집중 기록을 볼 수 있어요. 플래너의 공개 설정에서 항목별로 공유를 켜거나 꺼요. 내 달력에서 오늘 운동했다고 답하면 하루에 한 번 $500를 받아요. 달력에서 캐릭터와 이름도 바꿀 수 있어요. Enter로 채팅하고 말풍선 버튼으로 최근 30분 동안의 공개
         대화 중 최대 40개를 확인해요.
       </p>
       <button class="panel red" id="closeInfo">확인</button>
@@ -1000,6 +1024,7 @@
     <script defer src="campus.js"></script>
     <script defer src="watch.js"></script>
     <script defer src="study.js"></script>
+    <script defer src="sharing.js"></script>
     <script defer src="planner.js"></script>
     <script defer src="agenda.js"></script>
     <script defer src="calendar.js"></script>

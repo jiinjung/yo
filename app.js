@@ -1452,7 +1452,8 @@ function go(x, y, forced = -1, mode = "") {
       talkAtStarbucks(); return;
     }
     if(companions.interact(x,y))return;
-    const target = [me,...others].filter(p =>
+    // At the shared spawn point two avatars can occupy the exact same pixel.
+    const target = [...others,me].filter(p =>
       sameScene(p) && Math.abs(x - p.x) <= ([3,5,6].includes(appearanceOf(p)) ? 24 : 18) &&
       y >= p.y - (p.activity === "pullup" ? 95 : Math.max(50, characterLabelHeight(p))) && y <= p.y + 8
     ).sort((a,b) => dist(x,y,a.x,a.y-13) - dist(x,y,b.x,b.y-13))[0];

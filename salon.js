@@ -10,13 +10,13 @@ const salon=(()=>{
     const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
     ctx.drawImage(humanArt.frame(human,look),14,center-34,72,72,0,0,72,72);
   }
-  function portrait(player){
+  function portrait(player,selected){
     keys={};message.blur();log.hidden=true;
     const kind=appearanceOf(player),cv=$('portraitFace');
     if(kind===7)portraitCanvas(cv,player.human,player.outfit);
     else{cv.width=cv.height=36;icon(cv,kind,player.outfit);}
     $('portraitName').textContent=player.name;
-    $('portraitPlace').textContent=(player.studio_id?studioUI.name(player):campusPlaces[locationOf(player)].name)+' · '+activityLabel(player);
+    $('portraitPlace').textContent=player.offline?'@'+player.username:(player.studio_id?studioUI.name(player):campusPlaces[locationOf(player)].name)+' · '+activityLabel(player);
     $('portraitLook').textContent=kind===7&&player.human?
       cuts[player.human.style].name+' · '+perms[player.human.perm||0]:characterName(player);
     $('portraitCalendar').hidden=!player.account_id;
@@ -26,7 +26,10 @@ const salon=(()=>{
       if(!others.some(p=>friendKey(p)===friendKey(player)))return toast('친구가 자리를 떠났어요.');
       showFriends('',friendKey(player));
     };
+    $('portraitActions').hidden=!!player.offline;
+    sharingUI.attach(player.account_id,selected);
     dialog.showModal();
+    dialog.scrollTop=0;
   }
   $('portraitClose').onclick=()=>dialog.close();
   function open(preferredX){

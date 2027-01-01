@@ -9,6 +9,7 @@ import { shopRoute, variants, ownedFor } from './shop.mjs';
 import { photosRoute, photoLimit } from './photos.mjs';
 import { inboxRoute, inboxStatus, inboxSummary } from './inbox.mjs';
 
+import { sharingAction, visibleScope, reactionsSQL } from './sharing.mjs';
 import { periods, currentGoals, goalRewards, planAction, plannerQueries, plannerState } from './planner.mjs';
 const SESSION_AGE = 30 * 86400;
 const encoder = new TextEncoder();
@@ -105,13 +106,24 @@ export async function studyBoard(DB, account) {
   const [, , , tasks, members, status,...plan] = await DB.batch([
     ...settleTimers(DB, now),
     query(DB, 'DELETE FROM tasks WHERE account_id IS NULL AND t<?', now - 86400000),
-    query(DB, `SELECT t.id,t.body,t.done,t.timer_state,t.ends_at,t.remaining_ms,t.sessions,t.account_id,t.minutes,t.scope,t.period,t.slot,t.parent_goal,
+    query(DB, `SELECT t.id,t.body,t.done,t.timer_state,t.ends_at,t.remaining_ms,t.sessions,a.share_focus,t.account_id,t.minutes,t.scope,t.period,t.slot,
+      CASE WHEN t.account_id=? THEN t.parent_goal END AS parent_goal,${reactionsSQL},
       COALESCE(a.name,t.name) AS name,COALESCE(a.kind,0) AS kind,a.username,
       CASE WHEN t.account_id=? THEN 1 ELSE 0 END AS mine
-      FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id WHERE ${onBoard(today)} ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id || '', today),
+      FROM tasks t LEFT JOIN accounts a ON a.id=t.account_id WHERE ${onBoard(today)}
+      AND (t.scope IS NULL OR t.account_id=? OR (?<>'' AND ${visibleScope('t.scope')}))
+      ORDER BY mine DESC,t.t DESC LIMIT 2000`, account?.id||'',account?.id||'',account?.id||'',today,account?.id||'',account?.id||''),
     query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit,a.human FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM workout_rewards w WHERE w.account_id=a.id) OR EXISTS(SELECT 1 FROM bank_entries b WHERE b.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
     ...(account ? [inboxStatus(DB, account.id),...plannerQueries(DB,account.id,today,now)] : []),
   ]);
+  for(const t of tasks.results){
+    // Retain the existing live-study indicator. Never leak completion history.
+    if(!t.mine && t.share_focus===0){
+      t.sessions=0;
+      if(t.timer_state==='finished'){t.timer_state='idle';t.remaining_ms=t.minutes*60000;}
+    }
+    delete t.share_focus;
+  }
   return { today, plan:account?plannerState(plan,today):null, owned: account ? ownedFor(account) : [], inbox: inboxSummary(status?.results[0]), account: publicAccount(account), tasks: tasks.results, members: members.results.map(publicAccount), t: now };
 }
 export async function studyRoute(req, DB, bucket) {
@@ -178,7 +190,7 @@ export async function studyRoute(req, DB, bucket) {
   if (path === '/calendar') {
     if (data.op === 'agenda') {
       if (!account || data.owner !== account.id) return error('계정을 다시 확인해 주세요.',401);
-      if (data.action === 'report') await DB.batch(settleTimers(DB,Date.now()));
+      if (['report','read','shared'].includes(data.action)) await DB.batch(settleTimers(DB,Date.now()));
       return agendaRoute(DB,account.id,data,reply,error);
     }
     if (data.op === 'month') await DB.batch(settleTimers(DB, Date.now()));
@@ -236,6 +248,11 @@ export async function studyRoute(req, DB, bucket) {
   if (data.owner!==undefined && data.owner!==account.id)return error('계정이 바뀌었어요.',409);
   const now = Date.now(), today = campusDay(now);
   await DB.batch(settleTimers(DB, now));
+  if(op==='sharing'||op==='reaction'){
+    if(data.owner!==account.id)return error('계정을 확인해 주세요.',409);
+    const failure=await sharingAction((...args)=>rows(DB,...args),account.id,data,error);
+    return failure||reply(await studyBoard(DB,account));
+  }
   if(['goal','carry','invite','decline','accept','coffee','encourage','pickup'].includes(op)){
     const result=await planAction(DB,account,data,now,today,error);
     if(result instanceof Response)return result;
@@ -299,7 +316,7 @@ export async function studyRoute(req, DB, bucket) {
     } else if (op === 'remove') {
       // Removing unfinished work created today cancels it. Historical days and completed work stay in the calendar.
       await DB.batch([
-        q("UPDATE tasks SET archived=1,ends_at=0,timer_state='idle' WHERE id=? AND account_id=? AND (done=1 OR ?<>?)",id,account.id,campusDay(task.t),today),
+        q("UPDATE tasks SET archived=1,ends_at=0,timer_state='idle' WHERE id=? AND account_id=? AND (done=1 OR (scope IS NOT NULL AND sessions>0) OR ?<>?)",id,account.id,campusDay(task.t),today),
         q('DELETE FROM tasks WHERE id=? AND account_id=? AND archived=0',id,account.id)
       ]);
     }

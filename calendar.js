@@ -152,6 +152,12 @@ const openCalendar = (() => {
     today = phoneStatus?.today || new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Los_Angeles"}).format(Date.now()+studyClockOffset);
     owner = id;
     later = false;
+    $("calendarAgenda").textContent=mine()?"내 일정":"친구 일정";
+    $("calendarAgenda").onclick=()=>{
+      dialog.close();
+      if(mine())agendaUI.open("month",selected);
+      else sharingUI.show(id,selected);
+    };
     $("calendarProfile").hidden = !mine();
     $("calendarTasks").hidden = !mine();
     $("calendarFriend").hidden = !!mine() || !others.some(p=>p.account_id===id);
@@ -220,8 +226,8 @@ const openCalendar = (() => {
     if (previous !== today) {
       later = false;
       if (selected === previous) navigate(today); else load();
-    } else if (days && !loading && month === today.slice(0,7) &&
-        (Date.now()-lastUpdate > 9000 || (mine() && phoneStatus.lastWorkout === today && !days[today]?.some(e=>e.type==="workout")))) load(true);
+    } else if (days && !loading && (!mine() || month === today.slice(0,7)) &&
+        (Date.now()-lastUpdate > (mine()?9000:2400) || (mine() && phoneStatus.lastWorkout === today && !days[today]?.some(e=>e.type==="workout")))) load(true);
   }
   document.addEventListener("palm-inbox",update);
   $("save").addEventListener("click",update);

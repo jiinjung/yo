@@ -111,6 +111,7 @@ const plannerUI=(()=>{
     const label=periods[scope],goals=list(scope),done=count(scope),paid=planState.paid.includes(scope);
     const stats=tag('span',done+'/3','count');
     head.append(tag('h3',label+' 목표'),stats,tag('strong',(paid?'받음 ':'+')+money(award[scope]),paid?'earned':''));
+    if(!planState.sharing?.[scope])head.insertBefore(tag('span','비공개','private-goals'),head.lastChild);
     group.append(head);
     for(let i=1;i<=3;i++){
       const t=goals.find(t=>t.slot===i);
@@ -131,6 +132,7 @@ const plannerUI=(()=>{
       const title=button(null,()=>edit(scope,i,t),'goal-name');
       title.append(tag('span',t.body));
       const parent=studyTasks.find(p=>p.id===t.parent_goal&&p.mine);
+      sharingUI.reactions(title,t,account.id);
       if(parent)title.append(tag('small',periods[parent.scope]+' · '+parent.body));
       row.append(toggle,title);
       if(!t.done){
@@ -157,7 +159,7 @@ const plannerUI=(()=>{
     const previous=planState.adjacent.filter(t=>t.period<planState.current.day);
     if(previous.length&&list('day').length<3)content.append(button('어제 남은 목표 가져오기',()=>carry(true),'plan-cta'));
     if(planState.pet)petLine(count('day')===3?'오늘 할 일을 다 해냈어! 같이 놀자.':'오늘은 뭐 할 거야? 세 가지만 정해 보자!');
-    content.append(tag('p','목표는 할 일에 자동으로 공유돼요. 기간별로 3개를 모두 끝내면 한 번씩 입금돼요.','plan-hint'));
+    content.append(tag('p','공개한 목표는 친구에게 자동으로 보여요. 기간별로 3개를 모두 끝내면 한 번씩 입금돼요.','plan-hint'));
   }
   async function carry(yesterday){
     const data=await sendTask('carry',crypto.randomUUID(),null,{yesterday});
@@ -232,10 +234,11 @@ const plannerUI=(()=>{
       const invite=button('25분 같이 공부하기 초대',()=>act('invite',preferred),'plan-cta');
       invite.disabled=!tasks.length;content.append(invite);
     }
+    content.append(button('친구 플래너 보기',()=>sharingUI.show(preferred),'plan-cta'));
     const personal=studyTasks.filter(t=>t.account_id===preferred&&t.scope==='day'&&t.period===p.current.day);
     content.append(tag('h3',name(preferred)+'의 오늘 목표'));
     for(const t of personal)content.append(tag('p',(t.done?'✓ ':'○ ')+t.body,'plan-note'));
-    if(!personal.length)content.append(tag('p','아직 적은 목표가 없어요.','plan-hint'));
+    if(!personal.length)content.append(tag('p','공개된 오늘 목표가 없어요.','plan-hint'));
     content.append(button('응원 보내기',()=>act('encourage',preferred),'plan-cta'),
       button('랄프스 커피 선물 · $5',()=>{
         if(confirm(name(preferred)+'님에게 게임 머니 $5로 커피를 선물할까요?'))act('coffee',preferred);
@@ -252,6 +255,7 @@ const plannerUI=(()=>{
     const live=$('planLive');live.replaceChildren();live.hidden=true;
     for(const b of $('planTabs').children)b.setAttribute('aria-pressed',String(view===b.dataset.tab));
     $('planTabs').hidden=!p;
+    $('planPrivacy').hidden=!p;
     const timeline=view==='timeline'&&!!account&&!!p;
     $('agendaSide').hidden=!timeline;
     scroll.hidden=timeline;

@@ -1,3 +1,5 @@
+import { visibleScope, settingsSQL, reactionsSQL, focusQuery, focusItems } from './sharing.mjs';
+import { periods } from './planner.mjs';
 import { campusDay } from './calendar.mjs';
 
 const places = ['main','oval','gym','coupa','starbucks','coho','bluebottle','ralph','alo','aritzia','ikea','petshop','studio'];
@@ -40,9 +42,42 @@ export async function agendaRoute(db,owner,data,reply,error){
   const conflict=()=>error('일정이 바뀌었어요. 다시 열어 확인해 주세요.',409);
   const invalid=()=>error('날짜와 일정을 다시 확인해 주세요.');
   const allowed="(e.owner=? OR (e.peer=? AND e.status='accepted'))";
+  // Public and busy-only events both respect the owner's master switch and
+  // the scope of any linked goal. Received invitations never get republished.
+  const sharedEvents=`FROM agenda_events e JOIN accounts a ON a.id=e.owner
+    LEFT JOIN tasks t ON t.id=e.task AND t.account_id=a.id
+    WHERE e.owner=? AND a.share_agenda=1
+    AND (e.task IS NULL OR (t.id IS NOT NULL AND ${visibleScope('t.scope')}))`;
+  if(action==='shared'){
+    const {peer,scope}=data;
+    if(!validId(peer)||!isDay(day)||!['day','week','month'].includes(scope))return invalid();
+    const period=periods(day)[scope],from=scope==='month'?period+'-01':period;
+    const n=scope==='month'?new Date(Date.UTC(+day.slice(0,4),+day.slice(5,7),0)).getUTCDate():scope==='week'?7:1;
+    const to=shift(from,n);
+    const allowedEvents=sharedEvents+' AND e.shared=1';
+    const [profile,goals,series,moves,checks,focus]=await db.batch([
+      q(`SELECT ${settingsSQL} FROM accounts WHERE id=?`,peer),
+      q(`SELECT t.id,t.body,t.done,t.slot,${reactionsSQL}
+        FROM tasks t JOIN accounts a ON a.id=t.account_id
+        WHERE a.id=? AND t.scope=? AND t.period=? AND t.archived=0 AND ${visibleScope('t.scope')}
+        ORDER BY t.slot`,owner,peer,scope,period),
+      q(`SELECT e.id,e.title,e.start,e.duration,e.day,e.cadence,e.until_day,e.place,e.color ${allowedEvents}`,peer),
+      q(`SELECT * FROM agenda_moves WHERE event IN (SELECT e.id ${allowedEvents})`,peer),
+      q('SELECT event,original FROM agenda_done WHERE owner=?',peer),
+      focusQuery(q,peer,midnight(from),midnight(to),false)
+    ]);
+    const sharing=profile.results[0];
+    if(!sharing)return error('친구 계정을 찾지 못했어요.',404);
+    const lookup=new Map(series.results.map(e=>[e.id,e]));
+    const events=expand(series.results,moves.results,checks.results,from,n).map(({id,day,start,done})=>{
+      const {title,duration,place,color}=lookup.get(id);
+      return {title,day,start,duration,place,color,done};
+    });
+    return reply({sharing,from,to:shift(to,-1),goals:goals.results,events,focus:focusItems(focus.results,campusDay)});
+  }
   if(action==='read'){
     if(!isDay(day))return invalid();
-    const [series,exceptions,checks,invites,categories,people,habits,ticks,prizes]=await db.batch([
+    const [series,exceptions,checks,invites,categories,people,habits,ticks,prizes,focus]=await db.batch([
       q(`SELECT e.*,a.name AS partner,a.username AS login FROM agenda_events e LEFT JOIN accounts a
         ON a.id=CASE WHEN e.owner=? THEN e.peer ELSE e.owner END WHERE ${allowed} ORDER BY e.created`,owner,owner,owner),
       q(`SELECT m.* FROM agenda_moves m JOIN agenda_events e ON e.id=m.event WHERE ${allowed}`,owner,owner),
@@ -53,43 +88,47 @@ export async function agendaRoute(db,owner,data,reply,error){
       q('SELECT id,name,username FROM accounts WHERE id<>? ORDER BY name LIMIT 500',owner),
       q('SELECT id,title,created,retired FROM agenda_habits WHERE owner=? ORDER BY rowid',owner),
       q('SELECT t.* FROM agenda_ticks t JOIN agenda_habits h ON t.habit=h.id WHERE h.owner=? ORDER BY day',owner),
-      q('SELECT day FROM agenda_prizes WHERE owner=?',owner)
+      q('SELECT day FROM agenda_prizes WHERE owner=?',owner),
+      focusQuery(q,owner,midnight(day),midnight(shift(day,42)),true)
     ]);
     for(const e of [...series.results,...invites.results])if(e.owner!==owner)delete e.task;
     const range=(from,n)=>expand(series.results,exceptions.results,checks.results,from,n);
-    return reply({today,now,series:series.results,items:range(day,42),upcoming:range(today,32),invites:invites.results,
+    return reply({today,now,focus:focusItems(focus.results,campusDay),series:series.results,items:range(day,42),upcoming:range(today,32),invites:invites.results,
       categories:categories.results,people:people.results,habits:habits.results,ticks:ticks.results,prize:prizes.results[0]?.day||null});
   }
   if(action==='busy'){
     if(!isDay(day)||!validId(data.peer)||data.peer===owner)return invalid();
-    // Free/busy is opt-in. No event IDs, names, titles, places or private rules leave the account.
+    // Availability never includes event names, titles, identifiers or places.
+    const slots=sharedEvents+' AND (e.busy=1 OR e.shared=1)';
     const [events,moves]=await db.batch([
-      q('SELECT e.* FROM agenda_events e WHERE e.owner=? AND e.busy=1',data.peer),
-      q('SELECT m.* FROM agenda_moves m JOIN agenda_events e ON m.event=e.id WHERE e.owner=? AND e.busy=1',data.peer)
+      q(`SELECT e.* ${slots}`,data.peer),
+      q(`SELECT * FROM agenda_moves WHERE event IN (SELECT e.id ${slots})`,data.peer)
     ]);
     return reply({slots:expand(events.results,moves.results,[],day,7,true)});
   }
   if(action==='save'){
-    const {title,start,duration,category,place,reminder,cadence,until,peer,busy}=data;
+    const {title,start,duration,category,place,reminder,cadence,until,peer,busy,shared=false}=data;
+    if(typeof shared!=='boolean'||(shared&&busy))return invalid();
     if(!validId(id)||!text(title,90)||!isDay(day)||!fits(start,duration)||!text(category,18)||!color(data.color)
       || !(place===''||places.includes(place))||![-1,0,5,10,30].includes(reminder)
       || !['once','daily','weekly'].includes(cadence)||!(until===''||(isDay(until)&&until>=day))
       || !(peer===''||(validId(peer)&&peer!==owner))||typeof busy!=='boolean')return invalid();
     if(peer && !(await rows('SELECT id FROM accounts WHERE id=?',peer)).length)return invalid();
     const task=data.task||null;
-    if(task && (!validId(task)||!(await rows('SELECT id FROM tasks WHERE account_id=? AND id=? AND archived=0',owner,task)).length))return invalid();
+    if(task && (!validId(task)||!(await rows(`SELECT id FROM tasks WHERE account_id=? AND id=? AND archived=0
+        UNION ALL SELECT task FROM agenda_events WHERE owner=? AND id=? AND task=?`,owner,task,owner,id,task)).length))return invalid();
     const fields=[title.trim(),day,start,duration,category.trim(),data.color,place,reminder,cadence,
-      cadence==='once'?'':until,Number(busy),peer||null,peer?'pending':'solo',task];
+      cadence==='once'?'':until,Number(busy),Number(shared),peer||null,peer?'pending':'solo',task];
     if(!data.revision){
       const inserted=await rows(`INSERT OR IGNORE INTO agenda_events
-        (id,owner,title,day,start,duration,category,color,place,reminder,cadence,until_day,busy,peer,status,task,created)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id`,id,owner,...fields,now);
+        (id,owner,title,day,start,duration,category,color,place,reminder,cadence,until_day,busy,shared,peer,status,task,created)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id`,id,owner,...fields,now);
       if(!inserted.length)return conflict();
     }else{
       const [old]=await rows('SELECT * FROM agenda_events WHERE owner=? AND id=? AND revision=?',owner,id,data.revision);
       if(!old)return conflict();
       const edits=[q(`UPDATE agenda_events SET title=?,day=?,start=?,duration=?,category=?,color=?,place=?,reminder=?,
-        cadence=?,until_day=?,busy=?,peer=?,status=?,task=?,revision=revision+1 WHERE id=? AND owner=? AND revision=? RETURNING id`,
+        cadence=?,until_day=?,busy=?,shared=?,peer=?,status=?,task=?,revision=revision+1 WHERE id=? AND owner=? AND revision=? RETURNING id`,
         ...fields,id,owner,data.revision)];
       // Keep checks and exceptions on cosmetic edits. Re-keying a series starts a fresh schedule.
       const guard=' AND EXISTS(SELECT 1 FROM agenda_events WHERE id=? AND owner=? AND revision=?)';
