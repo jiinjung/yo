@@ -83,6 +83,66 @@ const mateRooms=(()=>{
     }
     if(!welcome.open)welcome.showModal();
   }
+  const accepting=new Set();
+  function invitation(r){
+    const owner=uid();
+    const accept=button('수락하고 입장',async()=>{
+      if(accepting.has(r.id))return;
+      accepting.add(r.id);pending(true);
+      try{
+        await call('accept',{},r.id);
+        if(uid()===owner&&!active)enter(r.id,r.name);
+      }catch(e){
+        if(uid()===owner)toast(e.status?e.message:'입장을 확인하지 못했어요. 메이트 목록에서 다시 눌러 주세요.');
+      }finally{
+        accepting.delete(r.id);pending(false);refreshStudy();
+      }
+    },'plan-cta mrAccept');
+    const decline=button('거절',async()=>{
+      try{await call('decline',{},r.id);refreshStudy();}catch(e){toast(e.message);}
+    });
+    function pending(on){
+      accept.disabled=decline.disabled=on;
+      accept.textContent=on?'입장 중…':'수락하고 입장';
+    }
+    pending(accepting.has(r.id));
+    return row(accept,decline);
+  }
+  const deletion=node('dialog',null,'mr','mrDeleteDialog');
+  deletion.setAttribute('aria-labelledby','mrDeleteTitle');
+  document.body.append(deletion);
+  function deleteButton(room){
+    const b=button('방 삭제',()=>askDelete(room),'mrDelete');
+    b.setAttribute('aria-label',room.name+' 방 삭제');
+    return b;
+  }
+  function askDelete(room){
+    const owner=uid();
+    if(room.founder!==owner||deletion.open)return;
+    const error=hint('');error.setAttribute('role','alert');
+    const cancel=button('취소',()=>deletion.close(),'','mrDeleteCancel');
+    const confirm=button('영구 삭제',async()=>{
+      confirm.disabled=cancel.disabled=true;
+      try{
+        await call('delete',{},room.id);
+        if(uid()!==owner)return;
+        deletion.close();
+        try{localStorage.removeItem(seenKey(room.id));}catch{}
+        if(planState)planState.rooms=planState.rooms.filter(r=>r.id!==room.id);
+        if(active===room.id)closeRoom(false);
+        else{plannerUI.open('mates');refreshStudy();}
+        toast('스터디룸을 삭제했어요.');
+      }catch(e){
+        error.textContent=e.message;confirm.disabled=cancel.disabled=false;
+      }
+    },'mrDanger','mrDeleteConfirm');
+    deletion.oncancel=e=>{if(confirm.disabled)e.preventDefault();};
+    deletion.replaceChildren(node('small','공동 스터디룸'),node('h2','「'+room.name+'」 방을 삭제할까요?',null,'mrDeleteTitle'),
+      hint('모든 멤버의 목록에서 방이 사라져요. 초대, 가구, 쪽지와 방의 공동 기록은 복구할 수 없어요.'),
+      hint('가구 구매액은 환불되지 않아요. 각자의 할 일, 집중 기록과 받은 보상은 남아요.'),
+      error,row(cancel,confirm));
+    deletion.showModal();cancel.focus();
+  }
   function lobby(host){
     greeting(host);
     host.append(title('공동 스터디룸'),button('＋ 우리 방 만들기',()=>{
@@ -92,16 +152,11 @@ const mateRooms=(()=>{
     if(!rooms.length)host.append(node('p','친구와 자리를 꾸미고 2~6명이 같은 시간에 집중해요.','plan-hint'));
     for(const r of rooms){
       if(!r.seat){
-        host.append(node('strong',r.inviter+'님의 초대 · '+r.name),row(
-          button('수락하고 입장',async()=>{
-            try{await call('accept',{},r.id);enter(r.id,r.name);}catch(e){toast(e.message);}
-            refreshStudy();
-          },'plan-cta mrAccept'),
-          button('거절',async()=>{try{await call('decline',{},r.id);refreshStudy();}catch(e){toast(e.message);}})));
+        host.append(node('strong',r.inviter+'님의 초대 · '+r.name),invitation(r));
       }else{
         const b=button('',()=>enter(r.id,r.name),'mrEntry');
         b.append(node('strong',r.name),node('span',r.size+'/6명  ·  '+(unread(r)?'새 쪽지':r.ends>Date.now()+studyClockOffset?'집중 중':r.proposal?'모집 중':'입장하기')+'  ›'));
-        host.append(b);
+        host.append(r.founder===uid()?row(b,deleteButton(r)):b);
       }
     }
   }
@@ -136,24 +191,25 @@ const mateRooms=(()=>{
     read();
     if(start==='friends')loadPeople();
   }
-  function leave(){
+  function leave(notify=true){
     if(!active)return;
     const id=active;
     token++;active='';state=null;draft='';people=[];panel.replaceChildren();$('mrPins').replaceChildren();
     cohoWatchRoom.exitClub();
     if(uid()){
-      call('exit',{},id).catch(()=>{});refreshStudy();
+      if(notify)call('exit',{},id).catch(()=>{});
+      refreshStudy();
       if(!$('planner').hidden)plannerUI.open('mates');
     }
   }
-  function closeRoom(){leave();modal.close();}
+  function closeRoom(notify=true){leave(notify);modal.close();}
   modal.addEventListener('close',()=>{if(!modal.open)leave();});
   modal.addEventListener('cancel',e=>{e.preventDefault();closeRoom();});
-  $('mrClose').onclick=closeRoom;
+  $('mrClose').onclick=()=>closeRoom();
   $('mrCheck').onclick=()=>checkin();
   $('mrWatch').onclick=()=>{if(state)cohoWatchRoom.open();};
   document.addEventListener('palm-account-change',()=>{
-    welcome.close();create.close();closeRoom();
+    welcome.close();create.close();deletion.close();closeRoom(false);
   });
   function bubble(note){
     const el=$('mrBubble');clearTimeout(bubbleTimer);
@@ -190,7 +246,10 @@ const mateRooms=(()=>{
     }catch(e){
       if(session!==token)return;
       if(cmd)cohoWatchRoom.clubState(state?.screen,Date.now(),t,cmd);
-      if(e.status===403||e.status===401){closeRoom();toast(e.message);return;}
+      if(e.status===403||e.status===401){
+        if(deletion.open&&$('mrDeleteConfirm').disabled)return;
+        deletion.close();closeRoom(false);toast(e.message);return;
+      }
       status(e.message||'연결을 다시 확인하고 있어요.');
     }finally{if(session===token&&!cmd)reading=false;}
   }
@@ -387,7 +446,8 @@ const mateRooms=(()=>{
       panel.append(line);
     }
     panel.append(hint('빈자리 번호를 누르면 내 지정석이 바뀌어요. 화분은 전원 성공 1회, 3회, 6회에 자라요.'));
-    if(room.founder!==uid())panel.append(button('멤버에서 탈퇴',()=>{
+    if(room.founder===uid())panel.append(deleteButton(room));
+    else panel.append(button('멤버에서 탈퇴',()=>{
       if(confirm('이 방에서 탈퇴할까요? 다시 오려면 초대가 필요해요. 방 가구와 기존 쪽지는 남아요.'))act('leave');
     },'mrQuiet'));
   }

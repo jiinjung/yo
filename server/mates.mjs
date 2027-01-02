@@ -8,8 +8,9 @@ import { currentGoals, periods, midnight } from './planner.mjs';
 const valid=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
 const text=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n;
 const occupied='SELECT 1 FROM mate_members WHERE room=? AND member=? AND seat IS NOT NULL';
-const freeSeat=`(SELECT MIN(s) FROM (SELECT 1 s UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6)
-  WHERE s NOT IN (SELECT seat FROM mate_members WHERE room=? AND seat IS NOT NULL))`;
+// One VALUES table keeps six seats within D1's compound SELECT limit.
+const freeSeat=`(SELECT MIN(column1) FROM (VALUES (1),(2),(3),(4),(5),(6))
+  WHERE column1 NOT IN (SELECT seat FROM mate_members WHERE room=? AND seat IS NOT NULL))`;
 
 // Settle against exactly the deposit for the selected task and common deadline.
 // Keeping this in the personal timer batch also handles closed rooms and retries.
@@ -53,16 +54,31 @@ export async function mateRoute(db,user,d,now,today,reply,error){
   }
   if(!valid(room))return invalid();
   if(action==='accept'){
-    const member=await one(`UPDATE mate_members SET seat=${freeSeat} WHERE room=? AND member=? AND seat IS NULL
-      AND (SELECT COUNT(seat) FROM mate_members WHERE room=?)<6 RETURNING seat`,room,room,user,room);
-    return member?ok():conflict('이미 여섯 명이 찼거나 초대가 끝났어요.');
+    // A retry after a lost response must keep the assigned (or moved) seat.
+    const member=await one(`UPDATE mate_members SET seat=COALESCE(seat,${freeSeat})
+      WHERE room=? AND member=? RETURNING seat`,room,room,user);
+    return member?.seat?ok():conflict('이미 여섯 명이 찼거나 초대가 끝났어요.');
   }
   if(action==='decline'){
     await rows('DELETE FROM mate_members WHERE member=? AND room=? AND seat IS NULL',user,room);
     return ok();
   }
   const info=await one(`SELECT * FROM mate_rooms WHERE id=? AND EXISTS(${occupied})`,room,room,user);
-  if(!info)return error('초대를 수락한 멤버만 들어갈 수 있어요.',403);
+  if(!info)return error('삭제된 방이거나 참여 중인 방이 아니에요.',403);
+  if(action==='delete'){
+    if(info.founder!==user)return error('방장만 방을 삭제할 수 있어요.',403);
+    // Recheck inside the transaction in case a group started after the initial read.
+    // Unsettled rounds still need their roster to award the team bonus.
+    const allowed=`SELECT id FROM mate_rooms WHERE id=? AND founder=?
+      AND NOT EXISTS (SELECT 1 FROM mate_rounds r WHERE r.room=mate_rooms.id AND r.settled=0)`;
+    const deleted=await db.batch([
+      q(`DELETE FROM mate_runs WHERE round IN (SELECT id FROM mate_rounds WHERE room IN (${allowed}))`,room,user),
+      ...['mate_screens','mate_notes','mate_pieces','mate_members','mate_rounds'].map(table=>
+        q(`DELETE FROM ${table} WHERE room IN (${allowed})`,room,user)),
+      q(`DELETE FROM mate_rooms WHERE id IN (${allowed}) RETURNING id`,room,user)
+    ]);
+    return deleted.at(-1).results.length?ok():conflict('그룹 집중이 끝난 뒤에 방을 삭제할 수 있어요.');
+  }
   if(action==='invite'){
     if(!valid(peer)||peer===user)return invalid();
     const added=await one(`INSERT OR IGNORE INTO mate_members(room,member,inviter)

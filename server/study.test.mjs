@@ -1693,7 +1693,10 @@ test('mate room uses invitations, assigned seats, shared purchases, private note
   assert.equal(invite.seat,null);assert.equal(invite.name,'밤의 도서관');
   assert.equal((await run(b,'accept')).status,200);
   assert.equal((await run(b,'seat',{seat:1})).status,409);
+  assert.equal((await read(b)).members.find(m=>m.id===user(b)).seat,2);
   assert.equal((await run(b,'seat',{seat:4})).status,200);
+  assert.equal((await run(b,'accept')).status,200);
+  assert.equal((await read(b)).members.find(m=>m.id===user(b)).seat,4);
   assert.equal((await run(b,'checkin',{day:today,mood:1,visible:false})).status,200);
   assert.equal((await read(a)).members[1].mood,null);
   const calendar=async u=>(await call('/calendar',{op:'month',owner:user(b),month:today.slice(0,7)},u.cookie)).data.days[today]||[];
@@ -1721,6 +1724,8 @@ test('mate room uses invitations, assigned seats, shared purchases, private note
   assert.equal(db.prepare("SELECT count(*) n FROM shop_orders WHERE store='mate'").get().n,1);
   assert.equal((await run(b,'note',{peer:user(a),stamp:'heart',body:'파이팅'})).status,200);
   await run(a,'invite',{peer:user(c)});await run(c,'accept');
+  assert.equal((await read(c)).members.find(m=>m.id===user(c)).seat,2);
+  assert.equal((await run(c,'delete')).status,403);
   assert.equal((await read(c)).notes.length,0);assert.equal((await read(a)).notes.length,1);
   const cmd={op:'start',session:crypto.randomUUID(),video:'abc01234567',live:false,playing:true,position:1,rate:1};
   assert.equal((await run(a,'screen',{cmd})).data.screen.mine,1);
@@ -1729,6 +1734,19 @@ test('mate room uses invitations, assigned seats, shared purchases, private note
   assert.equal((await read(b)).screen.mine,0);
   await run(a,'exit');assert.equal((await read(b)).screen,null);
   await run(b,'leave');assert.equal((await run(b,'read')).status,403);
+  await run(a,'invite',{peer:user(b)});
+  await run(a,'screen',{cmd});
+  const other=crypto.randomUUID();
+  await run(a,'create',{room:other,name:'다른 방'});
+  assert.equal((await run(a,'delete')).status,200);
+  for(const table of ['mate_members','mate_screens','mate_notes','mate_pieces','mate_rounds']){
+    assert.equal(db.prepare('SELECT count(*) n FROM '+table+' WHERE room=?').get(room).n,0);
+  }
+  assert.equal((await run(c,'read')).status,403);
+  assert.equal((await run(b,'accept')).status,409);
+  assert.equal((await run(a,'read',{room:other})).status,200);
+  assert.equal(db.prepare("SELECT count(*) n FROM shop_orders WHERE store='mate'").get().n,1);
+  assert.equal((await calendar(b)).filter(e=>e.type==='checkin').length,1);
 });
 
 test('group pomodoro starts only consenting members together, pays once, rests, and handles interruption',async t=>{
@@ -1744,7 +1762,7 @@ test('group pomodoro starts only consenting members together, pays once, rests, 
     else{
       const invite=await run(0,'invite',{peer:users[i].data.account.id});
       if(i===6){assert.equal(invite.status,409);break;}
-      await run(i,'accept');
+      assert.equal((await run(i,'accept')).status,200);
     }
     tasks.push(crypto.randomUUID());
     await call('/study',{op:'add',body:'공부 '+i,id:tasks[i]},users[i].cookie);
@@ -1760,6 +1778,9 @@ test('group pomodoro starts only consenting members together, pays once, rests, 
   assert.equal((await start(0)).status,200);
   assert.equal((await start(1)).status,409);
   const state=await read(4);
+  assert.deepEqual(state.members.map(m=>m.seat),[1,2,3,4,5,6]);
+  assert.equal((await run(0,'delete')).status,409);
+  assert.equal((await read(0)).runs.length,6);
   assert.equal(state.runs.length,6);
   assert.equal(new Set((await board(1)).tasks.map(t=>t.ends_at)).size,1);
   assert.equal(state.round.ends,Date.now()+600000);
@@ -1788,4 +1809,9 @@ test('group pomodoro starts only consenting members together, pays once, rests, 
   t.mock.timers.tick(48*3600000);
   assert.deepEqual((await read(1)).stats.history,[]);
   assert.equal((await read(1)).stats.wins,1);
+  assert.equal((await run(0,'delete')).status,200);
+  assert.equal(db.prepare('SELECT count(*) n FROM mate_runs').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM mate_rounds').get().n,0);
+  assert.equal((await board(1)).inbox.balance,600);
+  assert.equal((await board(1)).plan.rooms.length,0);
 });
