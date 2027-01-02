@@ -1,5 +1,6 @@
 import { scryptAsync } from '@noble/hashes/scrypt.js';
 
+import { mateRoute, settleRounds } from './mates.mjs';
 import { petRoute } from './pets.mjs';
 import { studioRoute } from './studio.mjs';
 import '../human-model.js';
@@ -95,6 +96,7 @@ function settleTimers(DB, now) {
       SELECT account_id,'focus',id||':'||ends_at,body,ends_at,minutes*10 FROM tasks
       WHERE account_id IS NOT NULL AND timer_state='running' AND ends_at>0 AND ends_at<=?`, now),
     query(DB, "UPDATE tasks SET timer_state='finished',ends_at=0,remaining_ms=0,sessions=sessions+1 WHERE timer_state='running' AND ends_at<=?", now),
+    ...settleRounds((...args)=>query(DB,...args),now),
   ];
 }
 // At campus midnight yesterday's completions leave the board without erasing their history.
@@ -103,8 +105,9 @@ function settleTimers(DB, now) {
 const onBoard = today=>`archived=0 AND (scope IS NOT NULL OR done=0 OR completed_on>=? OR account_id IS NULL) AND (${currentGoals(today)} OR timer_state IN ('running','paused'))`;
 export async function studyBoard(DB, account) {
   const now = Date.now(), today = campusDay(now);
-  const [, , , tasks, members, status,...plan] = await DB.batch([
-    ...settleTimers(DB, now),
+  const settlement=settleTimers(DB,now);
+  const result = await DB.batch([
+    ...settlement,
     query(DB, 'DELETE FROM tasks WHERE account_id IS NULL AND t<?', now - 86400000),
     query(DB, `SELECT t.id,t.body,t.done,t.timer_state,t.ends_at,t.remaining_ms,t.sessions,a.share_focus,t.account_id,t.minutes,t.scope,t.period,t.slot,
       CASE WHEN t.account_id=? THEN t.parent_goal END AS parent_goal,${reactionsSQL},
@@ -116,6 +119,7 @@ export async function studyBoard(DB, account) {
     query(DB, 'SELECT DISTINCT a.id,a.username,a.name,a.kind,a.outfit,a.human FROM accounts a WHERE a.id=? OR EXISTS(SELECT 1 FROM tasks t WHERE t.account_id=a.id) OR EXISTS(SELECT 1 FROM workout_rewards w WHERE w.account_id=a.id) OR EXISTS(SELECT 1 FROM bank_entries b WHERE b.account_id=a.id) OR EXISTS(SELECT 1 FROM guests g WHERE g.account_id=a.id AND g.t>?) ORDER BY a.name LIMIT 200', account?.id || '', now - 3600000),
     ...(account ? [inboxStatus(DB, account.id),...plannerQueries(DB,account.id,today,now)] : []),
   ]);
+  const [tasks,members,status,...plan]=result.slice(settlement.length+1);
   for(const t of tasks.results){
     // Retain the existing live-study indicator. Never leak completion history.
     if(!t.mine && t.share_focus===0){
@@ -248,6 +252,10 @@ export async function studyRoute(req, DB, bucket) {
   if (data.owner!==undefined && data.owner!==account.id)return error('계정이 바뀌었어요.',409);
   const now = Date.now(), today = campusDay(now);
   await DB.batch(settleTimers(DB, now));
+  if(op==='mates'){
+    if(data.owner!==account.id)return error('계정을 확인해 주세요.',409);
+    return mateRoute(DB,account.id,data,now,today,reply,error);
+  }
   if(op==='sharing'||op==='reaction'){
     if(data.owner!==account.id)return error('계정을 확인해 주세요.',409);
     const failure=await sharingAction((...args)=>rows(DB,...args),account.id,data,error);

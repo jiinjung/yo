@@ -50,8 +50,10 @@ const cohoWatchRoom = (() => {
     return api;
   }
 
+  let club=null;
   function send(next) {
     command = next;
+    if (club) return club(next);
     sync();
   }
   function dispose() {
@@ -65,7 +67,7 @@ const cohoWatchRoom = (() => {
     dock.hidden = join.hidden = source.hidden = true;
   }
   function open() {
-    if (!hasSharedScreen(me.location)) return;
+    if ((!club && !hasSharedScreen(me.location))) return;
     placeMenu.close();
     keys = {}; message.blur(); log.hidden = true;
     if (room) {
@@ -77,7 +79,7 @@ const cohoWatchRoom = (() => {
     }
     if (command) return;
     $("watchHint").textContent = "";
-    setup.querySelector(".cafe-eyebrow").textContent=currentShop().title;
+    setup.querySelector(".cafe-eyebrow").textContent=club?'공동 스터디룸':currentShop().title;
     setup.showModal();
     $("watchLink").focus();
   }
@@ -94,7 +96,7 @@ const cohoWatchRoom = (() => {
       $("watchHint").textContent = "영상이나 라이브 방송의 유튜브 공유 링크를 확인해 주세요.";
       return;
     }
-    if (room || command || !hasSharedScreen(me.location)) return;
+    if (room || command || (!club && !hasSharedScreen(me.location))) return;
     setup.close();
     const live = $("watchLive").checked;
     // Reserve the screen first. Guests wait for the host's first PLAYING event.
@@ -286,5 +288,12 @@ const cohoWatchRoom = (() => {
     $("watchBtn").textContent = "▶ 같이 보기";
   }
   window.addEventListener("pagehide",leave);
-  return {open, pending:() => command, receive, leave};
+  return {
+    open, pending:()=>club?undefined:command,
+    receive(...args){if(!club)receive(...args);},
+    leave(){if(!club)leave();},
+    enterClub(fn){leave();club=fn;$('mateRoom').append(dock);},
+    clubState(...args){if(club)receive(...args);},
+    exitClub(){leave();club=null;document.body.append(dock);}
+  };
 })();

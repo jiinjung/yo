@@ -1,0 +1,113 @@
+/* After-hours study club */
+#planner .mrWelcomeBtn,#planner .mrEntry{justify-content:space-between;background:#ffedc4;border:1px solid #e2c58c;color:#663634;font-size:15px;padding:11px 13px;text-align:left}
+#planner .mrWelcomeBtn{justify-content:center;background:#423354;color:#ffedc4;border-color:#332940}
+#planner .mrEntry span{flex:none;font-size:13px}
+#planner .mrEntry strong{overflow-wrap:anywhere}
+.mr{--pine:#214f45;--paper:#fff9e9;--edge:#dec8a4;--ink:#402735;color:var(--ink);text-align:left;word-break:keep-all;overflow-wrap:anywhere;background:var(--paper);border:3px solid var(--ink);border-radius:19px;padding:24px;box-shadow:0 5px var(--ink),0 24px 60px #21152655;line-height:1.45;font:700 15px/1.45 system-ui,sans-serif}
+.mr::backdrop{background:#211832a8;backdrop-filter:blur(3px)}
+.mr :is(h2,h3,p,blockquote){margin:0;text-align:left}
+.mr h2{font-size:23px;letter-spacing:-.6px;line-height:1.25}
+.mr h3{font-size:17px;line-height:1.4}
+.mr p{font-size:14px;line-height:1.52;color:#745348;font-weight:600}
+.mr small{font-size:12px;font-weight:850;color:#97522e;letter-spacing:.05em}
+.mr :is(input:not([type=checkbox]),select){width:100%;min-width:0;max-width:100%;min-height:44px;color:var(--ink);font:inherit;font-size:16px;border:1.5px solid #ceb185;border-radius:9px;background:#fffefa;padding:9px 10px}
+.mr button{font:inherit;min-width:0;color:var(--ink);background:#ffedca;border:1px solid var(--edge);border-radius:9px;min-height:38px;padding:7px 11px;line-height:1.25}
+.mr button:hover{transform:none;filter:brightness(.96);box-shadow:0 0 0 2px #ce905090}
+.mr button:focus-visible{outline:3px solid #de8735;outline-offset:1px}
+.mr button.mrMain,.mr button[aria-pressed=true]{color:white;background:var(--pine);border-color:#143a35}
+.mr button.mrQuiet{background:none;color:#7c4d43;text-decoration:underline;border:0;font-size:13px}
+.mrRow,.mrBar,.mrBoard,.mrFoot,.mrTime{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.mrRow>*{min-width:0}
+.mrRow>button{flex:none}
+.mrSplit button{flex:1}
+#mateNew form,#mateWelcome[open]{display:flex;flex-direction:column;gap:12px}
+#mnError:empty,#mateWelcome [role=alert]:empty{display:none}
+#mateWelcome{width:min(455px,95vw);background:linear-gradient(#332645,#573755 39%,#713d4d);color:#fff6dd;border-color:#ffdd9e;padding:30px;gap:11px}
+#mateWelcome :is(small,p){color:#ffdbab}
+#mateWelcome small{letter-spacing:.13em;margin-bottom:9px}
+#mateWelcome h2{font-size:25px}
+#mateWelcome .mwClose{position:absolute;right:12px;top:10px;border:0;background:none;color:white}
+#mateWelcome label{font-size:14px;display:flex;align-items:center;gap:8px}
+#mateWelcome input{width:18px;height:18px;accent-color:#31715e}
+#mateWelcome .mwChoice{justify-content:flex-start;text-align:left;white-space:pre-wrap;font-size:16px;padding:12px 16px;background:#fff5de}
+#mateWelcome blockquote{background:#fff4d5;color:#55323a;font-weight:750;line-height:1.75;font-size:19px;border-radius:12px;padding:22px}
+#mateWelcome .mwMood{font-size:15px;color:#f9d3ae}
+#mateRoom{width:min(1200px,97vw);max-width:none;max-height:95dvh;padding:0;margin:auto;overflow:auto}
+.mrBar{background:#233f3b;padding:13px 20px 14px;color:#fff8e3;border-bottom:3px solid var(--ink)}
+.mrBar>div{min-width:0;flex:1}
+.mrBar small,.mrBoard small{color:#ffd892;letter-spacing:.09em}
+.mrBar h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrBar button{font-size:14px;background:#ffffff12;border-color:#ffffff52;color:inherit}
+.mrGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(335px,31vw,388px);gap:14px;padding:15px;background:#f7e5c3}
+.mrGrid>section{min-width:0}
+.mrLeft{display:flex;flex-direction:column;gap:10px}
+#mrScene{position:relative;isolation:isolate;border:3px solid var(--ink);border-radius:11px;overflow:hidden;background:#463446}
+#mrCanvas{width:100%;height:auto;display:block}
+#mrPins{position:absolute;inset:0}
+.mr button.mrPin{position:absolute;transform:translate(-50%,-50%);font-size:clamp(11px,1.08vw,15px);max-width:23%;min-height:23px;padding:3px 8px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid #392433;border-radius:8px;box-shadow:0 2px #44293977}
+.mr button.mrSlot{background:#ffdd73;font-size:19px;color:#4d3028;border:2px solid #4d3028;border-radius:50%;width:33px;height:33px;padding:0}
+.mr .mrMine{background:#ffdc75}
+.mr .mrHere{background:#214f45;color:#fffcec}
+.mr .mrAway{color:#705246;background:#fae4cd}
+.mr .mrEmpty{background:#ffe7bcf2;color:#683e2d}
+#mrBubble{position:absolute;background:#fffbec;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;max-width:46%;transform:translateX(-50%);font-size:14px;box-shadow:0 2px #39293955;pointer-events:none;white-space:pre-wrap;max-height:40%;overflow:hidden}
+.mrBoard{flex:1;background:#28544d;color:#fff7dc;padding:13px 17px;border:2px solid #483039;border-radius:10px;box-shadow:inset 0 0 0 3px #c8915d}
+.mrBoard>div{display:grid;gap:3px}
+.mrBoard strong{font-size:17px}
+.mrBoard span{font-size:13px;color:#eaeabb}
+.mrBoard button,.mrFoot button{flex:none;font-size:13px;min-height:32px}
+.mrFoot{font-size:14px;padding:0 2px;color:#694332}
+.mrRight{border-radius:12px;background:var(--paper);border:2px solid #b88a60;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.mrTime{padding:13px 16px;background:#ffefcf;gap:13px}
+#mrDial{position:relative;flex:none;width:62px;height:62px;border:3px solid #673739;border-radius:50%;background:conic-gradient(#e48155 var(--turn),#fffdf2 0);box-shadow:0 3px #e6cb9a}
+#mrDial:before{content:'';position:absolute;inset:3px;mask:radial-gradient(transparent 57%,black 58%);border-radius:50%;background:repeating-conic-gradient(#693732 0deg 3deg,transparent 4deg 30deg)}
+#mrDial:after{content:'';position:absolute;inset:calc(50% - 4px);background:#95422e;border-radius:50%}
+#mrDial i{position:absolute;bottom:50%;left:calc(50% - 1.5px);width:3px;height:40%;background:#95422e;transform-origin:bottom;transform:rotate(var(--turn))}
+#mrClock{display:block;font-size:33px;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:-.03em}
+#mrCount{margin-left:auto;color:var(--pine);font-size:14px}
+#mrTabs{display:flex;gap:3px;padding:7px;background:#f4dfba}
+#mrTabs button{flex:1;font-size:14px;background:none;border:none;border-radius:7px;min-height:34px;padding:6px 3px}
+#mrTabs button[aria-pressed=true]{background:var(--pine)}
+#mrPanel{flex:1 1 0;min-height:305px;overflow:auto;padding:17px;display:flex;flex-direction:column;gap:11px;overscroll-behavior:contain}
+#mrPanel>*{flex:none}
+#mrPanel .mrMain{min-height:43px}
+#mrPanel progress{width:100%;accent-color:#38705c}
+#mrStatus:not(:empty){position:absolute;bottom:8px;left:8px;right:8px;background:#512f43;color:white;text-align:center;padding:9px;border-radius:9px;font-size:14px;pointer-events:none}
+.mrBonus,.mrNote,.mrPerson{background:#f7ead1;border-radius:9px;padding:10px 12px;font-size:14px;overflow-wrap:anywhere}
+.mrNote{white-space:pre-wrap}
+.mrNote small{display:block;margin-bottom:6px;letter-spacing:0}
+.mrPerson{background:#f6ecd9}
+.mrPerson p{font-size:13px}
+.mrPerson>div{margin-right:auto}
+.mrPerson button,.mrCategories button{font-size:13px;min-height:34px;padding:6px}
+.mrCategories{gap:3px}
+.mrCategories button{flex:1;padding:4px 1px;white-space:nowrap}
+.mrShop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.mr button.mrProduct{font-size:12px;padding:6px 4px;gap:3px;flex-direction:column;background:white}
+.mrProduct strong{color:#286352;margin-top:auto}
+.mrProduct canvas{max-width:100%}
+#mateRoom #watchDock:not(.expanded){position:absolute;left:17px;top:88px;bottom:auto;right:auto;max-width:calc(100% - 34px)}
+#mateRoom #watchDock.on-right:not(.expanded){right:17px;left:auto}
+@media(max-width:890px){
+  #mateRoom{width:min(660px,98vw);max-height:97dvh}
+  .mrBar{position:sticky;top:0;z-index:2;padding:9px 12px}
+  .mrBar small{font-size:10px}.mrBar h2{font-size:19px}
+  .mrBar button{font-size:12px;min-height:32px;padding:5px 7px}
+  .mrGrid{display:flex;flex-direction:column;gap:9px;padding:9px}
+  .mrLeft{gap:6px}.mrBoard{padding:8px 12px}.mrBoard strong{font-size:14px}
+  .mrFoot{font-size:12px}.mrFoot button,.mrBoard button{font-size:12px;padding:5px}
+  .mrTime{padding:8px 13px}#mrDial{width:49px;height:49px}#mrClock{font-size:27px}
+  #mrPanel{flex:auto;min-height:0;max-height:54dvh;padding:12px;gap:9px;overscroll-behavior:auto}
+  .mr button.mrPin{padding:2px 6px;font-size:11px;min-height:19px}
+  .mr button.mrSlot{height:26px;width:26px}
+  #mrBubble{font-size:11px;padding:4px 6px}
+}
+@media(max-width:380px){.mrRow{gap:4px}#mrPanel button:not(.mrProduct){font-size:13px;padding:6px}#mateWelcome{padding:19px}}
+#calendarDialog .checkin{--ink:#714376;--paper:#fae2fc}
+.mr #mrLevel{background:transparent;border:0;padding:5px 0;color:#673e34}
+.mrWeek{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;font-size:12px;gap:3px;padding:12px 3px;background:#f7ecd4;border-radius:9px}
+.mrWeek div{display:grid;justify-items:center;gap:4px}
+.mrWeek i{width:72%;border-radius:5px 5px 0 0;background:#36745e}
+.mrWeek b{color:#76523b}
+#calendarGrid button>span:has(>span:nth-child(6)){gap:1px}
+#calendarGrid button>span:has(>span:nth-child(6))>span{width:4px;height:4px}

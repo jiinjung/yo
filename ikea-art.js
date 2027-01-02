@@ -11,6 +11,7 @@ const ikeaArt=(()=>{
   ];
   const cache=new Map();
   function cached(key,w,h,fn) {
+    key+="/"+w+"x"+h;
     if(!cache.has(key)){
       const cv=document.createElement("canvas");cv.width=w;cv.height=h;
       paintPixelCanvas(cv,fn);cache.set(key,cv);

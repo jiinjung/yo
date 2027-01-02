@@ -14,7 +14,7 @@ function showPlayerCalendar(player) {
 const openCalendar = (() => {
   const dialog = $("calendarDialog"), grid = $("calendarGrid"), status = $("calendarStatus");
   const nudge = $("exerciseNudge"), question = $("exerciseQuestion");
-  const labels = {plan:"등록",done:"완료",legacy:"이전 완료",focus:"집중",workout:"운동",reward:"달성"};
+  const labels = {plan:"등록",done:"완료",legacy:"이전 완료",focus:"집중",workout:"운동",reward:"달성",checkin:"퇴근"};
   const weekdays = ["일","월","화","수","목","금","토"];
   const two = n => String(n).padStart(2,"0");
   const dateOf = key => new Date(key + "T12:00:00Z");
@@ -51,7 +51,7 @@ const openCalendar = (() => {
       button.textContent = n;
       const marks = document.createElement("span"), signs = [];
       const types = new Set((days?.[day] || []).map(e => e.type === "legacy" ? "done" : e.type));
-      for (const type of ["plan","done","focus","workout","reward"]) {
+      for (const type of ["plan","done","focus","workout","reward","checkin"]) {
         if (!types.has(type)) continue;
         signs.push(labels[type]);
         const dot = document.createElement("span");

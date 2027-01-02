@@ -34,23 +34,31 @@ export function plannerQueries(db,owner,today,now) {
        (SELECT COUNT(*) FROM pet_actions WHERE owner=? AND started>=?) AS care,
        (SELECT nickname FROM companions WHERE owner=? AND mode!='rest' ORDER BY mode='follow' DESC,adopted LIMIT 1) AS pet`,
        owner,today,owner,midnight(today),owner),
-    q(`SELECT ${settingsSQL} FROM accounts WHERE id=?`,owner)
+    q(`SELECT ${settingsSQL} FROM accounts WHERE id=?`,owner),
+    q(`SELECT m.room AS id,r.name,m.seat,a.name AS inviter,r.founder,
+        (SELECT count(seat) FROM mate_members WHERE room=r.id) AS size,
+        (SELECT ends FROM mate_rounds WHERE room=r.id ORDER BY started DESC LIMIT 1) AS ends,
+        CASE WHEN m.seat IS NOT NULL AND r.expires>? THEN r.proposal END AS proposal,
+        (SELECT max(id) FROM mate_notes WHERE room=r.id AND recipient=m.member) AS lastNote
+      FROM mate_members m JOIN mate_rooms r ON r.id=m.room JOIN accounts a ON a.id=m.inviter
+      WHERE m.member=? ORDER BY m.seat IS NOT NULL,r.created DESC`,now,owner),
+    q('SELECT mood,visible,entered FROM mate_checkins WHERE member=? AND day=?',owner,today)
   ];
 }
 // Narrow the Pacific midnight boundary using its two possible UTC offsets.
-function midnight(day){
+export function midnight(day){
   const seven=Date.parse(day)+7*3600000;
   return campusDay(seven)===day?seven:seven+3600000;
 }
 export function plannerState(results,today){
-  const [credits,badges,adjacent,pairs,coffee,breaks,stats,sharing]=results.map(r=>r.results);
+  const [credits,badges,adjacent,pairs,coffee,breaks,stats,sharing,rooms,checkins]=results.map(r=>r.results);
   const earnedDays=new Set(credits.filter(c=>c.kind==='day').map(c=>c.ref));
   let streak=0,day=earnedDays.has(today)?today:shift(today,-1);
   while(earnedDays.has(day)){streak++;day=shift(day,-1);}
   const current=periods(today),floor=midnight(today),entries=credits.filter(c=>c.earned_at>=floor);
   const focus=entries.filter(c=>c.kind==='focus');
   const lastFocusAt=credits.reduce((end,c)=>c.kind==='focus'?Math.max(c.earned_at,end):end,0);
-  return {sharing:sharing[0],current,streak,lastFocusAt,rest:breaks[0]||null,weekDays:Array.from({length:7},(_,i)=>shift(current.week,i)).filter(d=>earnedDays.has(d)),
+  return {rooms,checkin:checkins[0]||null,sharing:sharing[0],current,streak,lastFocusAt,rest:breaks[0]||null,weekDays:Array.from({length:7},(_,i)=>shift(current.week,i)).filter(d=>earnedDays.has(d)),
     paid:credits.filter(c=>c.ref===(c.kind==='team'?today:current[c.kind])).map(c=>c.kind),
     badges:badges.map(b=>b.badge),adjacent,pairs,coffee,...stats[0],
     income:entries.reduce((sum,c)=>sum+c.amount,0),sessions:focus.length,minutes:focus.reduce((sum,c)=>sum+c.amount/10,0)};

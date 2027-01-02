@@ -91,7 +91,7 @@ const plannerUI=(()=>{
       row.append(tag('i',t?.done?'✓':n),tag('span',t?.body||('목표 '+n+' 적기')));
       row.title=t?.body||prompts.week;slots.append(row);
     }
-    $('mateDot').hidden=!signed||!planState.pairs.some(m=>m.peer===account.id&&!m.started)&&!planState.coffee.length;
+    $('mateDot').hidden=!signed||!planState.pairs.some(m=>m.peer===account.id&&!m.started)&&!planState.coffee.length&&!planState.rooms?.some(r=>!r.seat||mateRooms.unread(r));
   }
   function dates(){
     const strip=$('planStrip');strip.replaceChildren();
@@ -155,6 +155,7 @@ const plannerUI=(()=>{
     label.append(tag('b',planState.pet||'오늘의 한마디'),tag('span',line));content.append(label);
   }
   function goals(){
+    mateRooms.greeting(content);
     goalGroup('week');goalGroup('day');goalGroup('month');
     const previous=planState.adjacent.filter(t=>t.period<planState.current.day);
     if(previous.length&&list('day').length<3)content.append(button('어제 남은 목표 가져오기',()=>carry(true),'plan-cta'));
@@ -195,6 +196,7 @@ const plannerUI=(()=>{
       const result=await sendTask(op,id,null,{peer,task:activeTask});
       if(result)notice({invite:'5분 동안 초대를 기다려요.',accept:'같이 25분 집중을 시작했어요!',decline:'초대를 취소했어요.',coffee:'커피를 선물했어요.',encourage:'응원을 보냈어요.'}[op]);
     }
+    mateRooms.lobby(content);
     if(p.coffee.length){
       const gift=p.coffee[0];
       content.append(button(nameOfGift(gift)+' 커피 받기 · '+p.coffee.length+'잔',async()=>{
@@ -204,7 +206,7 @@ const plannerUI=(()=>{
       },'plan-cta'));
     }
     function nameOfGift(g){return me.location==='ralph'?g.name+'님의':'랄프스로 이동해';}
-    content.append(tag('h3','스터디 메이트'));
+    content.append(tag('h3','1:1 스터디 메이트'));
     if(buddy){
       const peer=buddy.peer===owner?buddy.sender:buddy.peer;
       const other=studyTasks.filter(t=>t.account_id===peer&&t.scope==='day'&&t.period===p.current.day);
@@ -300,6 +302,8 @@ const plannerUI=(()=>{
           celebrateUntil=performance.now()+4500;
           if(p.badges.length===lastPlan.badges.length)notice((p.pet?p.pet+' · ':'')+'오늘 목표 달성! +$500');
         }
+        if(p.rooms?.some(r=>!r.seat&&!lastPlan.rooms?.some(old=>old.id===r.id)))notice('공동 스터디룸에 초대받았어요. 메이트에서 확인해 보세요.');
+        else if(p.rooms?.some(r=>r.seat&&r.lastNote&&lastPlan.rooms?.some(old=>old.id===r.id&&old.lastNote!==r.lastNote)))notice('스터디룸에 나를 위한 쪽지가 왔어요.');
         if(p.pairs.some(m=>m.peer===account.id&&!m.started&&!lastPlan.pairs.some(x=>x.id===m.id)))notice('스터디 초대가 왔어요. 플래너의 메이트를 확인해 주세요.');
         if(!lastPlan.pairs.some(m=>m.started)&&p.pairs.some(m=>m.started))notice('스터디 메이트와 25분 집중을 시작했어요!');
       }
